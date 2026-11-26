@@ -1,0 +1,1801 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.332
+           Fable 5.2 · Claude Max
+ ▘▘   ▝▝   ~/Desktop/Northeastern/CS6983/on-track/on-track
+
+
+❯ /add-feature 21                                                               
+
+  Read 5 files, listed 1 directory, ran 11 shell commands (ctrl+o to expand)
+
+⏺ Issue 21 is read, the branch feature/21-projects-invite-code is cut from the
+  latest main, and the 316 existing tests pass on it. Here is the plan. Nothing
+  is written yet; I need your approval and four decisions first.
+
+  Step 1 checks: the issue is open, #20 (its only dependency) is closed, no
+  branch or PR exists for it, and nothing in it conflicts with the PRD.
+
+  How it works
+
+  - Home /: lists the projects you belong to with your role in each, plus a
+    "Create a project" form and a "Join a project" form.
+  - Project page /projects/[projectId]: the project's name, the invite code
+    (overseer), the entry form (contributor) and the log, with a link back to
+    your projects.
+  - Creating and joining go through two database functions, create_project(name)
+    and join_project(invite_code). They take the user from the session, never a
+    user id or a role from the caller.
+  - Why functions: joining has to look up a project by its code, and a
+    non-member cannot read any project under the existing policies. Direct
+    inserts into projects and memberships stay denied.
+  - Invite codes are generated in the database, 10 characters shown as
+    XXXXX-XXXXX, so a caller cannot pick one.
+
+  Criteria and tests
+
+  Acceptance criterion: Create a project, become its Overseer
+  Proof: src/lib/__tests__/project-name.test.ts: name required, not blank, at
+    most 100 characters. src/app/__tests__/project-actions.test.ts: signed out
+    or bad name calls nothing; a valid name calls create_project with only the
+    name and redirects to the project. Database test: one project and one
+    overseer membership for the caller.
+  ────────────────────────────────────────
+  Acceptance criterion: Overseer can see and share the invite code
+  Proof: visibility.test.ts: new canSeeInviteCode is true for the overseer
+    only. project-log.test.tsx: the overseer sees the code; a contributor does
+    not, and the code is never requested. Database test: the code function
+    returns nothing to a contributor or non-member.
+  ────────────────────────────────────────
+  Acceptance criterion: Join with a valid code, become a Contributor
+  Proof: src/lib/__tests__/invite-code.test.ts: the code is trimmed and
+    upper-cased. Action test: calls join_project with the code only, then
+    redirects. Database test: a contributor membership for the caller; joining
+    twice adds nothing; an overseer using their own code stays overseer.
+  ────────────────────────────────────────
+  Acceptance criterion: Invalid code shows an error and reveals nothing
+  Proof: Action test: an unknown code and a database error give the same fixed
+    message, with no project data in the result. Database test: returns null
+    and adds no membership.
+  ────────────────────────────────────────
+  Acceptance criterion: See only your projects, switch between them
+  Proof: New project-list.test.tsx: lists only the projects from the user's
+    memberships as links; signed out reads nothing. project-log.test.tsx: a
+    project you are not in shows the same "not found" message as one that does
+    not exist, and no entries are read.
+  ────────────────────────────────────────
+  Acceptance criterion: Role read from the membership on the server
+  Proof: actions.test.ts: createEntry looks up the membership for the session
+    user and the requested project; a role or author in the form is ignored; a
+    project you are not in saves nothing.
+  ────────────────────────────────────────
+  Acceptance criterion: Row Level Security covers creating and joining
+  Proof: Database tests: a signed-in user cannot insert into projects or
+    memberships directly, and a signed-out caller cannot run either function.
+  ────────────────────────────────────────
+  Acceptance criterion: Tests, lint and type check pass
+  Proof: The four checks plus npm run build on the final state.
+  ────────────────────────────────────────
+  Acceptance criterion: Inputs validated on the server, no secrets
+  Proof: The action tests above, and a read of the full diff.
+  ────────────────────────────────────────
+  Acceptance criterion: PR reviewed by Ziye
+  Proof: Stays unchecked until Ziye approves.
+
+  Where the code goes
+
+  - src/lib/ (pure, test first): project-name.ts, invite-code.ts, and
+    canSeeInviteCode added to visibility.ts.
+  - Server actions: new src/app/project-actions.ts with createProject and
+    joinProject, and project-form-state.ts. createEntry in src/app/actions.ts
+    gains the project it is for.
+  - Pages and components: new src/app/project-list.tsx,
+    src/app/projects/[projectId]/page.tsx, create-project-form.tsx and
+    join-project-form.tsx; page.tsx, project-log.tsx and entry-form.tsx change.
+  - Database: one new migration made with npx supabase migration new; no
+    existing migration is edited.
+  - README: the "Signing in" section says a new account's home page is empty
+    until it joins a project; that gets updated.
+  - Dependencies: none.
+
+  Decisions I need from you
+
+  1. Who can read the invite code? I recommend the overseer only, enforced in
+     the database as well as on the page, since the PRD gives sharing the code
+     to the Overseer. Today any member can read that column. The alternative is
+     to let all members see it, which is a smaller migration.
+  2. Routes. I recommend /projects/[projectId] with home as the list. The
+     alternative is keeping everything on / with ?project=<id>, which leaves the
+     seeded contributor's page as it is today but puts #22's filters in the
+     same query string.
+  3. Database tests. I recommend pgTAP tests in supabase/tests/, run with npx 
+     supabase test db against your local stack, which is running. They are the
+     only way to commit a failing test before the migration. They would not run
+     in CI, and I have not confirmed the command works here. The alternative is
+     manual SQL checks recorded in the PR.
+  4. Existing tests that must change. The issue removes the one-project
+     shortcut, so these tests no longer match the requirement. No assertion gets
+     looser.
+     - actions.test.ts: every createEntry call gains the project id as its first
+       argument.
+     - entry-form.test.tsx: <EntryForm /> gains a projectId prop.
+     - project-log.test.tsx: ProjectLog is given a project id. The test "lets a
+       user with no project sign out" moves to the new project list tests,
+       because that state now lives on the home page.
+
+  Risks and what changes for Ziye
+
+  - #25 and #14: after signing in, the seeded contributor lands on the project
+    list and needs one click to reach the log. Ziye's E2E tests have to add that
+    step.
+  - Local database: Ziye has to apply the new migration. I will apply it locally
+    with npx supabase migration up, which keeps your local data; I will not run
+    db reset without asking.
+  - Guessing codes: nothing limits how often someone can try a code. With 10
+    characters this is impractical, and I would suggest a follow-up issue
+    instead of building rate limiting here.
+  - Not in the issue, so not built: changing or revoking a code, leaving a
+    project, removing a member.
+  - Next.js: the dynamic route has to read its URL inside <Suspense> under this
+    repo's settings. I read the bundled guide and will confirm with npm run 
+    build.
+
+  Do you approve the plan, and what are your answers to the four decisions?
+
+✻ Worked for 4m 3s · done 9:41 PM
+
+※ recap: We are building issue 21 (projects: create, join by invite code, role per project) test first, and the plan is drafted on a new branch with no code written. Next, you approve the plan and answer its four decisions. (turn off recaps in /config)
+
+❯ I approve the plan. 1. Overseer only. 2. Your recommendation. 3. Your         
+  recommendation. 4. Agreed tests need to be updated.                           
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ Write(src/lib/__tests__/project-name.test.ts)
+  ⎿  Wrote 33 lines to src/lib/__tests__/project-name.test.ts
+       1 import { describe, expect, test } from "vitest";
+       2 import { PROJECT_NAME_MAX_LENGTH, projectNameError } from "@/lib
+         /project-name";
+       3 
+       4 describe("projectNameError", () => {
+       5   test("returns null for an ordinary name", () => {
+       6     expect(projectNameError("Capstone Team 4")).toBeNull();
+       7   });
+       8 
+       9   test.each(["", "   ", "\n\t"])("reports a name of %j as requir
+     … +25 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Red step committed for the project name rules (it fails because
+  @/lib/project-name does not exist yet). Writing the implementation now.
+
+⏺ Write(src/lib/project-name.ts)
+  ⎿  Wrote 15 lines to src/lib/project-name.ts
+       1 // The rules for a project's name. The create-project action run
+         s them on
+       2 // every submission, and the database function checks the same l
+         imits.
+       3 
+       4 export const PROJECT_NAME_MAX_LENGTH = 100;
+       5 
+       6 // Returns what is wrong with the name, or null when it is fine.
+          The name is
+       7 // saved trimmed, so the spaces around it are not counted.
+     … +8 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/lib/__tests__/invite-code.test.ts)
+  ⎿  Wrote 64 lines to src/lib/__tests__/invite-code.test.ts
+       1 import { describe, expect, test } from "vitest";
+       2 import {
+       3   INVALID_INVITE_CODE_MESSAGE,
+       4   INVITE_CODE_MAX_LENGTH,
+       5   inviteCodeError,
+       6   normalizeInviteCode,
+       7 } from "@/lib/invite-code";
+       8 
+       9 describe("normalizeInviteCode", () => {
+      10   test("leaves a code that is already in its stored form alone",
+     … +55 lines (~2 KB) (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/lib/invite-code.ts)
+  ⎿  Wrote 23 lines to src/lib/invite-code.ts
+       1 // Reading an invite code that someone typed or pasted. The code
+         s themselves
+       2 // are made by the database (see the create_project function), s
+         o nothing
+       3 // here decides what a valid code looks like beyond its length.
+       4 
+       5 // Far longer than any real code. Anything over it is not looked
+          up at all.
+       6 export const INVITE_CODE_MAX_LENGTH = 64;
+       7 
+     … +16 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Invite code rules pass (336 tests, all four checks green). Committing, then on
+  to the invite-code visibility rule.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(src/lib/__tests__/visibility.test.ts)
+  ⎿  Added 1 line
+      2  import {
+      3    canModifyEntry,
+      4    canReadProject,
+      5 +  canSeeInviteCode,                                             
+      6    visibleEntries,
+      7    visibleProject,
+      8    type Entry,
+
+⏺ Update(src/lib/__tests__/visibility.test.ts)
+  ⎿  Added 29 lines
+      161      expect(canModifyEntry("dana", p1Entry, dualRole)).toBe(tru
+           e);
+      162      expect(canModifyEntry("dana", p2Entry, dualRole)).toBe(fal
+           se);
+      163    });
+      164 +                                                              
+      165 +  test("can see the invite code where they are the overseer, b
+          +ut not where they are a contributor", () => {                 
+      166 +    expect(canSeeInviteCode("dana", "p2", dualRole)).toBe(true
+          +);                                                            
+      167 +    expect(canSeeInviteCode("dana", "p1", dualRole)).toBe(fals
+          +e);                                                           
+      168 +  });                                                         
+      169  });
+      170 +                                                              
+      171 +// Sharing the invite code is the overseer's job (PRD, Roles).
+      172 +describe("canSeeInviteCode", () => {                          
+      173 +  test("the overseer of the project can see its invite code", 
+          +() => {                                                       
+      174 +    expect(canSeeInviteCode("olivia", "p1", memberships)).toBe
+          +(true);                                                       
+      175 +  });                                                         
+      176 +                                                              
+      177 +  test("a contributor of the project cannot see its invite cod
+          +e", () => {                                                   
+      178 +    expect(canSeeInviteCode("alice", "p1", memberships)).toBe(
+          +false);                                                       
+      179 +  });                                                         
+      180 +                                                              
+      181 +  test("the overseer of a different project cannot see it", ()
+          + => {                                                         
+      182 +    const otherOverseer: Membership[] = [                     
+      183 +      ...memberships,                                         
+      184 +      { userId: "oscar", projectId: "p2", role: "overseer" }, 
+      185 +    ];                                                        
+      186 +                                                              
+      187 +    expect(canSeeInviteCode("oscar", "p1", otherOverseer)).toB
+          +e(false);                                                     
+      188 +  });                                                         
+      189 +                                                              
+      190 +  test("a user with no memberships cannot see it", () => {    
+      191 +    expect(canSeeInviteCode("stranger", "p1", memberships)).to
+          +Be(false);                                                    
+      192 +  });                                                         
+      193 +});                                                           
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(src/lib/visibility.ts)
+  ⎿  Added 9 lines
+      39    return roleIn(userId, projectId, memberships) !== null;
+      40  }
+      41 
+      42 +// Sharing the invite code is the overseer's job, so only they 
+         +see it.                                                        
+      43 +export function canSeeInviteCode(                              
+      44 +  userId: string,                                              
+      45 +  projectId: string,                                           
+      46 +  memberships: Membership[],                                   
+      47 +): boolean {                                                   
+      48 +  return roleIn(userId, projectId, memberships) === "overseer";
+      49 +}                                                              
+      50 +                                                               
+      51  export function canModifyEntry(
+      52    userId: string,
+      53    entry: Entry,
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Three pure rules are done and committed (341 tests passing). Now writing the
+  database tests, before the migration.
+
+⏺ Write(supabase/tests/database/projects.test.sql)
+  ⎿  Wrote 345 lines to supabase/tests/database/projects.test.sql
+      1 -- Creating a project, joining one by invite code, and who can re
+        ad the code.
+      2 --
+      3 -- Run with `npx supabase test db` against the local stack. Every
+        thing here
+      4 -- happens in one transaction that is rolled back, so no data is 
+        left behind.
+      5 --
+      6 -- Each block signs in as one user the way the API does: the role
+         becomes
+     … +339 lines (ctrl+o to expand)
+
+  Listed 1 directory, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Stop Task
+  ⎿  npm run format:check 2>&1 | tail -1; npm run lint 2>&1 | grep
+     problems; git add supabase/tests/database/projects.test.sql && git
+     commit -q -m "test: add failing… · stopped
+
+⏺ The red database tests are committed (be0f49b) and the empty migration file
+  exists. Writing the migration now.
+
+⏺ Write(supabase/migrations/20261126030153_projects_create_join.sql)
+  ⎿  Wrote 185 lines to
+     supabase/migrations/20261126030153_projects_create_join.sql
+       1 -- Creating a project and joining one by invite code.
+       2 --
+       3 -- Both go through a function, not through a direct insert. Join
+         ing has to
+       4 -- find a project by its code, and a user who is not a member ye
+         t can read no
+       5 -- project at all under Row Level Security, so the lookup has to
+          run as the
+       6 -- functions' owner. Creating uses a function too, so that the p
+         roject and
+     … +179 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/app/__tests__/project-actions.test.ts)
+  ⎿  Wrote 175 lines to src/app/__tests__/project-actions.test.ts
+       1 import { redirect } from "next/navigation";
+       2 import { beforeEach, describe, expect, test, vi } from "vitest";
+       3 import { createProject } from "@/app/project-actions";
+       4 import { initialProjectFormState } from "@/app/project-form-stat
+         e";
+       5 import { PROJECT_NAME_MAX_LENGTH } from "@/lib/project-name";
+       6 import { createClient } from "@/utils/supabase/server";
+       7 
+       8 // The database layer is mocked at the boundary: the actions onl
+         y ever see
+     … +167 lines (ctrl+o to expand)
+
+⏺ Write(src/lib/__tests__/project-path.test.ts)
+  ⎿  Wrote 16 lines to src/lib/__tests__/project-path.test.ts
+      1 import { describe, expect, test } from "vitest";
+      2 import { projectPath } from "@/lib/project-path";
+      3 
+      4 describe("projectPath", () => {
+      5   test("is the project's own page", () => {
+      6     expect(projectPath("0b6f4a3e-7c1d-4e2a-9f5b-3d8c2a1e6f70")).t
+        oBe(
+      7       "/projects/0b6f4a3e-7c1d-4e2a-9f5b-3d8c2a1e6f70",
+      8     );
+      9   });
+     … +7 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The migration is committed and all 32 database tests pass. Now on the
+  createProject server action: its failing tests are written, committing them
+  and then implementing.
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ Write(src/lib/project-path.ts)
+  ⎿  Wrote 5 lines to src/lib/project-path.ts
+      1 // Where a project's page lives. The id is escaped so that nothin
+        g in it can
+      2 // change which page the path points to.
+      3 export function projectPath(projectId: string): string {
+      4   return `/projects/${encodeURIComponent(projectId)}`;
+      5 }
+
+⏺ Write(src/app/project-form-state.ts)
+  ⎿  Wrote 20 lines to src/app/project-form-state.ts
+       1 // What the create-project and join-project actions return to th
+         eir forms.
+       2 // Each form has one field. It lives outside project-actions.ts 
+         because a
+       3 // "use server" file may only export async functions.
+       4 
+       5 export type ProjectFormState = {
+       6   status: "idle" | "error";
+       7   // About the whole submission, for example a failed save.
+       8   message: string | null;
+     … +12 lines (ctrl+o to expand)
+
+⏺ Write(src/app/project-actions.ts)
+  ⎿  Wrote 58 lines to src/app/project-actions.ts
+       1 "use server";
+       2 
+       3 import { redirect } from "next/navigation";
+       4 import type { ProjectFormState } from "@/app/project-form-state"
+         ;
+       5 import { projectNameError } from "@/lib/project-name";
+       6 import { projectPath } from "@/lib/project-path";
+       7 import { createClient } from "@/utils/supabase/server";
+       8 
+       9 function text(formData: FormData, name: string): string {
+     … +49 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(src/app/__tests__/project-actions.test.ts)
+  ⎿  Added 5 lines, removed 1 line
+       1  import { redirect } from "next/navigation";
+       2  import { beforeEach, describe, expect, test, vi } from "vitest"
+          ;
+       3 -import { createProject } from "@/app/project-actions";         
+       3 +import { createProject, joinProject } from "@/app/project-actio
+         +ns";                                                           
+       4  import { initialProjectFormState } from "@/app/project-form-sta
+          te";
+       5 +import {                                                       
+       6 +  INVALID_INVITE_CODE_MESSAGE,                                 
+       7 +  INVITE_CODE_MAX_LENGTH,                                      
+       8 +} from "@/lib/invite-code";                                    
+       9  import { PROJECT_NAME_MAX_LENGTH } from "@/lib/project-name";
+      10  import { createClient } from "@/utils/supabase/server";
+      11 
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(src/app/project-actions.ts)
+  ⎿  Added 46 lines
+       56 
+       57    redirect(projectPath(projectId));
+       58  }
+       59 +                                                              
+       60 +export async function joinProject(                            
+       61 +  _previous: ProjectFormState,                                
+       62 +  formData: FormData,                                         
+       63 +): Promise<ProjectFormState> {                                
+       64 +  const typed = text(formData, "invite_code");                
+       65 +                                                              
+       66 +  const failure = (                                           
+       67 +    message: string | null,                                   
+       68 +    fieldError: string | null = null,                         
+       69 +  ): ProjectFormState => ({                                   
+       70 +    status: "error",                                          
+       71 +    message,                                                  
+       72 +    fieldError,                                               
+       73 +    value: typed,                                             
+       74 +  });                                                         
+       75 +                                                              
+       76 +  // 1. Who is asking? Never assume the page already checked. 
+       77 +  const supabase = await createClient();                      
+       78 +  const {                                                     
+       79 +    data: { user },                                           
+       80 +  } = await supabase.auth.getUser();                          
+       81 +  if (!user) return failure("Sign in to join a project.");    
+       82 +                                                              
+       83 +  // 2. A blank or impossibly long code is not looked up at al
+          +l.                                                            
+       84 +  const codeError = inviteCodeError(typed);                   
+       85 +  if (codeError) return failure(null, codeError);             
+       86 +                                                              
+       87 +  // 3. Only the code is sent. The database function takes the
+          + user from the                                                
+       88 +  //    session and makes them a contributor. It returns the p
+          +roject's id, or                                               
+       89 +  //    null when no project has the code.                    
+       90 +  const { data, error } = await supabase.rpc("join_project", {
+       91 +    p_invite_code: normalizeInviteCode(typed),                
+       92 +  });                                                         
+       93 +  const projectId: unknown = data;                            
+       94 +                                                              
+       95 +  if (error) console.error("Joining a project failed:", error.
+          +message);                                                     
+       96 +                                                              
+       97 +  // One answer for every code that did not work, so it says n
+          +othing about                                                  
+       98 +  // whether a project exists.                                
+       99 +  if (error || typeof projectId !== "string") {               
+      100 +    return failure(null, INVALID_INVITE_CODE_MESSAGE);        
+      101 +  }                                                           
+      102 +                                                              
+      103 +  redirect(projectPath(projectId));                           
+      104 +}                                                             
+
+⏺ Update(src/app/project-actions.ts)
+  ⎿  Added 5 lines
+       2 
+       3  import { redirect } from "next/navigation";
+       4  import type { ProjectFormState } from "@/app/project-form-state
+          ";
+       5 +import {                                                       
+       6 +  INVALID_INVITE_CODE_MESSAGE,                                 
+       7 +  inviteCodeError,                                             
+       8 +  normalizeInviteCode,                                         
+       9 +} from "@/lib/invite-code";                                    
+      10  import { projectNameError } from "@/lib/project-name";
+      11  import { projectPath } from "@/lib/project-path";
+      12  import { createClient } from "@/utils/supabase/server";
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both project actions pass (359 tests). Committing, then a small refactor of
+  the duplicated error-state code before moving to createEntry.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/app/project-actions.ts)
+  ⎿  Added 36 lines, removed 43 lines
+      16    return typeof value === "string" ? value : "";
+      17  }
+      18 
+      19 -export async function createProject(                           
+      20 -  _previous: ProjectFormState,                                 
+      21 -  formData: FormData,                                          
+      22 -): Promise<ProjectFormState> {                                 
+      23 -  const name = text(formData, "name");                         
+      19 +// An error about the whole submission. `value` is what the use
+         +r typed, sent                                                  
+      20 +// back so the form is not emptied.                            
+      21 +function formError(value: string, message: string): ProjectForm
+         +State {                                                        
+      22 +  return { status: "error", message, fieldError: null, value };
+      23 +}                                                              
+      24 
+      25 -  const failure = (                                            
+      26 -    message: string | null,                                    
+      27 -    fieldError: string | null = null,                          
+      28 -  ): ProjectFormState => ({                                    
+      29 -    status: "error",                                           
+      30 -    message,                                                   
+      31 -    fieldError,                                                
+      32 -    value: name,                                               
+      33 -  });                                                          
+      25 +// An error about the form's one field.                        
+      26 +function fieldError(value: string, message: string): ProjectFor
+         +mState {                                                       
+      27 +  return { status: "error", message: null, fieldError: message,
+         + value };                                                      
+      28 +}                                                              
+      29 
+      35 -  // 1. Who is asking? Never assume the page already checked.  
+      30 +// Who is asking? Every action checks for itself and never assu
+         +mes the page                                                   
+      31 +// already did.                                                
+      32 +async function signedInClient() {                              
+      33    const supabase = await createClient();
+      34    const {
+      35      data: { user },
+      36    } = await supabase.auth.getUser();
+      40 -  if (!user) return failure("Sign in to create a project.");   
+      37 +  return user ? supabase : null;                               
+      38 +}                                                              
+      39 
+      42 -  // 2. The name is checked here on every submission.          
+      40 +export async function createProject(                           
+      41 +  _previous: ProjectFormState,                                 
+      42 +  formData: FormData,                                          
+      43 +): Promise<ProjectFormState> {                                 
+      44 +  const name = text(formData, "name");                         
+      45 +                                                               
+      46 +  const supabase = await signedInClient();                     
+      47 +  if (!supabase) return formError(name, "Sign in to create a pr
+         +oject.");                                                      
+      48 +                                                               
+      49 +  // The name is checked here on every submission.             
+      50    const nameError = projectNameError(name);
+      44 -  if (nameError) return failure(null, nameError);              
+      51 +  if (nameError) return fieldError(name, nameError);           
+      52 
+      46 -  // 3. Only the name is sent. The database function takes the 
+         -user from the                                                  
+      47 -  //    session, makes them the overseer and makes the invite c
+         -ode.                                                           
+      53 +  // Only the name is sent. The database function takes the use
+         +r from the                                                     
+      54 +  // session, makes them the overseer and makes the invite code
+         +.                                                              
+      55    const { data, error } = await supabase.rpc("create_project",
+          {
+      56      p_name: name.trim(),
+      57    });
+     ...
+      63        "Creating a project failed:",
+      64        error?.message ?? "no project id was returned",
+      65      );
+      59 -    return failure("The project could not be created. Try again
+         -.");                                                           
+      66 +    return formError(name, "The project could not be created. T
+         +ry again.");                                                   
+      67    }
+      68 
+      69    redirect(projectPath(projectId));
+     ...
+      75  ): Promise<ProjectFormState> {
+      76    const typed = text(formData, "invite_code");
+      77 
+      71 -  const failure = (                                            
+      72 -    message: string | null,                                    
+      73 -    fieldError: string | null = null,                          
+      74 -  ): ProjectFormState => ({                                    
+      75 -    status: "error",                                           
+      76 -    message,                                                   
+      77 -    fieldError,                                                
+      78 -    value: typed,                                              
+      79 -  });                                                          
+      78 +  const supabase = await signedInClient();                     
+      79 +  if (!supabase) return formError(typed, "Sign in to join a pro
+         +ject.");                                                       
+      80 
+      81 -  // 1. Who is asking? Never assume the page already checked.  
+      82 -  const supabase = await createClient();                       
+      83 -  const {                                                      
+      84 -    data: { user },                                            
+      85 -  } = await supabase.auth.getUser();                           
+      86 -  if (!user) return failure("Sign in to join a project.");     
+      87 -                                                               
+      88 -  // 2. A blank or impossibly long code is not looked up at all
+         -.                                                              
+      81 +  // A blank or impossibly long code is not looked up at all.  
+      82    const codeError = inviteCodeError(typed);
+      90 -  if (codeError) return failure(null, codeError);              
+      83 +  if (codeError) return fieldError(typed, codeError);          
+      84 
+      92 -  // 3. Only the code is sent. The database function takes the 
+         -user from the                                                  
+      93 -  //    session and makes them a contributor. It returns the pr
+         -oject's id, or                                                 
+      94 -  //    null when no project has the code.                     
+      85 +  // Only the code is sent. The database function takes the use
+         +r from the                                                     
+      86 +  // session and makes them a contributor. It returns the proje
+         +ct's id, or                                                    
+      87 +  // null when no project has the code.                        
+      88    const { data, error } = await supabase.rpc("join_project", {
+      89      p_invite_code: normalizeInviteCode(typed),
+      90    });
+     ...
+       95    // One answer for every code that did not work, so it says n
+           othing about
+       96    // whether a project exists.
+       97    if (error || typeof projectId !== "string") {
+      105 -    return failure(null, INVALID_INVITE_CODE_MESSAGE);        
+       98 +    return fieldError(typed, INVALID_INVITE_CODE_MESSAGE);    
+       99    }
+      100 
+      101    redirect(projectPath(projectId));
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+⏺ The createEntry tests now pass a project id and fail as expected, because the
+  action does not take one yet. Committing that red step and updating the
+  action.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(src/app/actions.ts)
+  ⎿  Added 4 lines
+      28    return trimmed === "" ? null : trimmed;
+      29  }
+      30 
+      31 +// `projectId` is bound by the entry form and says which projec
+         +t the entry is                                                 
+      32 +// for. It comes from the client, so it is only a request: the 
+         +membership                                                     
+      33 +// looked up below decides whether the user may add to that pro
+         +ject.                                                          
+      34  export async function createEntry(
+      35 +  projectId: string,                                           
+      36    _previous: EntryFormState,
+      37    formData: FormData,
+      38  ): Promise<EntryFormState> {
+
+⏺ Update(src/app/actions.ts)
+  ⎿  Added 4 lines, removed 5 lines
+      61      return failure("Sign in to add an entry.");
+      62    }
+      63 
+      64 -  // 2. The project and the role come from the user's membershi
+         -p, looked up                                                   
+      65 -  //    here. Nothing about either is read from the form. (One 
+         -project per                                                    
+      66 -  //    user for now; choosing between projects comes with the 
+         -projects                                                       
+      67 -  //    feature.)                                              
+      64 +  // 2. The role comes from the user's membership in the reques
+         +ted project,                                                   
+      65 +  //    looked up here. Nothing about the project or the role i
+         +s read from                                                    
+      66 +  //    the form. No membership, no entry.                     
+      67    const { data } = await supabase
+      68      .from("memberships")
+      69      .select("project_id, role")
+      70      .eq("user_id", user.id)
+      72 -    .eq("role", "contributor")                                 
+      71 +    .eq("project_id", projectId)                               
+      72      .limit(1)
+      73      .maybeSingle();
+      74    const membership = toMembership(data);
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Entry action is updated; the entry form needs the same project id, so I'm
+  adding its failing tests before committing the two together.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(src/components/entry-form.tsx)
+  ⎿  Added 5 lines, removed 4 lines
+      18  const labelClass = "flex flex-col gap-1 text-sm font-medium";
+      19  const errorClass = "text-sm font-normal text-red-700 dark:text-
+          red-400";
+      20 
+      21 -export function EntryForm() {                                  
+      21 +export function EntryForm({ projectId }: { projectId: string })
+         + {                                                             
+      22    const [type, setType] = useState("");
+      23 
+      24 -  // The server action is passed straight through so the form s
+         -till posts                                                     
+      25 -  // before JavaScript has loaded.                             
+      24 +  // The server action is passed through with only the project 
+         +bound to it,                                                   
+      25 +  // so the form still posts before JavaScript has loaded. The 
+         +action treats                                                  
+      26 +  // the project as a request and checks the membership itself.
+      27    const [state, formAction, pending] = useActionState(
+      27 -    createEntry,                                               
+      28 +    createEntry.bind(null, projectId),                         
+      29      initialEntryFormState,
+      30    );
+      31 
+
+⏺ Update(src/app/project-log.tsx)
+  ⎿  Added 1 line, removed 1 line
+       94            <h3 id="add-entry" className="text-lg font-medium">
+       95              Add an entry
+       96            </h3>
+       97 -          <EntryForm />                                       
+       97 +          <EntryForm projectId={membership.project_id} />     
+       98          </section>
+       99        )}
+      100 
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/components/__tests__/project-form.test.tsx)
+  ⎿  Wrote 150 lines to src/components/__tests__/project-form.test.tsx
+       1 import {
+       2   cleanup,
+       3   fireEvent,
+       4   render,
+       5   screen,
+       6   waitFor,
+       7 } from "@testing-library/react";
+       8 import { afterEach, beforeEach, describe, expect, test, vi } fro
+         m "vitest";
+       9 import { createProject, joinProject } from "@/app/project-action
+     … +142 lines (~5 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Entries are now per project (committed), and the failing tests for the
+  create/join form are committed. Writing the form component.
+
+⏺ Write(src/components/project-form.tsx)
+  ⎿  Wrote 95 lines to src/components/project-form.tsx
+       1 "use client";
+       2 
+       3 import { useActionState, useId } from "react";
+       4 import { createProject, joinProject } from "@/app/project-action
+         s";
+       5 import { initialProjectFormState } from "@/app/project-form-stat
+         e";
+       6 import { INVITE_CODE_MAX_LENGTH } from "@/lib/invite-code";
+       7 import { PROJECT_NAME_MAX_LENGTH } from "@/lib/project-name";
+       8 
+     … +87 lines (ctrl+o to expand)
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/app/__tests__/project-list.test.tsx)
+  ⎿  Wrote 215 lines to src/app/__tests__/project-list.test.tsx
+       1 import { cleanup, render, screen, within } from "@testing-librar
+         y/react";
+       2 import { redirect } from "next/navigation";
+       3 import { afterEach, beforeEach, describe, expect, test, vi } fro
+         m "vitest";
+       4 import { ProjectList } from "@/app/project-list";
+       5 import { createClient } from "@/utils/supabase/server";
+       6 
+       7 // The database layer is mocked at the boundary: the component o
+         nly ever sees
+     … +208 lines (ctrl+o to expand)
+
+  Ran 1 shell command, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ git add src/app/__tests__/project-list.test.tsx && git commit -q -m "test: add failing tests for the list of a user's projects" -m "The home page lists the projects from the signed-in user's memberships, each linking to its own page with the user's role, and offers the create and join forms. It a…
+  ⎿  Interrupted · What should Claude do instead?
+
+⏺ Write(src/app/project-list.tsx)
+  ⎿  Rejected write to src/app/project-list.tsx
+       1 import Link from "next/link";
+       2 import { redirect } from "next/navigation";
+       3 import { connection } from "next/server";
+       4 import { ProjectForm } from "@/components/project-form";
+       5 import { SignOutButton } from "@/components/sign-out-button";
+       6 import { SIGN_IN_PATH } from "@/lib/auth-routes";
+       7 import { projectPath } from "@/lib/project-path";
+       8 import { createClient } from "@/utils/supabase/server";
+       9 
+      10 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+     … +114 lines (ctrl+o to expand)
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ npx vitest run src/app/__tests__/project-list.test.tsx 2>&1 | grep -E 'FAIL|Tests|Test Files|Error|expected' | head -12
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ That was a mistake, I did want to proceed                                     
+
+⏺ No problem, picking up where it stopped: committing the red step for the
+  project list, then writing the component.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/app/project-list.tsx)
+  ⎿  Wrote 124 lines to src/app/project-list.tsx
+       1 import Link from "next/link";
+       2 import { redirect } from "next/navigation";
+       3 import { connection } from "next/server";
+       4 import { ProjectForm } from "@/components/project-form";
+       5 import { SignOutButton } from "@/components/sign-out-button";
+       6 import { SIGN_IN_PATH } from "@/lib/auth-routes";
+       7 import { projectPath } from "@/lib/project-path";
+       8 import { createClient } from "@/utils/supabase/server";
+       9 
+      10 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+     … +114 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Project list is committed (384 tests passing). Now updating the project log
+  tests so the log is shown for one specific project.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(src/app/__tests__/project-log.test.tsx)
+  ⎿  Added 8 lines
+      42    created_at: "2026-11-14T12:00:00Z",
+      43  };
+      44 
+      45 +const INVITE_CODE = "K7QXM-2RDTP";                             
+      46 +                                                               
+      47  type FakeOptions = {
+      48    user?: { id: string; email?: string } | null;
+      49    membership?: { project_id: string; role: string } | null;
+      50 +  membershipError?: { message: string } | null;                
+      51  };
+      52 
+      53 +// The page passes the URL's params down without awaiting them.
+      54 +function onProject(projectId = MEMBERSHIP.project_id) {        
+      55 +  return { params: Promise.resolve({ projectId }) };           
+      56 +}                                                              
+      57 +                                                               
+      58  // Every query method returns the same chain, and the last call
+           in each of
+      59  // the component's queries, overrideTypes, resolves with the ro
+          ws.
+      60  function query(result: unknown) {
+
+⏺ Update(src/app/__tests__/project-log.test.tsx)
+  ⎿  Added 14 lines, removed 3 lines
+      66    return chain;
+      67  }
+      68 
+      69 -function fakeSupabase({ user = USER, membership = MEMBERSHIP }:
+         - FakeOptions) {                                                
+      69 +function fakeSupabase({                                        
+      70 +  user = USER,                                                 
+      71 +  membership = MEMBERSHIP,                                     
+      72 +  membershipError = null,                                      
+      73 +}: FakeOptions) {                                              
+      74 +  const memberships = query({                                  
+      75 +    data: membershipError ? null : membership,                 
+      76 +    error: membershipError,                                    
+      77 +  });                                                          
+      78    const from = vi.fn((table: string) => {
+      71 -    if (table === "memberships") return query({ data: membershi
+         -p });                                                          
+      79 +    if (table === "memberships") return memberships;           
+      80      if (table === "projects") return query({ data: { name: "Cap
+          stone" } });
+      81      return query({ data: [ENTRY], error: null });
+      82    });
+      83 +  // The only database function the page calls is the one for t
+         +he invite code.                                                
+      84 +  const rpc = vi.fn().mockResolvedValue({ data: INVITE_CODE, er
+         +ror: null });                                                  
+      85    const client = {
+      86      auth: {
+      87        getUser: vi.fn().mockResolvedValue({ data: { user }, erro
+          r: null }),
+      88      },
+      89      from,
+      90 +    rpc,                                                       
+      91    };
+      92    vi.mocked(createClient).mockResolvedValue(
+      93      client as unknown as Awaited<ReturnType<typeof createClient
+          >>,
+      94    );
+      84 -  return { from };                                             
+      95 +  return { from, rpc, memberships };                           
+      96  }
+      97 
+      98  beforeEach(() => {
+
+⏺ Update(src/app/__tests__/project-log.test.tsx)
+  ⎿  Added 136 lines, removed 10 lines
+      142      await waitFor(() => expect(signOut).toHaveBeenCalledTimes(
+           1));
+      143    });
+      144 
+      145 -  // A new account has no project until the projects feature l
+          -ets it create                                                 
+      146 -  // or join one. It must still be able to sign out.          
+      147 -  test("lets a user with no project sign out", async () => {  
+      148 -    fakeSupabase({ membership: null });                       
+      145 +  // "lets a user with no project sign out" moved to project-l
+          +ist.test.tsx:                                                 
+      146 +  // a user with no project now lands on the list of projects,
+          + not here.                                                    
+      147 
+      148 +  test("offers no demo sign-in", async () => {                
+      149 +    fakeSupabase({});                                         
+      150 +                                                              
+      151      render(await ProjectLog(onProject()));
+      152 
+      152 -    expect(                                                   
+      153 -      screen.getByText("You are not a member of a project yet.
+          -"),                                                           
+      154 -    ).toBeTruthy();                                           
+      155 -    expect(screen.getByRole("button", { name: "Sign out" })).t
+          -oBeTruthy();                                                  
+      153 +    expect(screen.queryByText(/demo/i)).toBeNull();           
+      154    });
+      155 +});                                                           
+      156 
+      158 -  test("offers no demo sign-in", async () => {                
+      157 +// The page is for one project, named in the URL. The URL is o
+          +nly a request:                                                
+      158 +// the membership looked up on the server decides what is show
+          +n.                                                            
+      159 +describe("ProjectLog, on one project's page", () => {         
+      160 +  test("looks up the signed-in user's membership in the projec
+          +t from the URL", async () => {                                
+      161 +    const { memberships } = fakeSupabase({});                 
+      162 +                                                              
+      163 +    render(await ProjectLog(onProject()));                    
+      164 +                                                              
+      165 +    expect(memberships.eq).toHaveBeenCalledWith("user_id", USE
+          +R.id);                                                        
+      166 +    expect(memberships.eq).toHaveBeenCalledWith(              
+      167 +      "project_id",                                           
+      168 +      MEMBERSHIP.project_id,                                  
+      169 +    );                                                        
+      170 +  });                                                         
+      171 +                                                              
+      172 +  test("links back to the list of the user's projects", async 
+          +() => {                                                       
+      173      fakeSupabase({});
+      174 
+      175      render(await ProjectLog(onProject()));
+      176 
+      163 -    expect(screen.queryByText(/demo/i)).toBeNull();           
+      177 +    const link = screen.getByRole("link", { name: "Your projec
+          +ts" });                                                       
+      178 +    expect(link.getAttribute("href")).toBe("/");              
+      179    });
+      180 +                                                              
+      181 +  test("shows a contributor the entry form", async () => {    
+      182 +    fakeSupabase({});                                         
+      183 +                                                              
+      184 +    render(await ProjectLog(onProject()));                    
+      185 +                                                              
+      186 +    expect(screen.getByRole("heading", { name: "Add an entry" 
+          +})).toBeTruthy();                                             
+      187 +  });                                                         
+      188 +                                                              
+      189 +  test("shows the overseer no entry form", async () => {      
+      190 +    fakeSupabase({                                            
+      191 +      membership: { project_id: MEMBERSHIP.project_id, role: "
+          +overseer" },                                                  
+      192 +    });                                                       
+      193 +                                                              
+      194 +    render(await ProjectLog(onProject()));                    
+      195 +                                                              
+      196 +    expect(screen.queryByRole("heading", { name: "Add an entry
+          +" })).toBeNull();                                             
+      197 +    expect(screen.getByText("Wrote the migration.")).toBeTruth
+          +y();                                                          
+      198 +  });                                                         
+      199  });
+      200 +                                                              
+      201 +describe("ProjectLog, the invite code", () => {               
+      202 +  test("shows the overseer the project's invite code to share"
+          +, async () => {                                               
+      203 +    const { rpc } = fakeSupabase({                            
+      204 +      membership: { project_id: MEMBERSHIP.project_id, role: "
+          +overseer" },                                                  
+      205 +    });                                                       
+      206 +                                                              
+      207 +    render(await ProjectLog(onProject()));                    
+      208 +                                                              
+      209 +    expect(screen.getByRole("heading", { name: "Invite code" }
+          +)).toBeTruthy();                                              
+      210 +    expect(screen.getByText(INVITE_CODE)).toBeTruthy();       
+      211 +    expect(rpc).toHaveBeenCalledWith("project_invite_code", { 
+      212 +      p_project_id: MEMBERSHIP.project_id,                    
+      213 +    });                                                       
+      214 +  });                                                         
+      215 +                                                              
+      216 +  test("shows a contributor no invite code, and does not ask f
+          +or one", async () => {                                        
+      217 +    const { rpc } = fakeSupabase({});                         
+      218 +                                                              
+      219 +    render(await ProjectLog(onProject()));                    
+      220 +                                                              
+      221 +    expect(screen.queryByRole("heading", { name: "Invite code"
+          + })).toBeNull();                                              
+      222 +    expect(screen.queryByText(INVITE_CODE)).toBeNull();       
+      223 +    expect(rpc).not.toHaveBeenCalled();                       
+      224 +  });                                                         
+      225 +                                                              
+      226 +  // A role the app does not know is treated as no role at all
+          +.                                                             
+      227 +  test("shows no invite code or entry form for a role that is 
+          +not listed", async () => {                                    
+      228 +    const { rpc } = fakeSupabase({                            
+      229 +      membership: { project_id: MEMBERSHIP.project_id, role: "
+          +admin" },                                                     
+      230 +    });                                                       
+      231 +                                                              
+      232 +    render(await ProjectLog(onProject()));                    
+      233 +                                                              
+      234 +    expect(screen.queryByText(INVITE_CODE)).toBeNull();       
+      235 +    expect(screen.queryByRole("heading", { name: "Add an entry
+          +" })).toBeNull();                                             
+      236 +    expect(screen.queryByRole("heading", { name: "Capstone" })
+          +).toBeNull();                                                 
+      237 +    expect(rpc).not.toHaveBeenCalled();                       
+      238 +  });                                                         
+      239 +});                                                           
+      240 +                                                              
+      241 +// A user with no membership in a project gets no data from it
+          +, including its                                               
+      242 +// name. A project that does not exist looks exactly the same.
+      243 +describe("ProjectLog, a project the user is not a member of", 
+          +() => {                                                       
+      244 +  const NOT_FOUND =                                           
+      245 +    "This project does not exist, or you are not a member of i
+          +t.";                                                          
+      246 +                                                              
+      247 +  test("says the project was not found and shows nothing from 
+          +it", async () => {                                            
+      248 +    fakeSupabase({ membership: null });                       
+      249 +                                                              
+      250 +    render(await ProjectLog(onProject("someone-elses-project")
+          +));                                                           
+      251 +                                                              
+      252 +    expect(screen.getByText(NOT_FOUND)).toBeTruthy();         
+      253 +    expect(screen.queryByRole("heading", { name: "Capstone" })
+          +).toBeNull();                                                 
+      254 +    expect(screen.queryByText("Wrote the migration.")).toBeNul
+          +l();                                                          
+      255 +    expect(screen.queryByText(INVITE_CODE)).toBeNull();       
+      256 +    expect(screen.queryByRole("heading", { name: "Add an entry
+          +" })).toBeNull();                                             
+      257 +  });                                                         
+      258 +                                                              
+      259 +  test("reads nothing but the membership", async () => {      
+      260 +    const { from, rpc } = fakeSupabase({ membership: null }); 
+      261 +                                                              
+      262 +    render(await ProjectLog(onProject("someone-elses-project")
+          +));                                                           
+      263 +                                                              
+      264 +    expect(from).toHaveBeenCalledTimes(1);                    
+      265 +    expect(from).toHaveBeenCalledWith("memberships");         
+      266 +    expect(rpc).not.toHaveBeenCalled();                       
+      267 +  });                                                         
+      268 +                                                              
+      269 +  // For example an id in the URL that is not a UUID.         
+      270 +  test("gives the same answer when the membership lookup fails
+          +", async () => {                                              
+      271 +    vi.spyOn(console, "error").mockImplementation(() => {});  
+      272 +    const { from } = fakeSupabase({                           
+      273 +      membershipError: { message: "invalid input syntax for ty
+          +pe uuid" },                                                   
+      274 +    });                                                       
+      275 +                                                              
+      276 +    render(await ProjectLog(onProject("not-a-uuid")));        
+      277 +                                                              
+      278 +    expect(screen.getByText(NOT_FOUND)).toBeTruthy();         
+      279 +    expect(screen.queryByText(/uuid/)).toBeNull();            
+      280 +    expect(from).toHaveBeenCalledTimes(1);                    
+      281 +  });                                                         
+      282 +                                                              
+      283 +  test("still lets the user go back to their projects or sign 
+          +out", async () => {                                           
+      284 +    fakeSupabase({ membership: null });                       
+      285 +                                                              
+      286 +    render(await ProjectLog(onProject("someone-elses-project")
+          +));                                                           
+      287 +                                                              
+      288 +    expect(screen.getByRole("link", { name: "Your projects" })
+          +).toBeTruthy();                                               
+      289 +    expect(screen.getByRole("button", { name: "Sign out" })).t
+          +oBeTruthy();                                                  
+      290 +  });                                                         
+      291 +});                                                           
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/app/project-log.tsx)
+  ⎿  Added 105 lines, removed 16 lines
+       1 +import Link from "next/link";                                  
+       2  import { redirect } from "next/navigation";
+       3  import { connection } from "next/server";
+       4  import { EntryForm } from "@/components/entry-form";
+       5  import { EntryList, type EntryRow } from "@/components/entry-li
+          st";
+       6  import { SignOutButton } from "@/components/sign-out-button";
+       6 -import { SIGN_IN_PATH } from "@/lib/auth-routes";              
+       7 +import { HOME_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";   
+       8  import { sortNewestFirst } from "@/lib/sort-entries";
+       9 +import {                                                       
+      10 +  canReadProject,                                              
+      11 +  canSeeInviteCode,                                            
+      12 +  type Membership,                                             
+      13 +} from "@/lib/visibility";                                     
+      14  import { createClient } from "@/utils/supabase/server";
+      15 
+      16  type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+     ...
+      19 
+      20  const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
+      21 
+      16 -// Reads the session cookie, so it must render inside <Suspense
+         -> and is never                                                 
+      17 -// cached: the data is per user and has to be fresh after each 
+         -new entry.                                                     
+      18 -export async function ProjectLog() {                           
+      22 +// The membership row as the visibility rules in src/lib/ read 
+         +it. A missing                                                  
+      23 +// row, or a role the app does not know, is no membership at al
+         +l.                                                             
+      24 +function toMemberships(                                        
+      25 +  userId: string,                                              
+      26 +  row: MembershipRow | null,                                   
+      27 +): Membership[] {                                              
+      28 +  if (!row) return [];                                         
+      29 +  if (row.role !== "contributor" && row.role !== "overseer") re
+         +turn [];                                                       
+      30 +  return [{ userId, projectId: row.project_id, role: row.role }
+         +];                                                             
+      31 +}                                                              
+      32 +                                                               
+      33 +// Reads the session cookie and the project in the URL, so it m
+         +ust render                                                     
+      34 +// inside <Suspense> and is never cached: the data is per user 
+         +and has to be                                                  
+      35 +// fresh after each new entry.                                 
+      36 +export async function ProjectLog({                             
+      37 +  params,                                                      
+      38 +}: {                                                           
+      39 +  params: Promise<{ projectId: string }>;                      
+      40 +}) {                                                           
+      41    // Request time only: the Supabase client reads the clock to 
+          check whether
+      42    // the session has expired, which must not run during a prere
+          nder.
+      43    await connection();
+     ...
+      51    // normally redirected already; this is the check next to the
+           data.
+      52    if (!user) redirect(SIGN_IN_PATH);
+      53 
+      54 +  const { projectId } = await params;                          
+      55 +                                                               
+      56    return (
+      57      <div className="flex flex-col gap-8">
+      58        <div className="flex flex-wrap items-center justify-betwe
+          en gap-3">
+     ...
+       62          <SignOutButton />
+       63        </div>
+       64 
+       41 -      {await projectContent(supabase, user.id)}               
+       65 +      <p>                                                     
+       66 +        <Link href={HOME_PATH} className="text-sm font-medium 
+          +underline">                                                   
+       67 +          Your projects                                       
+       68 +        </Link>                                               
+       69 +      </p>                                                    
+       70 +                                                              
+       71 +      {await projectContent(supabase, user.id, projectId)}    
+       72      </div>
+       73    );
+       74  }
+       75 
+       46 -async function projectContent(supabase: SupabaseClient, userId
+          -: string) {                                                   
+       47 -  // The project comes from the signed-in user's membership, l
+          -ooked up here.                                                
+       48 -  // (One project per user for now.)                          
+       49 -  const { data: membership } = await supabase                 
+       76 +async function projectContent(                                
+       77 +  supabase: SupabaseClient,                                   
+       78 +  userId: string,                                             
+       79 +  projectId: string,                                          
+       80 +) {                                                           
+       81 +  // The project in the URL is only a request. What the user m
+          +ay see comes                                                  
+       82 +  // from their membership in it, looked up here.             
+       83 +  const { data: membership, error: membershipError } = await s
+          +upabase                                                       
+       84      .from("memberships")
+       85      .select("project_id, role")
+       86      .eq("user_id", userId)
+       87 +    .eq("project_id", projectId)                              
+       88      .limit(1)
+       89      .maybeSingle()
+       90      .overrideTypes<MembershipRow, { merge: false }>();
+       91 
+       57 -  if (!membership) {                                          
+       58 -    return <p className={mutedClass}>You are not a member of a
+          - project yet.</p>;                                            
+       92 +  if (membershipError) {                                      
+       93 +    console.error("Loading a membership failed:", membershipEr
+          +ror.message);                                                 
+       94    }
+       95 
+       61 -  const [projectResult, entriesResult] = await Promise.all([  
+       96 +  const memberships = toMemberships(userId, membership ?? null
+          +);                                                            
+       97 +                                                              
+       98 +  // No membership, no data: not the project's name, and nothi
+          +ng that tells a                                               
+       99 +  // project the user is not in apart from one that does not e
+          +xist.                                                         
+      100 +  if (!canReadProject(userId, projectId, memberships)) {      
+      101 +    return (                                                  
+      102 +      <p className={mutedClass}>                              
+      103 +        This project does not exist, or you are not a member o
+          +f it.                                                         
+      104 +      </p>                                                    
+      105 +    );                                                        
+      106 +  }                                                           
+      107 +                                                              
+      108 +  const isContributor = memberships[0].role === "contributor";
+      109 +  const showInviteCode = canSeeInviteCode(userId, projectId, m
+          +emberships);                                                  
+      110 +                                                              
+      111 +  const [projectResult, entriesResult, inviteCode] = await Pro
+          +mise.all([                                                    
+      112      supabase
+      113        .from("projects")
+      114        .select("name")
+       65 -      .eq("id", membership.project_id)                        
+      115 +      .eq("id", projectId)                                    
+      116        .maybeSingle()
+      117        .overrideTypes<ProjectRow, { merge: false }>(),
+      118      supabase
+     ...
+      120        .select(
+      121          "id, author_id, entry_date, hours, type, details, link
+           , attendees, decisions, action_items, created_at",
+      122        )
+       73 -      .eq("project_id", membership.project_id)                
+      123 +      .eq("project_id", projectId)                            
+      124        .order("entry_date", { ascending: false })
+      125        .order("created_at", { ascending: false })
+      126        .overrideTypes<EntryRow[], { merge: false }>(),
+      127 +    // Asked for only when the rules say this user may see it.
+          + The database                                                 
+      128 +    // function checks the same thing again.                  
+      129 +    showInviteCode ? loadInviteCode(supabase, projectId) : nul
+          +l,                                                            
+      130    ]);
+      131 
+      132    if (entriesResult.error) {
+     ...
+      142          {projectResult.data?.name ?? "Your project"}
+      143        </h2>
+      144 
+       92 -      {membership.role === "contributor" && (                 
+      145 +      {showInviteCode && (                                    
+      146 +        <section aria-labelledby="invite-code" className="flex
+          + flex-col gap-2">                                             
+      147 +          <h3 id="invite-code" className="text-lg font-medium"
+          +>                                                             
+      148 +            Invite code                                       
+      149 +          </h3>                                               
+      150 +          {inviteCode ? (                                     
+      151 +            <>                                                
+      152 +              <p>                                             
+      153 +                <code className="rounded-md bg-zinc-100 px-3 p
+          +y-1.5 font-mono text-lg tracking-wider select-all dark:bg-zinc
+          +-800">                                                        
+      154 +                  {inviteCode}                                
+      155 +                </code>                                       
+      156 +              </p>                                            
+      157 +              <p className={mutedClass}>                      
+      158 +                Share this code with the people who should joi
+          +n as                                                          
+      159 +                contributors.                                 
+      160 +              </p>                                            
+      161 +            </>                                               
+      162 +          ) : (                                               
+      163 +            <p className={mutedClass}>The invite code could no
+          +t be loaded.</p>                                              
+      164 +          )}                                                  
+      165 +        </section>                                            
+      166 +      )}                                                      
+      167 +                                                              
+      168 +      {isContributor && (                                     
+      169          <section aria-labelledby="add-entry" className="flex f
+           lex-col gap-4">
+      170            <h3 id="add-entry" className="text-lg font-medium">
+      171              Add an entry
+      172            </h3>
+       97 -          <EntryForm projectId={membership.project_id} />     
+      173 +          <EntryForm projectId={projectId} />                 
+      174          </section>
+      175        )}
+      176 
+     ...
+      183      </div>
+      184    );
+      185  }
+      186 +                                                              
+      187 +async function loadInviteCode(                                
+      188 +  supabase: SupabaseClient,                                   
+      189 +  projectId: string,                                          
+      190 +): Promise<string | null> {                                   
+      191 +  const { data, error } = await supabase.rpc("project_invite_c
+          +ode", {                                                       
+      192 +    p_project_id: projectId,                                  
+      193 +  });                                                         
+      194 +  const inviteCode: unknown = data;                           
+      195 +                                                              
+      196 +  if (error) console.error("Loading the invite code failed:", 
+          +error.message);                                               
+      197 +  return typeof inviteCode === "string" ? inviteCode : null;  
+      198 +}                                                             
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/app/projects/[projectId]/page.tsx)
+  ⎿  Wrote 28 lines to src/app/projects/[projectId]/page.tsx
+       1 import { Suspense } from "react";
+       2 import { ProjectLog } from "@/app/project-log";
+       3 
+       4 // The shell is static and the same for every project. The proje
+         ct in the URL
+       5 // and everything about who is signed in are read inside the Sus
+         pense
+       6 // boundary, so `params` is passed down without being awaited he
+         re.
+       7 export default function ProjectPage({
+     … +21 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Both pages work and the production build passes (394 tests). Doing a refactor
+  now: the page shell and the "Signed in as" bar are duplicated across the two
+  pages.
+
+⏺ Write(src/components/app-shell.tsx)
+  ⎿  Wrote 25 lines to src/components/app-shell.tsx
+       1 import { Suspense, type ReactNode } from "react";
+       2 
+       3 // The frame every signed-in page shares. It is static: whatever
+          depends on
+       4 // who is signed in, or on the URL, goes in `children` and strea
+         ms in through
+       5 // the Suspense boundary.
+       6 export function AppShell({ children }: { children: ReactNode })
+         {
+       7   return (
+     … +18 lines (ctrl+o to expand)
+
+⏺ Write(src/components/signed-in-bar.tsx)
+  ⎿  Wrote 14 lines to src/components/signed-in-bar.tsx
+       1 import { SignOutButton } from "@/components/sign-out-button";
+       2 
+       3 // Who is signed in, and the way out. Shown at the top of every 
+         signed-in
+       4 // page, whatever else the page can or cannot show.
+       5 export function SignedInBar({ email }: { email: string | undefin
+         ed }) {
+       6   return (
+       7     <div className="flex flex-wrap items-center justify-between 
+         gap-3">
+     … +7 lines (ctrl+o to expand)
+
+⏺ Write(src/app/page.tsx)
+  ⎿  Added 6 lines, removed 19 lines
+       1 -import { Suspense } from "react";                              
+       1  import { ProjectList } from "@/app/project-list";
+       2 +import { AppShell } from "@/components/app-shell";             
+       3 
+       4 -// The shell is static. Everything that depends on who is signe
+         -d in streams in                                                
+       5 -// through the Suspense boundary.                              
+       4 +// Everything that depends on who is signed in streams in throu
+         +gh the shell's                                                 
+       5 +// Suspense boundary.                                          
+       6  export default function Home() {
+       7    return (
+       8 -    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-
+         -col gap-8 px-4 py-10 sm:px-6">                                 
+       9 -      <header className="flex flex-col gap-1">                 
+      10 -        <h1 className="text-3xl font-semibold tracking-tight">O
+         -nTrack</h1>                                                    
+      11 -        <p className="text-sm text-zinc-600 dark:text-zinc-400"
+         ->                                                              
+      12 -          A shared contribution log for teams.                 
+      13 -        </p>                                                   
+      14 -      </header>                                                
+      15 -                                                               
+      16 -      <Suspense                                                
+      17 -        fallback={                                             
+      18 -          <p className="text-sm text-zinc-600 dark:text-zinc-40
+         -0">Loading…</p>                                                
+      19 -        }                                                      
+      20 -      >                                                        
+      21 -        <ProjectList />                                        
+      22 -      </Suspense>                                              
+      23 -    </main>                                                    
+       8 +    <AppShell>                                                 
+       9 +      <ProjectList />                                          
+      10 +    </AppShell>                                                
+      11    );
+      12  }
+
+⏺ Write(src/app/projects/[projectId]/page.tsx)
+  ⎿  Added 6 lines, removed 19 lines
+       1 -import { Suspense } from "react";                              
+       1  import { ProjectLog } from "@/app/project-log";
+       2 +import { AppShell } from "@/components/app-shell";             
+       3 
+       4 -// The shell is static and the same for every project. The proj
+         -ect in the URL                                                 
+       5 -// and everything about who is signed in are read inside the Su
+         -spense                                                         
+       4 +// The shell is the same for every project. The project in the 
+         +URL and                                                        
+       5 +// everything about who is signed in are read inside the shell'
+         +s Suspense                                                     
+       6  // boundary, so `params` is passed down without being awaited h
+          ere.
+       7  export default function ProjectPage({
+       8    params,
+       9  }: PageProps<"/projects/[projectId]">) {
+      10    return (
+      11 -    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-
+         -col gap-8 px-4 py-10 sm:px-6">                                 
+      12 -      <header className="flex flex-col gap-1">                 
+      13 -        <h1 className="text-3xl font-semibold tracking-tight">O
+         -nTrack</h1>                                                    
+      14 -        <p className="text-sm text-zinc-600 dark:text-zinc-400"
+         ->                                                              
+      15 -          A shared contribution log for teams.                 
+      16 -        </p>                                                   
+      17 -      </header>                                                
+      18 -                                                               
+      19 -      <Suspense                                                
+      20 -        fallback={                                             
+      21 -          <p className="text-sm text-zinc-600 dark:text-zinc-40
+         -0">Loading…</p>                                                
+      22 -        }                                                      
+      23 -      >                                                        
+      24 -        <ProjectLog params={params} />                         
+      25 -      </Suspense>                                              
+      26 -    </main>                                                    
+      11 +    <AppShell>                                                 
+      12 +      <ProjectLog params={params} />                           
+      13 +    </AppShell>                                                
+      14    );
+      15  }
+
+⏺ Update(src/app/project-list.tsx)
+  ⎿  Added 1 line, removed 6 lines
+      42 
+      43    return (
+      44      <div className="flex flex-col gap-10">
+      45 -      <div className="flex flex-wrap items-center justify-betwe
+         -en gap-3">                                                     
+      46 -        <p className={mutedClass}>                             
+      47 -          Signed in as <span className="font-medium">{user.emai
+         -l}</span>                                                      
+      48 -        </p>                                                   
+      49 -        <SignOutButton />                                      
+      50 -      </div>                                                   
+      45 +      <SignedInBar email={user.email} />                       
+      46 
+      47        <section aria-labelledby="your-projects" className="flex 
+          flex-col gap-4">
+      48          <h2 id="your-projects" className="text-xl font-semibold
+          ">
+
+⏺ Update(src/app/project-list.tsx)  ⎿  Added 1 line, removed 1 line
+      2  import { redirect } from "next/navigation";
+      3  import { connection } from "next/server";
+      4  import { ProjectForm } from "@/components/project-form";
+      5 -import { SignOutButton } from "@/components/sign-out-button";   
+      5 +import { SignedInBar } from "@/components/signed-in-bar";       
+      6  import { SIGN_IN_PATH } from "@/lib/auth-routes";
+      7  import { projectPath } from "@/lib/project-path";
+      8  import { createClient } from "@/utils/supabase/server";
+
+⏺ Update(src/app/project-log.tsx)
+  ⎿  Added 1 line, removed 6 lines
+      55 
+      56    return (
+      57      <div className="flex flex-col gap-8">
+      58 -      <div className="flex flex-wrap items-center justify-betwe
+         -en gap-3">                                                     
+      59 -        <p className={mutedClass}>                             
+      60 -          Signed in as <span className="font-medium">{user.emai
+         -l}</span>                                                      
+      61 -        </p>                                                   
+      62 -        <SignOutButton />                                      
+      63 -      </div>                                                   
+      58 +      <SignedInBar email={user.email} />                       
+      59 
+      60        <p>
+      61          <Link href={HOME_PATH} className="text-sm font-medium u
+          nderline">
+
+⏺ Update(src/app/project-log.tsx)
+  ⎿  Added 1 line, removed 1 line
+      3  import { connection } from "next/server";
+      4  import { EntryForm } from "@/components/entry-form";
+      5  import { EntryList, type EntryRow } from "@/components/entry-lis
+         t";
+      6 -import { SignOutButton } from "@/components/sign-out-button";   
+      6 +import { SignedInBar } from "@/components/signed-in-bar";       
+      7  import { HOME_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
+      8  import { sortNewestFirst } from "@/lib/sort-entries";
+      9  import {
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(README.md)
+  ⎿  Added 1 line, removed 1 line
+      33 
+      34  Signed-out visitors are sent to `/sign-in`. From there you can:
+      35 
+      36 -- **Create an account** at `/sign-up` with an email and a passw
+         -ord of at least 8 characters. A new account is not in a project
+         - yet, so its home page is empty until it joins one.            
+      36 +- **Create an account** at `/sign-up` with an email and a passw
+         +ord of at least 8 characters. A new account is not in a project
+         + yet, so its home page lists none until it creates or joins one
+         +.                                                              
+      37  - **Sign in as the seeded contributor** that `supabase/seed.sql
+          ` creates, a member of "Demo Project". Its email and password a
+          re in that file and exist only in a locally seeded database. If
+           sign-in fails, run `npx supabase db reset`.
+      38 
+      39  The local Supabase stack signs a new account in straight away.
+          A Supabase project that confirms email addresses shows "Check y
+          our email to confirm your account, then sign in." instead.
+
+⏺ Update(README.md)
+  ⎿  Added 9 lines
+      38 
+      39  The local Supabase stack signs a new account in straight away.
+          A Supabase project that confirms email addresses shows "Check y
+          our email to confirm your account, then sign in." instead.
+      40 
+      41 +### Projects                                                   
+      42 +                                                               
+      43 +The home page lists the projects you belong to, with your role 
+         +in each. Each project has its own page at `/projects/<id>`.    
+      44 +                                                               
+      45 +- **Create a project** from the home page. You become its overs
+         +eer, and its page shows an invite code to share.               
+      46 +- **Join a project** by entering its invite code on the home pa
+         +ge. You become a contributor.                                  
+      47 +                                                               
+      48 +Only the overseer sees a project's invite code. A project you a
+         +re not a member of looks the same as one that does not exist.  
+      49 +                                                               
+      50  ## Environment variables
+      51 
+      52  Put these in `.env.local`. The file is ignored by git; never co
+          mmit it.
+
+⏺ Update(README.md)
+  ⎿  Added 3 lines, removed 1 line
+      82 
+      83  ## Database
+      84 
+      85 -The schema lives in `supabase/migrations/`. Add a change with `
+         -npx supabase migration new <name>`, then run `npx supabase db r
+         -eset` to rebuild the local database from all migrations.       
+      85 +The schema lives in `supabase/migrations/`. Add a change with `
+         +npx supabase migration new <name>`, then run `npx supabase db r
+         +eset` to rebuild the local database from all migrations. To app
+         +ly a new migration without losing local data, run `npx supabase
+         + migration up`.                                                
+      86 
+      87 +Database tests live in `supabase/tests/database/` and cover the
+         + rules the database enforces itself, such as who can create or 
+         +join a project. Run them against the local stack with `npx supa
+         +base test db`. They run in a transaction that is rolled back, a
+         +nd they are not part of CI yet.                                
+      88 +                                                               
+      89  ## Known issues
+      90 
+      91  ### Rejected entry posted before JavaScript loads shows a Next.
+          js error in `next dev` ([#11](https://github.com/blouyakis/on-t
+          rack/issues/11))
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ All implementation steps are committed and the final build passes. Doing one
+  last smoke test of the built app while signed out, then I'll show you the PR
+  draft.
+
+  Made 1 scratchpad edit +114, ran 2 shell commands (ctrl+o to expand)
+
+⏺ The work for issue 21 is built and committed on
+  feature/21-projects-invite-code (24 commits, nothing pushed). Two things need
+  your answer before I push: the browser checks, and the PR text.
+
+  Verification
+
+  - Tests: npm test passes with 394 tests (316 before this branch).
+  - Lint, format, type check, build: all pass. Lint has 0 errors and the same 4
+    warnings from the local coverage/ folder.
+  - Database tests: 32 of 32 pass with npx supabase test db, after I applied the
+    migration locally with npx supabase migration up (your local data is kept).
+  - Signed out: against the built app, /, /projects/<id> and
+    /projects/not-a-uuid all redirect to /sign-in.
+  - Diff review: no secrets, no role or project trusted from the client, and
+    nothing outside the issue.
+
+  Every acceptance criterion has a test behind it except "PR reviewed by Ziye",
+  which stays unchecked.
+
+  Browser checks I could not do
+
+  I have not seen any of this in a real browser. With npm run dev running:
+
+  1. Sign in as the seeded contributor. Home should list "Demo Project" as
+     Contributor; its page should show the entry form and no invite code. Add an
+     entry and check it appears.
+  2. Sign up a new account and create a project. You should land on its page
+     with an invite code and no entry form.
+  3. Sign out, sign up a second account, and try a wrong code. It should say
+     "That invite code is not valid."
+  4. Join with the real code, typed in lower case. You should land on the
+     project as a contributor, with no invite code shown.
+  5. As that second account, open
+     /projects/22222222-2222-4222-8222-222222222222. It should say the project
+     does not exist or you are not a member.
+  6. Click "Your projects" and check the list is up to date and each link opens
+     the right project.
+
+  Do you want to run these now, or should the PR record them as not verified?
+
+  PR draft
+
+  Title: feat: create a project, join by invite code, and a page per project
+
+  The full body is in
+  /private/tmp/claude-501/-Users-barbaralouyakis-Desktop-Northeastern-CS6983-on-
+  track-on-track/b41c1820-121d-4589-b702-1a04e1742190/scratchpad/pr-21-body.md.
+  It has the skill's sections in order:
+
+  - Closes #21 and a summary of the five parts (rules, database, actions, pages,
+    form).
+  - Acceptance criteria: nine checked, the review one unchecked.
+  - TDD commits: all 24 commits in order, each marked Red, Green, Refactor or
+    Docs.
+  - Notes for the reviewer:
+    - The decisions: database functions instead of insert policies, the invite
+      code for the overseer only, the route layout, one fixed message for any
+      bad code.
+    - The existing tests that changed, with your approval noted.
+    - Where commits differ from one red, one green: two red commits share one
+      green (545b464, 12d66e5, then 4bc3d3e), and the two page files have no
+      unit test.
+    - What changes for Ziye: apply the migration, one extra click in the E2E
+      tests for issues 25 and 14, the new createEntry and EntryForm signatures,
+      and the hosted database needing the migration before issue 28 deploys.
+    - Suggested follow-ups: database tests in CI, limiting code attempts, and
+      the seeded Demo Project having no overseer.
+  - How it was tested: the results above, then a "Not verified" list that
+    depends on your answer about the browser checks.
+  - AI disclosure: about 98% AI-generated, Claude Code (Claude Fable 5.2) with
+    /add-feature. Human review lists only what you did: approved the plan and
+    made the four decisions. I will add browser testing only if you do it.
+
+  Labels, milestone and people would match the issue: feature and priority: 
+  high, Sprint 1, assigned to you, Ziye as reviewer.
+
+  Shall I push and open the PR with this text?
+
+✻ Baked for 4m 56s · done 10:26 PM
+
+※ recap: Issue 21 (create a project, join by invite code, a page per project) is built and committed locally, with all checks passing. Next, tell me whether you'll run the six browser checks now, and whether to push and open the PR. (turn off recaps in /config)
+
+❯ I ran them all and everything works. Push and open the PR                     
+
+  Made 2 scratchpad edits +14 -4, pushed to feature/21-projects-invite-code, created PR #66, ran 1 shell command (ctrl+o to expand)
+
+⏺ The PR is open: https://github.com/blouyakis/on-track/pull/66
+
+  It is on feature/21-projects-invite-code with 24 commits, closes only issue
+  21, and has the feature and priority: high labels, the Sprint 1 milestone, you
+  as assignee and Ziye as reviewer. I have not checked CI on it.
+
+  Acceptance criteria
+
+  ┌─────────────────────────────┬───────────────────────────────────────────┐
+  │          Criterion          │                  Status                   │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Create a project and become │ Met                                       │
+  │  its Overseer               │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Overseer can see and share  │ Met                                       │
+  │ the invite code             │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Join with a valid code and  │ Met                                       │
+  │ become a Contributor        │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Invalid code shows an error │ Met                                       │
+  │  and reveals nothing        │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ See only your projects, and │ Met                                       │
+  │  switch between them        │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Role read from the          │ Met                                       │
+  │ membership on the server    │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Row Level Security covers   │ Met, through database functions with the  │
+  │ creating and joining        │ tables still closed to direct writes      │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Tests, lint and type check  │ Met: 394 tests, plus 32 database tests    │
+  │ pass                        │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Inputs validated on the     │ Met                                       │
+  │ server, no secrets          │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ PR reviewed by Ziye         │ Open until Ziye approves                  │
+  └─────────────────────────────┴───────────────────────────────────────────┘
+
+  Not verified
+
+  - The create and join forms posting before JavaScript has loaded.
+  - The migration on a hosted Supabase project; it is applied to your local
+    stack only.
+  - The database tests in CI. They run only locally with npx supabase test db.
+
+  Suggested follow-ups
+
+  - Run the database tests in CI.
+  - Limit how often a user can try an invite code.
+  - Give the seeded Demo Project an overseer, and update the outdated comment at
+    the top of supabase/seed.sql.
+
+  Notes for /add-feature v2 (issue 16)
+
+  This was the skill's second real run, and three things did not fit its steps:
+
+  - npx supabase migration new hangs when run without a terminal, waiting for
+    input. The file is created; the command has to be stopped or given empty
+    input.
+  - Two red commits shared one green. When an action and the component that
+    calls it change signature together, the type check cannot pass in between.
+  - Page files have no unit test, so they went into a green commit with the
+    component they render. The skill has no step for that.
+
+  Please move the card for issue 21 to In Review on the board; I do not move it.
+
+✻ Cogitated for 34s · done 10:35 PM

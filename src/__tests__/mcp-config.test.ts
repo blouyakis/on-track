@@ -131,6 +131,7 @@ describe(".mcp.json", () => {
       "postgresql://user:password@host/db",
       "postgres://postgres.abcd:s3cret@aws-0-us-east-1.pooler.supabase.com:6543/postgres",
       "mongodb+srv://admin:hunter2@cluster0.example.net/app",
+      "redis://:hunter2@localhost:6379",
     ];
     // Bare secret words count only as key or env names.
     const names = ["SUPABASE_SERVICE_ROLE_KEY", "service_role", "access_token"];

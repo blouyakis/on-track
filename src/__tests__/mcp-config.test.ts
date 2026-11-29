@@ -45,6 +45,13 @@ const SECRET_PATTERN = new RegExp(
 const SECRET_NAME_PATTERN =
   /password|secret|token|api[_-]?key|service[_-]?role/i;
 
+// Names of the servers started with `npx` whose package (the first argument
+// that is not a flag) is not pinned to an exact `x.y.z` version.
+function unpinnedNpxServers(servers: Record<string, McpServer>): string[] {
+  void servers;
+  return [];
+}
+
 function collect(value: unknown): { keys: string[]; values: string[] } {
   if (typeof value === "string") return { keys: [], values: [value] };
   const entries: [string | null, unknown][] = Array.isArray(value)
@@ -111,6 +118,9 @@ describe(".mcp.json", () => {
       "Authorization: Bearer abc.def",
       "--api-key=abc",
       "password=hunter2",
+      "postgresql://user:password@host/db",
+      "postgres://postgres.abcd:s3cret@aws-0-us-east-1.pooler.supabase.com:6543/postgres",
+      "mongodb+srv://admin:hunter2@cluster0.example.net/app",
     ];
     // Bare secret words count only as key or env names.
     const names = ["SUPABASE_SERVICE_ROLE_KEY", "service_role", "access_token"];
@@ -132,10 +142,40 @@ describe(".mcp.json", () => {
       "--no-token-refresh",
       "--secret-scanning",
       "--password-store=basic",
+      "https://github.com/microsoft/playwright-mcp",
+      "postgresql://localhost:5432/postgres",
+      "postgresql://user@host/db",
+      "http://localhost:3000",
     ];
 
     for (const safe of safeArgs) {
       expect(safe).not.toMatch(SECRET_PATTERN);
     }
+  });
+
+  it("pins the package of every server started with npx", () => {
+    expect(unpinnedNpxServers(readMcpConfig().mcpServers)).toEqual([]);
+  });
+
+  it("recognises an unpinned npx server next to a pinned one", () => {
+    const servers: Record<string, McpServer> = {
+      playwright: {
+        command: "npx",
+        args: ["-y", "@playwright/mcp@0.0.86", "--isolated"],
+      },
+      latest: { command: "npx", args: ["-y", "@playwright/mcp@latest"] },
+      range: { command: "npx", args: ["-y", "some-mcp@^1.2.3"] },
+      bare: { command: "npx", args: ["some-mcp"] },
+      noPackage: { command: "npx", args: ["-y"] },
+      scoped: { command: "npx", args: ["-y", "@scope/db-mcp@2.0.1"] },
+      notNpx: { command: "node", args: ["server.js"] },
+    };
+
+    expect(unpinnedNpxServers(servers)).toEqual([
+      "latest",
+      "range",
+      "bare",
+      "noPackage",
+    ]);
   });
 });

@@ -22,7 +22,8 @@ function readMcpConfig(): { mcpServers: Record<string, McpServer> } {
 // Checked against every string in the file (keys and values). Each prefix
 // must start a word and be followed by a key-like body, so `@scope/task-runner`
 // does not count as an `sk-` key. Covers OpenAI/Anthropic, GitHub, Supabase
-// access and secret keys, AWS access key IDs, JWTs, bearer headers, and a
+// access and secret keys, AWS access key IDs, JWTs, bearer headers, a
+// password in a connection string (`postgresql://user:password@host`), and a
 // secret word assigned a value (`--api-key=…`, `password=…`).
 const SECRET_PATTERN = new RegExp(
   [
@@ -34,6 +35,7 @@ const SECRET_PATTERN = new RegExp(
     String.raw`\bAKIA[0-9A-Z]{16}\b`,
     String.raw`\beyJ[A-Za-z0-9_-]{10,}`,
     String.raw`\bbearer\s+\S+`,
+    String.raw`[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@`,
     String.raw`(?:^|[^A-Za-z0-9])(?:api[_-]?key|password|secret|token|service[_-]?role(?:[_-]?key)?)=\S`,
   ].join("|"),
   "i",
@@ -47,9 +49,17 @@ const SECRET_NAME_PATTERN =
 
 // Names of the servers started with `npx` whose package (the first argument
 // that is not a flag) is not pinned to an exact `x.y.z` version.
+const PINNED_PACKAGE =
+  /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*@\d+\.\d+\.\d+$/i;
+
 function unpinnedNpxServers(servers: Record<string, McpServer>): string[] {
-  void servers;
-  return [];
+  return Object.entries(servers)
+    .filter(([, server]) => server.command === "npx")
+    .filter(([, server]) => {
+      const pkg = (server.args ?? []).find((arg) => !arg.startsWith("-"));
+      return pkg === undefined || !PINNED_PACKAGE.test(pkg);
+    })
+    .map(([name]) => name);
 }
 
 function collect(value: unknown): { keys: string[]; values: string[] } {

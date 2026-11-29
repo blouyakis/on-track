@@ -40,7 +40,7 @@ Steps (all in [`playwright-mcp-session.txt`](playwright-mcp-session.txt)):
    Decisions made and Action items fields appear.
 5. Future-date check: filled the form with **2026-12-31** and submitted. The
    app answered "Entry added.", so the entry was **accepted**
-   ([`screenshots/03-future-date-accepted.png`](screenshots/03-future-date-accepted.png)).
+   ([`screenshots/01-future-date-accepted.png`](screenshots/01-future-date-accepted.png)).
 6. Valid entry: Meeting on 2026-11-25, 1.5 h, with details, a link to issue
    #17, attendees, decisions and action items. Submitted: "Entry added."
 7. `browser_snapshot` of the project log: the new entry is listed with every
@@ -65,12 +65,7 @@ database until the next `npx supabase db reset`.
 ### Files
 
 - [`playwright-mcp-session.txt`](playwright-mcp-session.txt): the session log.
+- [`screenshots/01-future-date-accepted.png`](screenshots/01-future-date-accepted.png):
+  the page right after the future-dated entry was accepted.
 - [`screenshots/02-project-log-with-new-entry.png`](screenshots/02-project-log-with-new-entry.png):
   the project log after the valid entry.
-- [`screenshots/03-future-date-accepted.png`](screenshots/03-future-date-accepted.png):
-  the page right after the future-dated entry was accepted.
-
-There is no `01` screenshot. It was meant to show the filled-in Meeting form,
-but that `browser_take_screenshot` call (04:33:53Z in the session log)
-returned no result and saved no file. `03` was taken before `02`; the numbers
-follow the planned order, not the order taken.

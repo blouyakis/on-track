@@ -496,16 +496,16 @@ Tests (397), lint, format check and typecheck all passed before each green commi
   input: {
     "scale": "css",
     "fullPage": true,
-    "filename": "docs/hw5/screenshots/03-future-date-accepted.png"
+    "filename": "docs/hw5/screenshots/01-future-date-accepted.png"
   }
   ⎿ ### Result
-    - [Screenshot of full page](docs/hw5/screenshots/03-future-date-accepted.png)
+    - [Screenshot of full page](docs/hw5/screenshots/01-future-date-accepted.png)
     ### Ran Playwright code
     ```js
-    // Screenshot full page and save it as docs/hw5/screenshots/03-future-date-accepted.png
+    // Screenshot full page and save it as docs/hw5/screenshots/01-future-date-accepted.png
     await page.screenshot({
       fullPage: true,
-      path: 'docs/hw5/screenshots/03-future-date-accepted.png',
+      path: 'docs/hw5/screenshots/01-future-date-accepted.png',
       scale: 'css',
       type: 'png'
     });

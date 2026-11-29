@@ -15,7 +15,7 @@ The server gives Claude Code a real browser it can drive, through tools named
   `browser_navigate_back`, `browser_tabs`).
 - **Read the page** as an accessibility snapshot: the roles, names and values
   of every element, with a reference for each one (`browser_snapshot`). This is
-  how Claude finds the "Hours" field or the "Save entry" button without
+  how Claude finds the "Hours" field or the "Add entry" button without
   guessing at CSS selectors.
 - **Act on the page**: click, type, fill a whole form at once, pick an option
   in a `<select>`, press keys, hover, drag, and answer dialogs

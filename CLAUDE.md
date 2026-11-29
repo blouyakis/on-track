@@ -33,6 +33,7 @@ npm run format:check # prettier --check . (what CI runs)
 npm test             # vitest run (single pass)
 npm run test:watch   # vitest in watch mode
 npm run test:coverage # vitest run --coverage (text table + HTML report in coverage/)
+npm run test:e2e     # playwright test (e2e/, against a production build on port 3100; needs the local Supabase stack)
 npx vitest run src/lib/__tests__/sanity.test.ts   # one file
 npx vitest run -t "test runner works"             # one test by name
 ```
@@ -87,6 +88,7 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 - **End-to-end tests** (Playwright) cover one full path per role.
 - **Coverage target:** 70% or higher overall, and close to 100% for `src/lib/`.
 - Run `npm test`, `npm run lint`, `npm run format:check`, and `npm run typecheck` before every commit.
+- `npm run test:e2e` is not one of those four checks: it needs the local Supabase stack running with the seed loaded, plus a production build. Run it when a change touches a path the end-to-end tests cover; CI runs it on every pull request (the `e2e` job). Setup is in the README's "End-to-end tests" section.
 
 ## Hooks
 

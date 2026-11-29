@@ -47,11 +47,12 @@ const SECRET_PATTERN = new RegExp(
 const SECRET_NAME_PATTERN =
   /password|secret|token|api[_-]?key|service[_-]?role/i;
 
-// Names of the servers started with `npx` whose package (the first argument
-// that is not a flag) is not pinned to an exact `x.y.z` version.
+// An npm package spec pinned to an exact `x.y.z` version, scoped or not.
 const PINNED_PACKAGE =
   /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*@\d+\.\d+\.\d+$/i;
 
+// Names of the servers started with `npx` whose package (the first argument
+// that is not a flag) is not pinned to an exact `x.y.z` version.
 function unpinnedNpxServers(servers: Record<string, McpServer>): string[] {
   return Object.entries(servers)
     .filter(([, server]) => server.command === "npx")

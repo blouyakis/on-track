@@ -35,7 +35,7 @@ const SECRET_PATTERN = new RegExp(
     String.raw`\bAKIA[0-9A-Z]{16}\b`,
     String.raw`\beyJ[A-Za-z0-9_-]{10,}`,
     String.raw`\bbearer\s+\S+`,
-    String.raw`[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@`,
+    String.raw`[a-z][a-z0-9+.-]*://[^/\s:@]*:[^/\s@]+@`,
     String.raw`(?:^|[^A-Za-z0-9])(?:api[_-]?key|password|secret|token|service[_-]?role(?:[_-]?key)?)=\S`,
   ].join("|"),
   "i",

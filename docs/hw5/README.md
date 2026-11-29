@@ -15,8 +15,9 @@ to Claude Code at project scope, then used it to drive the running app.
   `claude mcp add --scope project playwright -- npx -y @playwright/mcp@0.0.86 --isolated`.
   It holds no secrets: no env values, headers or keys.
 - [`/src/__tests__/mcp-config.test.ts`](../../src/__tests__/mcp-config.test.ts):
-  fails `npm test` if the version is unpinned, `--isolated` is dropped, or a value
-  in a common secret format is added. Written first and seen failing (ENOENT), then
+  fails `npm test` if any `npx` server's version is unpinned, `--isolated` is
+  dropped, or a value in a common secret format (including a password in a
+  connection string) is added. Written first and seen failing (ENOENT), then
   made to pass by adding `.mcp.json`.
 - [`playwright-mcp-setup.md`](playwright-mcp-setup.md): setup someone else can
   follow, and what the server enables.

@@ -352,3 +352,45 @@ describe("summarizeContributions: entry counts by type", () => {
     );
   });
 });
+
+describe("summarizeContributions: entries that break the entry rules", () => {
+  test("ignores entries with zero, negative or non-numeric hours", () => {
+    const summary = summarizeContributions(
+      [member("ana"), member("ben")],
+      [
+        entry("ana", "2026-11-10", 2),
+        entry("ben", "2026-11-10", 1),
+        entry("ana", "2026-11-11", 0),
+        entry("ben", "2026-11-11", -3),
+        entry("ana", "2026-11-12", Number.NaN),
+      ],
+    );
+
+    expect(loggedHoursOf(summary)).toEqual({ ana: 2, ben: 1 });
+    expect(summary.contributors.map((c) => c.sharePercent)).toEqual([67, 33]);
+    expect(summary.contributors[0].countsByType.work).toBe(1);
+    expect(summary.contributors[1].countsByType.work).toBe(1);
+  });
+
+  test("ignores entries whose type is not one of the eleven types", () => {
+    const unknownType = "task" as unknown as EntryType;
+    const summary = summarizeContributions(
+      [member("ana")],
+      [
+        entry("ana", "2026-11-10", 2),
+        entry("ana", "2026-11-11", 1, unknownType),
+      ],
+    );
+
+    expect(summary.totalLoggedHours).toBe(2);
+    expect(summary.contributors[0].sharePercent).toBe(100);
+    expect(Object.keys(summary.contributors[0].countsByType)).toEqual([
+      ...ENTRY_TYPES,
+    ]);
+    expect(
+      Object.values(summary.contributors[0].countsByType).every(
+        Number.isFinite,
+      ),
+    ).toBe(true);
+  });
+});

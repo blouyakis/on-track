@@ -77,7 +77,7 @@ export async function createEntry(
   }
 
   // 3. The entry validation rules from the PRD, run here whatever the form
-  //    already checked. "Today" is the date in New York.
+  //    already checked. "Today" is the date at UTC+14.
   const result = validateEntry(
     { ...values, type },
     todayForEntries(new Date()),

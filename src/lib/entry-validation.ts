@@ -135,18 +135,14 @@ export function validateEntry(
   };
 }
 
-// The team decided that "today" means the calendar date in New York, where
-// the course runs, not the server's timezone (UTC on Vercel).
-const NEW_YORK_DATE = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/New_York",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+// "Today" is the latest calendar date anywhere: the date at UTC+14, the
+// furthest-ahead time zone. A date is rejected only when it is in the future
+// everywhere, so no contributor is told that their own today is in the future.
+// The cost is that a contributor can enter a date up to one day ahead of their
+// own. UTC+14 has no daylight saving, so a fixed offset is enough and the
+// server's time zone does not matter.
+const LATEST_OFFSET_MS = 14 * 60 * 60 * 1000;
 
 export function todayForEntries(now: Date): string {
-  const parts = NEW_YORK_DATE.formatToParts(now);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return new Date(now.getTime() + LATEST_OFFSET_MS).toISOString().slice(0, 10);
 }

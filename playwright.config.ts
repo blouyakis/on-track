@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end tests run against a production build, never `next dev`: the
-// build is what users get, and some behavior (for example the no-JavaScript
-// error path in the README's known issues) differs in development.
+// build is what users get, and some behavior (for example a form posted
+// before hydration, in the README's known issues) differs in development.
 //
 // Port 3100, not 3000, so a `next dev` server left running on 3000 is never
 // tested by mistake. Locally an `npm start -- -p 3100` you started yourself is

@@ -4,7 +4,7 @@ import {
   type SummaryEntry,
   type SummaryMember,
 } from "@/lib/contribution-summary";
-import type { EntryType } from "@/lib/entry-types";
+import { ENTRY_TYPES, type EntryType } from "@/lib/entry-types";
 
 const member = (
   userId: string,
@@ -269,5 +269,71 @@ describe("summarizeContributions: planned minus logged", () => {
     );
 
     expect(summary.contributors[0].difference).toBe(0.2);
+  });
+});
+
+describe("summarizeContributions: entry counts by type", () => {
+  test("counts each contributor's entries by type, with all eleven types present", () => {
+    const summary = summarizeContributions(
+      [member("ana"), member("ben")],
+      [
+        entry("ana", "2026-11-10", 1, "work"),
+        entry("ana", "2026-11-11", 1, "work"),
+        entry("ana", "2026-11-12", 1, "meeting"),
+        entry("ben", "2026-11-12", 1, "retrospective"),
+      ],
+    );
+
+    const zeros = Object.fromEntries(ENTRY_TYPES.map((t) => [t, 0]));
+    expect(summary.contributors[0].countsByType).toEqual({
+      ...zeros,
+      work: 2,
+      meeting: 1,
+    });
+    expect(summary.contributors[1].countsByType).toEqual({
+      ...zeros,
+      retrospective: 1,
+    });
+  });
+
+  test("keeps similar types separate (meeting, standup and check-in are not merged)", () => {
+    const summary = summarizeContributions(
+      [member("ana")],
+      [
+        entry("ana", "2026-11-10", 1, "meeting"),
+        entry("ana", "2026-11-10", 1, "standup"),
+        entry("ana", "2026-11-10", 1, "check_in"),
+      ],
+    );
+
+    expect(summary.contributors[0].countsByType).toMatchObject({
+      meeting: 1,
+      standup: 1,
+      check_in: 1,
+    });
+  });
+
+  test("counts only entries inside the date range", () => {
+    const summary = summarizeContributions(
+      [member("ana")],
+      [
+        entry("ana", "2026-10-31", 1, "work"),
+        entry("ana", "2026-11-05", 1, "work"),
+      ],
+      { from: "2026-11-01", to: "2026-11-30" },
+    );
+
+    expect(summary.contributors[0].countsByType.work).toBe(1);
+  });
+
+  test("reports all-zero counts for a contributor with no entries", () => {
+    const summary = summarizeContributions([member("ana", 5)], []);
+
+    expect(Object.keys(summary.contributors[0].countsByType)).toEqual([
+      ...ENTRY_TYPES,
+    ]);
+    expect(Object.values(summary.contributors[0].countsByType)).toEqual(
+      ENTRY_TYPES.map(() => 0),
+    );
   });
 });

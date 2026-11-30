@@ -172,7 +172,11 @@ async function projectContent(
         <h3 id="project-log" className="text-lg font-medium">
           Project log
         </h3>
-        <EntryList entries={entries} currentUserId={userId} />
+        <EntryList
+          entries={entries}
+          currentUserId={userId}
+          authorEmails={new Map()}
+        />
       </section>
     </div>
   );

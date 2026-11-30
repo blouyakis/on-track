@@ -34,11 +34,13 @@ Writing v2 changed how we think about skills. A skill is a record of what went w
 
 The Playwright MCP server let Claude Code use the running app the way a user does, which it could not do before. Until then Claude could read our code and run our tests, but it could not see a page. Any check in the browser was ours to do by hand and describe back.
 
-We added the server at project scope with `claude mcp add --scope project`, so the configuration is in `.mcp.json` and a teammate gets it by pulling the repo. The version is pinned, the browser profile is kept in memory with `--isolated`, and a test fails `npm test` if a secret or an unpinned version is added to the file.
+For Ziye, the difference from Project 2 was large. There, every check in the browser was done by hand, and it took a lot of time. With MCP, Claude ran those checks itself. That was much more convenient, and the testing was more thorough than what we had done by hand.
+
+We added the server at project scope with `claude mcp add --scope project`, so the configuration is in `.mcp.json` and a teammate gets it by pulling the repo. The version is pinned, the browser profile is kept in memory with `--isolated`, and a test fails `npm test` if a secret, a connection-string password or an unpinned version is added to the file.
 
 For the demonstrated task, Claude signed in as the seeded contributor, opened Demo Project, picked the Meeting type, filled the form and confirmed the new entry in the project log. It read each page as an accessibility snapshot, so it found the Hours field and the Add entry button by role and name, with no guessing at selectors.
 
-The run also found a real gap. Claude submitted an entry dated 2026-12-31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because no rule existed yet to test, so only a check against the running app could show it. The rule was already planned as issue #32, which is now in review as PR #73.
+The run also confirmed a real gap. Claude submitted an entry dated 2026-12-31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because no rule existed yet to test, so only a check against the running app could show it. The rule was already planned as issue #32, which is now in review as PR #73.
 
 The server complements our tests and does not replace them. A session with Claude is exploratory and costs time on every run, so repeatable browser checks went into the Playwright suite and the `e2e` job in CI. MCP is where we look for what the tests do not cover yet.
 

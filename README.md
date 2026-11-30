@@ -138,3 +138,11 @@ Both happen in a production build.
 - **Posted before hydration** (inline scripts have run, the app's bundles have not loaded): the form posts and the server validates it as usual. A rejected entry is not saved, but the page that comes back shows the form in its initial state, with no error. The same goes for "Entry added." after a saved entry. Once the page hydrates, the result appears.
 - **Cause (Next.js 16.4.6):** under `cacheComponents` the project page is partially prerendered, so Next.js answers the form post by resuming the prerender. React's resume API takes no form state, so `useActionState` renders its initial state, and the action's result is only in the RSC payload that hydration applies. The response carries `x-nextjs-prerender: 1`, and the posted and rendered `$ACTION_KEY` match, so the form's wiring is not the cause.
 - **Workaround:** none planned. The end-to-end test `e2e/rejected-entry-before-hydration.spec.ts` checks the part that does work: an invalid entry posted before hydration is rejected and nothing is saved.
+
+### An invite code cannot be changed, and a member cannot be removed ([#81](https://github.com/blouyakis/on-track/issues/81))
+
+Joining a project needs only its invite code, with no approval from the overseer. If a code is forwarded or leaked, anyone who has it can join as a contributor, and then reads the project's log and sees who its members are, including their email addresses once the log shows who logged each entry.
+
+- **No way to recover yet.** The overseer cannot replace the code or remove a member.
+- **Until then:** share an invite code only with the people who should join, and not in a public channel.
+- **Found by** the `security-reviewer` sub-agent in its first run (see `docs/agents/`).

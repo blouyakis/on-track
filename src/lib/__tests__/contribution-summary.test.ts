@@ -216,3 +216,58 @@ describe("summarizeContributions: shares of total hours", () => {
     expect(sharesOf(summary)).toEqual([0, 0]);
   });
 });
+
+describe("summarizeContributions: planned minus logged", () => {
+  test("reports planned hours and planned minus logged per contributor", () => {
+    const summary = summarizeContributions(
+      [member("ana", 10), member("ben", 4)],
+      [entry("ana", "2026-11-10", 6.5), entry("ben", "2026-11-10", 5)],
+    );
+
+    expect(
+      summary.contributors.map(({ userId, plannedHours, difference }) => ({
+        userId,
+        plannedHours,
+        difference,
+      })),
+    ).toEqual([
+      { userId: "ana", plannedHours: 10, difference: 3.5 },
+      { userId: "ben", plannedHours: 4, difference: -1 },
+    ]);
+  });
+
+  test("includes a contributor with planned hours and no entries", () => {
+    const summary = summarizeContributions(
+      [member("ana", 8), member("ben", 12)],
+      [entry("ana", "2026-11-10", 2)],
+    );
+
+    expect(summary.contributors[1]).toMatchObject({
+      userId: "ben",
+      plannedHours: 12,
+      loggedHours: 0,
+      difference: 12,
+    });
+  });
+
+  test("reports no difference when planned hours are not set", () => {
+    const summary = summarizeContributions(
+      [member("ana", null)],
+      [entry("ana", "2026-11-10", 2)],
+    );
+
+    expect(summary.contributors[0]).toMatchObject({
+      plannedHours: null,
+      difference: null,
+    });
+  });
+
+  test("subtracts decimal hours exactly", () => {
+    const summary = summarizeContributions(
+      [member("ana", 0.3)],
+      [entry("ana", "2026-11-10", 0.1)],
+    );
+
+    expect(summary.contributors[0].difference).toBe(0.2);
+  });
+});

@@ -25,15 +25,15 @@ PR #65 logged Ziye's Nov 25 01:50 message as entry 23, with the type Review. Bar
 | No way to keep a standup file in step with a changed entry. | Step C3 creates the file when an entry becomes a Standup, removes it when it stops being one, and rewrites or renames it when its fields change. It never touches another entry's file. |
 | Approval showed the new entries only. | Every change to an existing entry or standup file is shown as a before/after `diff` block, and nothing is written before an explicit yes (hard rule 6, step C5). |
 | No check of where an entry lives. | Step C4 runs `git fetch origin main` and looks for the entry on `main`. If it is there, the approval step says so, so the PR description can mention the correction. |
-| Writes only by appending. | Step C6 edits only the approved lines, writes standup files with the Write tool, removes a file with one `rm` per file so the permission prompt asks first, and shows `git diff`. `allowed-tools` adds only `git fetch origin main`, `git show origin/main:*` and `git diff`. |
+| Writes only by appending. | Step C6 edits only the approved lines, writes standup files with the Write tool, removes a file with one `rm` per file so the permission prompt asks first, and shows `git diff`. `allowed-tools` adds only three exact commands: `git fetch origin main`, `git show origin/main:docs/communication-log.md` and `git diff -- docs/communication-log.md docs/sprints/`. No wildcard, so a flag such as `--output` cannot be added without a permission prompt. |
 
 ## What did not change
 
-- Steps 1 to 10 for new entries, including the questions asked before drafting and the standup rules.
-- Hard rules 2 to 7: no guessing, nothing invented, decided is not proposed, project information only, approval before writing, no commit.
-- Entries are never renumbered, reordered or deleted, and a standup file is never overwritten.
+- Steps 1 to 10 for new entries, including the questions asked before drafting and the standup rules. They only gain pointers to the correction steps (steps 2, 8, 9 and 10).
+- Hard rules 2 to 6: no guessing, nothing invented, decided is not proposed, project information only, approval before writing, no commit. Rule 3 now also accepts the user's request as the source of a correction, and rule 6 asks for a before/after diff of every change.
+- Entries are never renumbered, reordered or deleted, and another entry's standup file is never overwritten or removed.
 
 ## What v2 still does not cover
 
-- **v2 has not been used on a real correction yet.** The plan is to log two real messages, the first written with a mistake, and then correct it with `/log fix N`. The session log will be saved in this folder.
+- **v2 has not been used on a real correction yet; this evidence is pending a human run.** The skill can only be started by a person (`disable-model-invocation: true`) and needs a person to answer its approval step. The plan is to log two real messages, the first written with a mistake, and then correct it with `/log fix N`. The session log will be saved in this folder.
 - **The order of same-day standup files.** If a correction removes a file, the `-2` and `-3` suffixes of that day's other files stay as they are, and `/log` only points it out.

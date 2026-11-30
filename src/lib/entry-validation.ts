@@ -2,6 +2,8 @@
 // plain strings in, a result value out. The server action runs this before
 // saving; the form's own checks are only for the user's convenience.
 
+import { isEntryType, type EntryType } from "@/lib/entry-types";
+
 export type EntryField = "date" | "hours" | "type" | "details" | "link";
 
 // What the form posts: every field as raw text.
@@ -12,7 +14,7 @@ export type EntryFieldError = { field: EntryField; message: string };
 export type ValidEntry = {
   date: string;
   hours: number;
-  type: string;
+  type: EntryType;
   details: string;
   link: string | null;
 };
@@ -56,6 +58,12 @@ function hoursError(hours: string): string | null {
   return null;
 }
 
+function typeError(type: string): string | null {
+  if (type === "") return "Type is required.";
+  if (!isEntryType(type)) return "Choose a type from the list.";
+  return null;
+}
+
 // `today` is the latest allowed date, as YYYY-MM-DD.
 export function validateEntry(
   input: EntryInput,
@@ -63,20 +71,23 @@ export function validateEntry(
 ): EntryValidationResult {
   const date = input.date.trim();
   const hours = input.hours.trim();
+  const type = input.type.trim();
   const errors: EntryFieldError[] = [];
 
   const dateMessage = dateError(date, today);
   if (dateMessage) errors.push({ field: "date", message: dateMessage });
   const hoursMessage = hoursError(hours);
   if (hoursMessage) errors.push({ field: "hours", message: hoursMessage });
+  const typeMessage = typeError(type);
+  if (typeMessage) errors.push({ field: "type", message: typeMessage });
 
-  if (errors.length > 0) return { ok: false, errors };
+  if (errors.length > 0 || !isEntryType(type)) return { ok: false, errors };
   return {
     ok: true,
     entry: {
       date,
       hours: Number(hours),
-      type: input.type,
+      type,
       details: input.details,
       link: input.link,
     },

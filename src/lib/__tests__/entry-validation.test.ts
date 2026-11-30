@@ -208,6 +208,64 @@ describe("validateEntry: link", () => {
   });
 });
 
+describe("validateEntry: the whole entry", () => {
+  test("returns the cleaned-up entry when every rule passes", () => {
+    expect(
+      validateEntry(
+        {
+          date: " 2026-11-14 ",
+          hours: " 1.5 ",
+          type: "meeting",
+          details: " Planned the sprint. ",
+          link: " https://example.com/notes ",
+        },
+        TODAY,
+      ),
+    ).toEqual({
+      ok: true,
+      entry: {
+        date: "2026-11-14",
+        hours: 1.5,
+        type: "meeting",
+        details: "Planned the sprint.",
+        link: "https://example.com/notes",
+      },
+    });
+  });
+
+  test("reports every broken field, in form order", () => {
+    const result = validateEntry(
+      {
+        date: "2999-01-01",
+        hours: "25",
+        type: "task",
+        details: " ",
+        link: "javascript:alert(1)",
+      },
+      TODAY,
+    );
+
+    expect(result.ok ? [] : result.errors.map((error) => error.field)).toEqual([
+      "date",
+      "hours",
+      "type",
+      "details",
+      "link",
+    ]);
+  });
+
+  test("reports every empty required field and nothing for an empty link", () => {
+    expect(
+      errorsFor({ date: "", hours: "", type: "", details: "", link: "" }),
+    ).toEqual([
+      { field: "date", message: "Date is required." },
+      { field: "hours", message: "Hours are required." },
+      { field: "type", message: "Type is required." },
+      { field: "details", message: "Details are required." },
+    ]);
+  });
+});
+
 // "Today" is the calendar date in New York, whatever timezone the server runs in.
 describe("todayForEntries", () => {
   test.each([

@@ -129,3 +129,40 @@ describe("EntryForm, on a project's page", () => {
     expect(container.querySelector('[name="role"]')).toBeNull();
   });
 });
+
+// The server action is the source of truth for the rules; the form shows
+// whatever message it returns next to the field.
+describe("EntryForm, after the server rejects the entry", () => {
+  test("shows each field's message, including the link", async () => {
+    const messages = {
+      date: "Date cannot be in the future.",
+      hours: "Hours cannot be more than 24.",
+      type: "Choose a type from the list.",
+      details: "Details are required.",
+      link: "Link must be a valid URL starting with http:// or https://.",
+    };
+    vi.mocked(createEntry).mockResolvedValue({
+      status: "error",
+      message: null,
+      fieldErrors: messages,
+      values: {
+        date: "2999-01-01",
+        hours: "25",
+        details: "",
+        link: "javascript:alert(1)",
+        attendees: "",
+        decisions: "",
+        action_items: "",
+      },
+    });
+    render(<EntryForm projectId={PROJECT_ID} />);
+
+    const form = screen.getByLabelText("Date").closest("form");
+    if (!form) throw new Error("The date field is not inside a form.");
+    fireEvent.submit(form);
+
+    for (const message of Object.values(messages)) {
+      expect(await screen.findByText(message)).not.toBeNull();
+    }
+  });
+});

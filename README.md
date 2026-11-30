@@ -74,7 +74,7 @@ npm run typecheck    # type check
 
 ## End-to-end tests
 
-The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log.
+The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved.
 
 One-time setup:
 
@@ -125,7 +125,16 @@ Database tests live in `supabase/tests/database/` and cover the rules the databa
 
 If the entry form is submitted before the page has hydrated (or with JavaScript off) and the server rejects the entry, `next dev` shows `InvariantError: Received an underlying cookies object that does not match either cookies or mutableCookies. This is a bug in Next.js.` Nothing is saved, and a reload recovers.
 
-- **Only in development.** A production build (`npm run build` then `npm start`) re-renders the form with the server's error message as expected.
+- **Only in development.** A production build (`npm run build` then `npm start`) does not throw. It shows the server's error message only once the page has hydrated; before that, see the next known issue.
 - **Cause (Next.js 16.4.6):** a form posted without JavaScript always re-renders the page, but Next.js leaves the request in its "action" phase when the action did not revalidate anything. `cookies()` then trips a dev-only check. A rejected `createEntry` returns early without calling `refresh()`, so it hits this path; a saved entry calls `refresh()` and does not.
 - **Upstream:** reported as [vercel/next.js#101000](https://github.com/vercel/next.js/issues/101000) and [#101002](https://github.com/vercel/next.js/issues/101002), both closed without a fix.
-- **Workaround:** none in the code. Test the no-JavaScript error path against a production build. Calling `refresh()` on rejected submissions would hide the error in dev, but it re-renders the page on every rejected submission, so we have not done it.
+- **Workaround:** none in the code. Test the before-hydration path against a production build. Calling `refresh()` on rejected submissions would hide the error in dev, but it re-renders the page on every rejected submission, so we have not done it.
+
+### Before hydration, a form's result is not shown, and with JavaScript off signed-in pages stay on "Loading…" ([#14](https://github.com/blouyakis/on-track/issues/14))
+
+Both happen in a production build.
+
+- **JavaScript off:** every signed-in page streams its content through a Suspense boundary. The content arrives in a hidden element that only React's inline script reveals, so with JavaScript off the page shows "Loading…" and its forms cannot be used.
+- **Posted before hydration** (inline scripts have run, the app's bundles have not loaded): the form posts and the server validates it as usual. A rejected entry is not saved, but the page that comes back shows the form in its initial state, with no error. The same goes for "Entry added." after a saved entry. Once the page hydrates, the result appears.
+- **Cause (Next.js 16.4.6):** under `cacheComponents` the project page is partially prerendered, so Next.js answers the form post by resuming the prerender. React's resume API takes no form state, so `useActionState` renders its initial state, and the action's result is only in the RSC payload that hydration applies. The response carries `x-nextjs-prerender: 1`, and the posted and rendered `$ACTION_KEY` match, so the form's wiring is not the cause.
+- **Workaround:** none planned. The end-to-end test `e2e/rejected-entry-before-hydration.spec.ts` checks the part that does work: an invalid entry posted before hydration is rejected and nothing is saved.

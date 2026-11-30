@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { filterEntries } from "@/lib/entry-filters";
+import { filterEntries, parseEntryFilters } from "@/lib/entry-filters";
+import { ENTRY_TYPES } from "@/lib/entry-types";
 import { sortNewestFirst } from "@/lib/sort-entries";
 
 const CARL = "carl-id";
@@ -151,5 +152,216 @@ describe("filterEntries, on a log sorted newest first", () => {
     });
 
     expect(ids(filtered)).toEqual(["new", "mid-late", "mid-early"]);
+  });
+});
+
+// The filters arrive in the URL, so anyone can type anything there. The
+// server parses them with this before using them.
+describe("parseEntryFilters", () => {
+  const OPTIONS = { contributorIds: [CARL, CARA] };
+
+  test("sets no filter when the URL has none", () => {
+    expect(parseEntryFilters({}, OPTIONS)).toEqual({
+      filters: {},
+      errors: [],
+      values: { contributor: "", type: "", from: "", to: "" },
+    });
+  });
+
+  test("reads the contributor, type and date range", () => {
+    const { filters, errors } = parseEntryFilters(
+      {
+        contributor: CARA,
+        type: "sprint_planning",
+        from: "2026-11-01",
+        to: "2026-11-30",
+      },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({
+      contributorId: CARA,
+      type: "sprint_planning",
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
+  // A form submitted with nothing chosen sends every field as "".
+  test("treats an empty value as a filter that is not set", () => {
+    const { filters, errors } = parseEntryFilters(
+      { contributor: "", type: "", from: "", to: "   " },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({});
+    expect(Object.keys(filters)).toEqual([]);
+  });
+
+  test("ignores spaces around a value", () => {
+    const { filters, errors } = parseEntryFilters(
+      { type: " work ", from: " 2026-11-01 " },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({ type: "work", from: "2026-11-01" });
+  });
+
+  test("uses the first value when a parameter is repeated", () => {
+    const { filters, errors } = parseEntryFilters(
+      { type: ["meeting", "work"] },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({ type: "meeting" });
+  });
+
+  test("ignores parameters that are not filters", () => {
+    const { filters, errors } = parseEntryFilters(
+      { role: "overseer", projectId: "another-project" },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({});
+  });
+
+  test.each(ENTRY_TYPES)("accepts the type %s", (type) => {
+    expect(parseEntryFilters({ type }, OPTIONS).filters).toEqual({ type });
+  });
+
+  test.each(["Work", "meetings", "task", "<script>alert(1)</script>"])(
+    "rejects %s, which is not one of the listed types",
+    (type) => {
+      const { filters, errors } = parseEntryFilters({ type }, OPTIONS);
+
+      expect(filters).toEqual({});
+      expect(errors).toEqual([
+        { field: "type", message: "Choose a type from the list." },
+      ]);
+    },
+  );
+
+  test("rejects a contributor who is not one of the project's contributors", () => {
+    const { filters, errors } = parseEntryFilters(
+      { contributor: "someone-else-id" },
+      OPTIONS,
+    );
+
+    expect(filters).toEqual({});
+    expect(errors).toEqual([
+      { field: "contributor", message: "Choose a contributor from the list." },
+    ]);
+  });
+
+  test.each([
+    "11/20/2026",
+    "2026-11-5",
+    "2026-13-01",
+    "2026-02-30",
+    "2026-02-29",
+    "2026-11-20T00:00:00Z",
+    "yesterday",
+  ])("rejects %s as a start date", (from) => {
+    const { filters, errors } = parseEntryFilters({ from }, OPTIONS);
+
+    expect(filters).toEqual({});
+    expect(errors).toEqual([{ field: "from", message: "Enter a valid date." }]);
+  });
+
+  test("rejects an end date that is not a real date", () => {
+    const { filters, errors } = parseEntryFilters(
+      { to: "2026-04-31" },
+      OPTIONS,
+    );
+
+    expect(filters).toEqual({});
+    expect(errors).toEqual([{ field: "to", message: "Enter a valid date." }]);
+  });
+
+  test("accepts a leap day in a leap year", () => {
+    const { filters, errors } = parseEntryFilters(
+      { from: "2028-02-29" },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({ from: "2028-02-29" });
+  });
+
+  test("accepts a range that starts and ends on the same day", () => {
+    const { filters, errors } = parseEntryFilters(
+      { from: "2026-11-10", to: "2026-11-10" },
+      OPTIONS,
+    );
+
+    expect(errors).toEqual([]);
+    expect(filters).toEqual({ from: "2026-11-10", to: "2026-11-10" });
+  });
+
+  test("applies neither date when the range starts after it ends", () => {
+    const { filters, errors } = parseEntryFilters(
+      { type: "work", from: "2026-11-20", to: "2026-11-10" },
+      OPTIONS,
+    );
+
+    expect(filters).toEqual({ type: "work" });
+    expect(errors).toEqual([
+      {
+        field: "from",
+        message: "The start date must be on or before the end date.",
+      },
+    ]);
+  });
+
+  test("still applies the valid filters when another one is rejected", () => {
+    const { filters, errors } = parseEntryFilters(
+      { contributor: CARL, type: "task", to: "2026-11-30" },
+      OPTIONS,
+    );
+
+    expect(filters).toEqual({ contributorId: CARL, to: "2026-11-30" });
+    expect(errors).toEqual([
+      { field: "type", message: "Choose a type from the list." },
+    ]);
+  });
+
+  test("lists the errors in the order of the form", () => {
+    const { filters, errors } = parseEntryFilters(
+      { to: "soon", from: "later", type: "task", contributor: "nobody" },
+      OPTIONS,
+    );
+
+    expect(filters).toEqual({});
+    expect(errors.map((error) => error.field)).toEqual([
+      "contributor",
+      "type",
+      "from",
+      "to",
+    ]);
+  });
+
+  // The form shows these again, so a rejected value can be corrected.
+  test("returns what was sent for each field, trimmed", () => {
+    const { values } = parseEntryFilters(
+      {
+        contributor: CARL,
+        type: ["task", "work"],
+        from: " 2026-11-20 ",
+        to: "2026-11-10",
+      },
+      OPTIONS,
+    );
+
+    expect(values).toEqual({
+      contributor: CARL,
+      type: "task",
+      from: "2026-11-20",
+      to: "2026-11-10",
+    });
   });
 });

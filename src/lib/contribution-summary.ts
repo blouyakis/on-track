@@ -24,6 +24,8 @@ export type DateRange = {
 export type ContributorSummary = {
   userId: string;
   loggedHours: number;
+  // Whole percent of the total logged hours.
+  sharePercent: number;
 };
 
 export type ContributionSummary = {
@@ -42,6 +44,22 @@ function inRange(entryDate: string, range: DateRange): boolean {
   return true;
 }
 
+// Whole-percent shares that add up to exactly 100 (largest-remainder
+// method), or all 0 when the total is 0. Works on integer hundredths so the
+// remainders compare exactly; ties go to the earlier index.
+function sharePercents(hundredths: readonly number[]): number[] {
+  const total = hundredths.reduce((a, b) => a + b, 0);
+  if (total === 0) return hundredths.map(() => 0);
+
+  const shares = hundredths.map((h) => Math.floor((h * 100) / total));
+  const leftover = 100 - shares.reduce((a, b) => a + b, 0);
+  const byRemainder = hundredths
+    .map((h, index) => ({ index, remainder: (h * 100) % total }))
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  for (let i = 0; i < leftover; i++) shares[byRemainder[i].index] += 1;
+  return shares;
+}
+
 export function summarizeContributions(
   members: readonly SummaryMember[],
   entries: readonly SummaryEntry[],
@@ -57,12 +75,14 @@ export function summarizeContributions(
     hundredthsByUser.set(entry.authorId, current + toHundredths(entry.hours));
   }
 
-  let totalHundredths = 0;
-  const contributors = members.map((m) => {
-    const hundredths = hundredthsByUser.get(m.userId) ?? 0;
-    totalHundredths += hundredths;
-    return { userId: m.userId, loggedHours: fromHundredths(hundredths) };
-  });
+  const hundredths = members.map((m) => hundredthsByUser.get(m.userId) ?? 0);
+  const totalHundredths = hundredths.reduce((a, b) => a + b, 0);
+  const shares = sharePercents(hundredths);
+  const contributors = members.map((m, i) => ({
+    userId: m.userId,
+    loggedHours: fromHundredths(hundredths[i]),
+    sharePercent: shares[i],
+  }));
 
   return { totalLoggedHours: fromHundredths(totalHundredths), contributors };
 }

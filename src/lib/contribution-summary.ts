@@ -81,6 +81,7 @@ const emptyTally = (): Tally => ({ hundredths: 0, countsByType: zeroCounts() });
  * each is optional; shares are whole percents that sum to exactly 100
  * (largest remainder, ties by input order) or all 0; entries by authors not
  * in `members` are ignored for rows and the total. Rows follow `members` order.
+ * Pass the project's contributor memberships only, not the overseer's.
  */
 export function summarizeContributions(
   members: readonly SummaryMember[],

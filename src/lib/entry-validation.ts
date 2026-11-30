@@ -52,6 +52,10 @@ const HOURS_PATTERN = /^-?(\d+|\d*\.\d+)$/;
 function hoursError(hours: string): string | null {
   if (hours === "") return "Hours are required.";
   if (!HOURS_PATTERN.test(hours)) return "Hours must be a number.";
+  // The hours column is numeric(4, 2); the database would round more.
+  if (/\.\d{3,}$/.test(hours)) {
+    return "Hours can have at most two decimal places.";
+  }
   const value = Number(hours);
   if (value <= 0) return "Hours must be greater than 0.";
   if (value > 24) return "Hours cannot be more than 24.";

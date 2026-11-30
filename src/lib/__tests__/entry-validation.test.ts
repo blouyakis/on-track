@@ -201,6 +201,12 @@ describe("validateEntry: link", () => {
     "ftp://example.com/file",
     "mailto:someone@example.com",
     "data:text/html,hi",
+    // The URL parser would fix these up, but the project log only links
+    // text that starts with http:// or https://, so they are rejected.
+    "https:example.com",
+    "http:/x.com",
+    "https://exa\tmple.com",
+    "https://example.com/a b",
   ])("rejects %j as not a valid URL", (link) => {
     expect(errorsFor({ link })).toEqual([
       {

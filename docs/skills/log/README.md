@@ -8,7 +8,7 @@ Issue #71. `/log` turns a pasted Slack thread into entries in `docs/communicatio
 | --- | --- |
 | v2, the version Claude Code loads | `.claude/skills/log/SKILL.md` |
 | v1, kept byte for byte from commit `d0ccf81` | `.claude/skills/log/versions/v1.md` |
-| Session logs from v1 runs | `first-run-session.txt`, `second-run-session.txt`, `third-run-session.txt`, `entries-18-20-session.txt` in this folder |
+| Session logs from v1 runs | `first-run-session.txt`, `second-run-session.txt`, `third-run-session.txt`, `entries-18-20-session.txt`, `entries-24-26-session.txt` in this folder |
 | Session log from the first v2 run, a real correction | `correction-run-session.txt` in this folder |
 
 `git diff d0ccf81 HEAD -- .claude/skills/log/SKILL.md` shows the change from v1 to v2 line by line.

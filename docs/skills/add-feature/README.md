@@ -11,6 +11,7 @@ HW5 Part 1 (issue #16). `/add-feature` takes one GitHub issue to a pull request,
 | Session log: writing v1 | `docs/skills/add-feature/v1-writing-session.txt` |
 | Session log: first run, issue #20 | `docs/skills/add-feature/first-run-session.txt` |
 | Session log: second run, issue #21 | `docs/skills/add-feature/second-run-session.txt` |
+| Session log: writing v2 | `docs/skills/add-feature/v2-writing-session.txt` |
 
 `git diff 9df3904 HEAD -- .claude/skills/add-feature/SKILL.md` shows the change from v1 to v2 line by line.
 

@@ -1,4 +1,4 @@
-import type { EntryType } from "./entry-types";
+import { ENTRY_TYPES, type EntryType } from "./entry-types";
 
 // One contributor membership in the project. plannedHours is null when the
 // overseer has not set it (memberships.planned_hours is nullable).
@@ -29,6 +29,8 @@ export type ContributorSummary = {
   difference: number | null;
   // Whole percent of the total logged hours.
   sharePercent: number;
+  // Every entry type is present, with 0 for types the contributor did not log.
+  countsByType: Record<EntryType, number>;
 };
 
 export type ContributionSummary = {
@@ -40,6 +42,13 @@ export type ContributionSummary = {
 // avoid floating-point drift (0.1 + 0.2 must be 0.3).
 const toHundredths = (hours: number): number => Math.round(hours * 100);
 const fromHundredths = (hundredths: number): number => hundredths / 100;
+
+function zeroCounts(): Record<EntryType, number> {
+  return Object.fromEntries(ENTRY_TYPES.map((t) => [t, 0])) as Record<
+    EntryType,
+    number
+  >;
+}
 
 function inRange(entryDate: string, range: DateRange): boolean {
   if (range.from !== undefined && entryDate < range.from) return false;
@@ -68,17 +77,28 @@ export function summarizeContributions(
   entries: readonly SummaryEntry[],
   range: DateRange = {},
 ): ContributionSummary {
-  const hundredthsByUser = new Map<string, number>(
-    members.map((m) => [m.userId, 0]),
+  const tallies = new Map<
+    string,
+    { hundredths: number; countsByType: Record<EntryType, number> }
+  >(
+    members.map((m) => [
+      m.userId,
+      { hundredths: 0, countsByType: zeroCounts() },
+    ]),
   );
 
   for (const entry of entries) {
-    const current = hundredthsByUser.get(entry.authorId);
-    if (current === undefined || !inRange(entry.entryDate, range)) continue;
-    hundredthsByUser.set(entry.authorId, current + toHundredths(entry.hours));
+    const tally = tallies.get(entry.authorId);
+    if (tally === undefined || !inRange(entry.entryDate, range)) continue;
+    tally.hundredths += toHundredths(entry.hours);
+    tally.countsByType[entry.type] += 1;
   }
 
-  const hundredths = members.map((m) => hundredthsByUser.get(m.userId) ?? 0);
+  const rows = members.map(
+    (m) =>
+      tallies.get(m.userId) ?? { hundredths: 0, countsByType: zeroCounts() },
+  );
+  const hundredths = rows.map((r) => r.hundredths);
   const totalHundredths = hundredths.reduce((a, b) => a + b, 0);
   const shares = sharePercents(hundredths);
   const contributors = members.map((m, i) => ({
@@ -90,6 +110,7 @@ export function summarizeContributions(
         ? null
         : fromHundredths(toHundredths(m.plannedHours) - hundredths[i]),
     sharePercent: shares[i],
+    countsByType: { ...rows[i].countsByType },
   }));
 
   return { totalLoggedHours: fromHundredths(totalHundredths), contributors };

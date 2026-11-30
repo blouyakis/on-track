@@ -72,19 +72,23 @@ function sharePercents(hundredths: readonly number[]): number[] {
   return shares;
 }
 
+type Tally = { hundredths: number; countsByType: Record<EntryType, number> };
+
+const emptyTally = (): Tally => ({ hundredths: 0, countsByType: zeroCounts() });
+
+/**
+ * Per-contributor totals for one project: date range bounds are inclusive and
+ * each is optional; shares are whole percents that sum to exactly 100
+ * (largest remainder, ties by input order) or all 0; entries by authors not
+ * in `members` are ignored for rows and the total. Rows follow `members` order.
+ */
 export function summarizeContributions(
   members: readonly SummaryMember[],
   entries: readonly SummaryEntry[],
   range: DateRange = {},
 ): ContributionSummary {
-  const tallies = new Map<
-    string,
-    { hundredths: number; countsByType: Record<EntryType, number> }
-  >(
-    members.map((m) => [
-      m.userId,
-      { hundredths: 0, countsByType: zeroCounts() },
-    ]),
+  const tallies = new Map<string, Tally>(
+    members.map((m) => [m.userId, emptyTally()]),
   );
 
   for (const entry of entries) {
@@ -94,24 +98,20 @@ export function summarizeContributions(
     tally.countsByType[entry.type] += 1;
   }
 
-  const rows = members.map(
-    (m) =>
-      tallies.get(m.userId) ?? { hundredths: 0, countsByType: zeroCounts() },
-  );
-  const hundredths = rows.map((r) => r.hundredths);
-  const totalHundredths = hundredths.reduce((a, b) => a + b, 0);
-  const shares = sharePercents(hundredths);
+  const rows = members.map((m) => tallies.get(m.userId) ?? emptyTally());
+  const shares = sharePercents(rows.map((r) => r.hundredths));
   const contributors = members.map((m, i) => ({
     userId: m.userId,
     plannedHours: m.plannedHours,
-    loggedHours: fromHundredths(hundredths[i]),
+    loggedHours: fromHundredths(rows[i].hundredths),
     difference:
       m.plannedHours === null
         ? null
-        : fromHundredths(toHundredths(m.plannedHours) - hundredths[i]),
+        : fromHundredths(toHundredths(m.plannedHours) - rows[i].hundredths),
     sharePercent: shares[i],
     countsByType: { ...rows[i].countsByType },
   }));
+  const totalHundredths = rows.reduce((sum, r) => sum + r.hundredths, 0);
 
   return { totalLoggedHours: fromHundredths(totalHundredths), contributors };
 }

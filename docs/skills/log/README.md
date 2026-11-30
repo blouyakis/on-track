@@ -10,6 +10,7 @@ Issue #71. `/log` turns a pasted Slack thread into entries in `docs/communicatio
 | v1, kept byte for byte from commit `d0ccf81` | `.claude/skills/log/versions/v1.md` |
 | Session logs from v1 runs | `first-run-session.txt`, `second-run-session.txt`, `third-run-session.txt`, `entries-18-20-session.txt` in this folder |
 | Session log from the first v2 run, a real correction | `correction-run-session.txt` in this folder |
+| Session log from the second v2 run, the first to remove a standup file | `fix-27-session.txt` in this folder |
 
 `git diff d0ccf81 HEAD -- .claude/skills/log/SKILL.md` shows the change from v1 to v2 line by line.
 
@@ -42,6 +43,15 @@ PR #65 logged Ziye's Nov 25 01:50 message as entry 23, with the type Review. Bar
 - **The correction.** `/log fix 27, 28` changed both Types to Standup and created `docs/sprints/sprint-1/standups/2026-11-29-barbara.md` and `2026-11-29-ziye.md`, each copying its entry word for word. On Ziye's request it also reworded both Topics lines to start with "Barbara's standup:" and "Ziye's standup:", like the other standups. It showed every change as a `diff`, flagged wording that no longer fit, said the entries were only on this branch and not on `main`, and wrote nothing before each explicit yes. No number, Date or other entry changed.
 - **Where the entries are.** The corrected entries and their standup files are in their own PR for #19 (PR #76), not in this one, so this PR stays about the skill.
 - **Not shown by this run:** the "already on `main`" notice, because both entries were new, and removing or renaming a standup file.
+
+## The second correction (Nov 30): removing a standup file
+
+`fix-27-session.txt` is the full session. Ziye ran `/log fix 27` on PR #76's branch on Nov 30, after Barbara's review of PR #76 said her 1:39 AM PT message was a review hand-off, not a standup.
+
+- **The correction.** Entry 27 went back to Type Review, and its Topics line lost "Barbara's standup:". Entry 28 and `docs/sprints/sprint-1/standups/2026-11-29-ziye.md` now say "replies to Barbara's review (entry 27)". Entry 29 stayed as it is.
+- **Removing a standup file.** `docs/sprints/sprint-1/standups/2026-11-29-barbara.md` was removed with one `rm`, after the approval step showed its full content. This is the case the first run did not cover. `/log` checked that it was Barbara's only file for Nov 29, so no `-2` or `-3` suffix was affected.
+- **Checks.** It showed every change as a `diff`, fetched `origin/main` and said entries 27 to 29 are not on `main` yet, and wrote nothing before an explicit yes. It left the PR title and description to the user, since `/log` does not edit PRs.
+- **Still not shown:** the "already on `main`" notice and renaming a standup file.
 
 ## What v2 still does not cover
 

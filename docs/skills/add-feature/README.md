@@ -78,6 +78,6 @@ One item from the first run is not in v2: local `npm run lint` showed warnings f
 
 ## What v2 still does not cover
 
-- **v2 has not been run yet.** Its first run will be on the next feature issue, #22.
+- **v2's first run is not written up yet.** It started on Nov 30, 2026, on issue #22 (project log visibility and filters). Its session log, and what the run showed, are added to this page when the run ends.
 - **Database tests are not in CI.** v2 runs them locally and says so in the PR.
 - **The guard hook can still block a harmless command.** v2 says how to rephrase one; it does not change the hook.

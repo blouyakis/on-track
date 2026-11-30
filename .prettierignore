@@ -17,3 +17,7 @@ playwright-report/
 blob-report/
 public/
 next-env.d.ts
+
+# Local Supabase CLI state, written by `supabase link` and `supabase start`.
+supabase/.temp/
+supabase/.branches/

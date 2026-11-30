@@ -72,8 +72,13 @@ const LINK_MESSAGE =
   "Link must be a valid URL starting with http:// or https://.";
 
 // Only absolute web links. The project log renders the link as an href, so
-// schemes such as javascript: must be rejected here.
+// schemes such as javascript: must be rejected here. The text is saved as
+// typed, so it must already look like a web address: the URL parser alone
+// would accept "https:example.com" and drop tabs.
+const WEB_ADDRESS_PATTERN = /^https?:\/\/\S+$/i;
+
 function isWebUrl(value: string): boolean {
+  if (!WEB_ADDRESS_PATTERN.test(value)) return false;
   let url: URL;
   try {
     url = new URL(value);

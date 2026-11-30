@@ -2,6 +2,8 @@
 
 A shared contribution log for teams. Overseers create projects and share an invite code; Contributors join and log entries (date, hours, type, details, optional link). Built for CS6983 AI Coding, Fall 2026, Project 3.
 
+**Live app:** https://on-track-gamma-two.vercel.app
+
 The product spec is in [`docs/PRD.md`](docs/PRD.md). Conventions and the testing strategy are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Tech stack
@@ -100,7 +102,7 @@ Each run adds one entry to "Demo Project" with details unique to that run, so en
 
 ## CI
 
-GitHub Actions runs two workflows.
+GitHub Actions runs two workflows. Vercel builds previews and production separately; see [Deployment](#deployment).
 
 - **`ci.yml`** runs on every pull request and every push to `main`: lint and format check, type check, tests with coverage, build, `npm audit`, and the end-to-end tests (the `e2e` job, which starts the local Supabase stack in the runner).
 - **`ai-review.yml`** has Claude review the pull request and post its findings as PR comments (inline comments plus one summary). It reviews with the C.L.E.A.R. framework (Context, Logic, Evidence, Architecture, Risk), with the `CLAUDE.md` conventions filed under each letter, and labels each comment with [Conventional Comments](https://conventionalcomments.org/) plus its C.L.E.A.R. letter (for example `issue (blocking, Risk):`). It runs when a pull request is opened, reopened, or marked ready for review; drafts are skipped. To review again after new pushes, post a comment on the pull request that starts with `@claude review`. Only the repo owner, members, and collaborators can trigger it, and a new run cancels one still in progress for the same pull request. The comment trigger only works once the workflow is on `main`. Pull requests from forks are not reviewed, even on an `@claude review` comment, so open them from a branch in this repo.
@@ -108,6 +110,29 @@ GitHub Actions runs two workflows.
 The `e2e` job needs no secrets: it uses the local stack's default URL and publishable key. To block merging when it fails, the repo owner marks it as a required check (Settings → Branches or Rules, required status checks); a check can only be picked there after it has run once.
 
 The AI review needs an `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions), which the repo owner adds. The key is never stored in the repo.
+
+## Deployment
+
+The app runs on [Vercel](https://vercel.com/), with a hosted Supabase project behind it. Production is at https://on-track-gamma-two.vercel.app.
+
+- **Preview per pull request.** Vercel builds every push to a pull request and posts the preview URL in a comment on the PR. It also reports a `Vercel` status on the commit.
+- **Production on merge.** A merge to `main` deploys to production.
+- **Environment variables.** The two variables from [Environment variables](#environment-variables) are set in the Vercel project for Production and Preview, with the hosted project's URL and publishable key. Nothing is committed. The build reads them, so a change needs a new deploy.
+- **One hosted database.** Production and the previews use the same hosted Supabase project, so data created in a preview is real data. Row Level Security applies to both.
+- **No demo account.** `supabase/seed.sql` is for the local stack only and is never loaded into the hosted project.
+- **Accounts.** The hosted project confirms email addresses: after signing up, follow the link in the email, then sign in. It signs tokens with an asymmetric key, so the app verifies a session without calling Supabase on every request.
+
+### Migrations on the hosted database
+
+Vercel does not run migrations. After a pull request that adds a file to `supabase/migrations/` is merged, the repo owner applies it from an up-to-date `main`:
+
+```bash
+npx supabase link --project-ref <project-ref>   # once per checkout
+npx supabase db push --remote --dry-run         # lists what would be applied
+npx supabase db push --remote
+```
+
+Do not pass `--include-seed`. Until a merged migration is pushed, production runs new code against the old schema, so push it right after the merge. A preview of a pull request that adds a migration has the same problem until then.
 
 ## MCP server
 

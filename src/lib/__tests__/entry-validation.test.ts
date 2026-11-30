@@ -145,6 +145,24 @@ describe("validateEntry: type", () => {
   });
 });
 
+describe("validateEntry: details", () => {
+  // The exact text is shared with the form and the end-to-end test.
+  test.each(["", "   ", "\n\t "])("requires details (%j)", (details) => {
+    expect(errorsFor({ details })).toEqual([
+      { field: "details", message: "Details are required." },
+    ]);
+  });
+
+  test("trims the details it accepts", () => {
+    const result = validateEntry(
+      { ...valid, details: "  Wrote the migration.\n" },
+      TODAY,
+    );
+
+    expect(result.ok && result.entry.details).toBe("Wrote the migration.");
+  });
+});
+
 // "Today" is the calendar date in New York, whatever timezone the server runs in.
 describe("todayForEntries", () => {
   test.each([

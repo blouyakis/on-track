@@ -9,6 +9,7 @@ Issue #71. `/log` turns a pasted Slack thread into entries in `docs/communicatio
 | v2, the version Claude Code loads | `.claude/skills/log/SKILL.md` |
 | v1, kept byte for byte from commit `d0ccf81` | `.claude/skills/log/versions/v1.md` |
 | Session logs from v1 runs | `first-run-session.txt`, `second-run-session.txt`, `third-run-session.txt`, `entries-18-20-session.txt` in this folder |
+| Session log from the first v2 run, a real correction | `correction-run-session.txt` in this folder |
 
 `git diff d0ccf81 HEAD -- .claude/skills/log/SKILL.md` shows the change from v1 to v2 line by line.
 
@@ -33,7 +34,15 @@ PR #65 logged Ziye's Nov 25 01:50 message as entry 23, with the type Review. Bar
 - Hard rules 2 to 6: no guessing, nothing invented, decided is not proposed, project information only, approval before writing, no commit. Rule 3 now also accepts the user's request as the source of a correction, and rule 6 asks for a before/after diff of every change.
 - Entries are never renumbered, reordered or deleted, and another entry's standup file is never overwritten or removed.
 
+## The first real correction (Nov 29)
+
+`correction-run-session.txt` is the full session. Ziye ran it in this worktree on Nov 29, on a real Slack thread: Barbara's 1:39 AM PT message and Ziye's 1:58 PM PT reply.
+
+- **The mistake was deliberate.** The messages and every fact in the entries are real. To give v2 a real correction to make, Ziye answered `/log`'s standup question with "no" on purpose. `/log` first merged both messages into one Review entry. Ziye asked for two separate entries instead, and they were written as entry 27 (Type Review) and entry 28 (Type Async update), with no standup files.
+- **The correction.** `/log fix 27, 28` changed both Types to Standup and created `docs/sprints/sprint-1/standups/2026-11-29-barbara.md` and `2026-11-29-ziye.md`, each copying its entry word for word. On Ziye's request it also reworded both Topics lines to start with "Barbara's standup:" and "Ziye's standup:", like the other standups. It showed every change as a `diff`, flagged wording that no longer fit, said the entries were only on this branch and not on `main`, and wrote nothing before each explicit yes. No number, Date or other entry changed.
+- **Where the entries are.** The corrected entries and their standup files are in their own PR for #19 (PR #76), not in this one, so this PR stays about the skill.
+- **Not shown by this run:** the "already on `main`" notice, because both entries were new, and removing or renaming a standup file.
+
 ## What v2 still does not cover
 
-- **v2 has not been used on a real correction yet; this evidence is pending a human run.** The skill can only be started by a person (`disable-model-invocation: true`) and needs a person to answer its approval step. The plan is to log two real messages, the first written with a mistake, and then correct it with `/log fix N`. The session log will be saved in this folder.
 - **The order of same-day standup files.** If a correction removes a file, the `-2` and `-3` suffixes of that day's other files stay as they are, and `/log` only points it out.

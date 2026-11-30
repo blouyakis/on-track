@@ -100,8 +100,24 @@ describe("validateEntry: hours", () => {
     },
   );
 
+  // The hours column is numeric(4, 2): more decimals would be rounded by the
+  // database, and 0.001 would round to 0 and fail its check.
+  test.each(["0.001", "1.234", "23.999", "24.001"])(
+    "rejects %j because it has more than two decimal places",
+    (hours) => {
+      expect(errorsFor({ hours })).toEqual([
+        {
+          field: "hours",
+          message: "Hours can have at most two decimal places.",
+        },
+      ]);
+    },
+  );
+
   test.each([
     ["0.25", 0.25],
+    ["0.01", 0.01],
+    ["7.5", 7.5],
     [".5", 0.5],
     ["1", 1],
     [" 1.5 ", 1.5],

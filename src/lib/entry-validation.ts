@@ -43,23 +43,39 @@ function dateError(date: string, today: string): string | null {
   return null;
 }
 
+// Digits with an optional fraction, e.g. "2", "1.5" or ".25", and an optional
+// minus sign so negative hours get the "greater than 0" message.
+const HOURS_PATTERN = /^-?(\d+|\d*\.\d+)$/;
+
+function hoursError(hours: string): string | null {
+  if (hours === "") return "Hours are required.";
+  if (!HOURS_PATTERN.test(hours)) return "Hours must be a number.";
+  const value = Number(hours);
+  if (value <= 0) return "Hours must be greater than 0.";
+  if (value > 24) return "Hours cannot be more than 24.";
+  return null;
+}
+
 // `today` is the latest allowed date, as YYYY-MM-DD.
 export function validateEntry(
   input: EntryInput,
   today: string,
 ): EntryValidationResult {
   const date = input.date.trim();
+  const hours = input.hours.trim();
   const errors: EntryFieldError[] = [];
 
   const dateMessage = dateError(date, today);
   if (dateMessage) errors.push({ field: "date", message: dateMessage });
+  const hoursMessage = hoursError(hours);
+  if (hoursMessage) errors.push({ field: "hours", message: hoursMessage });
 
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
     entry: {
       date,
-      hours: Number(input.hours),
+      hours: Number(hours),
       type: input.type,
       details: input.details,
       link: input.link,

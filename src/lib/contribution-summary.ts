@@ -87,8 +87,12 @@ export function summarizeContributions(
   entries: readonly SummaryEntry[],
   range: DateRange = {},
 ): ContributionSummary {
+  // A user listed more than once keeps only their first membership.
+  const uniqueMembers = members.filter(
+    (m, i) => members.findIndex((other) => other.userId === m.userId) === i,
+  );
   const tallies = new Map<string, Tally>(
-    members.map((m) => [m.userId, emptyTally()]),
+    uniqueMembers.map((m) => [m.userId, emptyTally()]),
   );
 
   for (const entry of entries) {
@@ -98,9 +102,9 @@ export function summarizeContributions(
     tally.countsByType[entry.type] += 1;
   }
 
-  const rows = members.map((m) => tallies.get(m.userId) ?? emptyTally());
+  const rows = uniqueMembers.map((m) => tallies.get(m.userId) ?? emptyTally());
   const shares = sharePercents(rows.map((r) => r.hundredths));
-  const contributors = members.map((m, i) => ({
+  const contributors = uniqueMembers.map((m, i) => ({
     userId: m.userId,
     plannedHours: m.plannedHours,
     loggedHours: fromHundredths(rows[i].hundredths),

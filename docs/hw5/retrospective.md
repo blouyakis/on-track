@@ -40,7 +40,7 @@ We added the server at project scope with `claude mcp add --scope project`, so t
 
 For the demonstrated task, Claude signed in as the seeded contributor, opened Demo Project, picked the Meeting type, filled the form and confirmed the new entry in the project log. It read each page as an accessibility snapshot, so it found the Hours field and the Add entry button by role and name, with no guessing at selectors.
 
-The run also confirmed a real gap. Claude submitted an entry dated 2026-12-31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because no rule existed yet to test, so only a check against the running app could show it. The rule was already planned as issue #32, which is now in review as PR #73.
+The run also confirmed a real gap. Claude submitted an entry dated 2026-12-31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because no rule existed yet to test, so only a check against the running app could show it. The rule was already planned as issue #32, and PR #73 adds it.
 
 The server complements our tests and does not replace them. A session with Claude is exploratory and costs time on every run, so repeatable browser checks went into the Playwright suite and the `e2e` job in CI. MCP is where we look for what the tests do not cover yet.
 
@@ -52,6 +52,6 @@ Next we would close the gaps that the first v2 run showed, starting with the hos
 2. **A less blunt guard hook.** Our PreToolUse hook blocks reads of secrets, writes to protected files and pushes to `main`. It also blocked a harmless script that had `.*` in a regular expression. v2 of the skill tells Claude how to rephrase, but the better fix is in the hook.
 3. **More sub-agents.** We already have one, a read-only security reviewer, in PR #82. Its first run reviewed PR #79 in under three minutes for about $1.86 and raised two questions worth answering. A test-writer agent for the fast-check properties planned for Sprint 2 is the next candidate.
 
-We have not decided whether to build the `/create-pr` skill we planned. `/add-feature` already opens the PR, so a second skill for that step may be more to keep in sync than it is worth.
+We decided not to build the `/create-pr` skill we planned. `/add-feature` already opens the PR, so a second skill for that step would be more to keep in sync than it is worth.
 
 **Evidence:** `.claude/skills/` (both skills, v1 and v2), `.mcp.json`, `docs/skills/` (session logs and v1 to v2 write-ups) and `docs/hw5/` (MCP setup, session log and screenshots).

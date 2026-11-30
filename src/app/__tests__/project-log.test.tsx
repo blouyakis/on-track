@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -44,15 +45,29 @@ const ENTRY = {
 
 const INVITE_CODE = "K7QXM-2RDTP";
 
+type MemberRow = { user_id: string; email: string; role: string };
+
 type FakeOptions = {
   user?: { id: string; email?: string } | null;
   membership?: { project_id: string; role: string } | null;
   membershipError?: { message: string } | null;
+  entries?: (typeof ENTRY)[];
+  members?: MemberRow[];
+  membersError?: { message: string } | null;
 };
 
-// The page passes the URL's params down without awaiting them.
-function onProject(projectId = MEMBERSHIP.project_id) {
-  return { params: Promise.resolve({ projectId }) };
+type SearchParams = Record<string, string | string[] | undefined>;
+
+// The page passes the URL's params and search params down without awaiting
+// them.
+function onProject(
+  projectId = MEMBERSHIP.project_id,
+  searchParams: SearchParams = {},
+) {
+  return {
+    params: Promise.resolve({ projectId }),
+    searchParams: Promise.resolve(searchParams),
+  };
 }
 
 // Every query method returns the same chain, and the last call in each of
@@ -70,6 +85,9 @@ function fakeSupabase({
   user = USER,
   membership = MEMBERSHIP,
   membershipError = null,
+  entries = [ENTRY],
+  members = [],
+  membersError = null,
 }: FakeOptions) {
   const memberships = query({
     data: membershipError ? null : membership,
@@ -78,10 +96,17 @@ function fakeSupabase({
   const from = vi.fn((table: string) => {
     if (table === "memberships") return memberships;
     if (table === "projects") return query({ data: { name: "Capstone" } });
-    return query({ data: [ENTRY], error: null });
+    return query({ data: entries, error: null });
   });
-  // The only database function the page calls is the one for the invite code.
-  const rpc = vi.fn().mockResolvedValue({ data: INVITE_CODE, error: null });
+  // The database functions the page calls: the project's members, and the
+  // invite code.
+  const rpc = vi.fn((name: string) =>
+    Promise.resolve(
+      name === "project_members"
+        ? { data: membersError ? null : members, error: membersError }
+        : { data: INVITE_CODE, error: null },
+    ),
+  );
   const client = {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user }, error: null }),
@@ -292,5 +317,284 @@ describe("ProjectLog, a project the user is not a member of", () => {
 
     expect(screen.getByRole("link", { name: "Your projects" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
+});
+
+// Cara and the signed-in user are contributors; Olivia oversees the project.
+const ME = { user_id: USER.id, email: USER.email, role: "contributor" };
+const CARA = {
+  user_id: "cara-id",
+  email: "cara@example.com",
+  role: "contributor",
+};
+const OLIVIA = {
+  user_id: "olivia-id",
+  email: "olivia@example.com",
+  role: "overseer",
+};
+// Ordered by email, as the database function returns them.
+const MEMBERS = [ME, CARA, OLIVIA];
+
+// Four entries, deliberately not in the order the log shows them.
+const LOG = [
+  {
+    ...ENTRY,
+    id: "e-oldest",
+    author_id: ME.user_id,
+    entry_date: "2026-11-01",
+    created_at: "2026-11-01T12:00:00Z",
+    details: "Oldest work.",
+  },
+  {
+    ...ENTRY,
+    id: "e-newest",
+    author_id: CARA.user_id,
+    entry_date: "2026-11-20",
+    created_at: "2026-11-20T12:00:00Z",
+    details: "Newest work.",
+  },
+  {
+    ...ENTRY,
+    id: "e-meeting",
+    author_id: CARA.user_id,
+    entry_date: "2026-11-10",
+    created_at: "2026-11-10T12:00:00Z",
+    type: "meeting",
+    details: "Kickoff meeting.",
+  },
+  {
+    ...ENTRY,
+    id: "e-middle",
+    author_id: ME.user_id,
+    entry_date: "2026-11-15",
+    created_at: "2026-11-15T12:00:00Z",
+    details: "Middle work.",
+  },
+];
+const NEWEST_FIRST = [
+  "Newest work.",
+  "Middle work.",
+  "Kickoff meeting.",
+  "Oldest work.",
+];
+
+function projectLog() {
+  return within(screen.getByRole("region", { name: "Project log" }));
+}
+
+// The details of the entries in the log, in the order they are shown.
+function shownEntries() {
+  return projectLog()
+    .queryAllByRole("listitem")
+    .map((item) =>
+      NEWEST_FIRST.find((details) => item.textContent?.includes(details)),
+    );
+}
+
+// The list item that holds the entry with these details.
+function entryItem(details: string) {
+  const item = projectLog().getByText(details).closest("li");
+  if (!item) throw new Error("The entry is not inside a list item.");
+  return within(item);
+}
+
+function filterForm() {
+  return within(projectLog().getByRole("form", { name: "Filter the log" }));
+}
+
+async function renderLog(searchParams: SearchParams = {}) {
+  fakeSupabase({ entries: LOG, members: MEMBERS });
+  render(await ProjectLog(onProject(MEMBERSHIP.project_id, searchParams)));
+}
+
+describe("ProjectLog, who logged each entry", () => {
+  test("asks who is on the project and shows who logged each entry", async () => {
+    const { rpc } = fakeSupabase({ entries: LOG, members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    expect(rpc).toHaveBeenCalledWith("project_members", {
+      p_project_id: MEMBERSHIP.project_id,
+    });
+    expect(entryItem("Newest work.").getByText(CARA.email)).toBeTruthy();
+    expect(
+      entryItem("Oldest work.").getByText(`${USER.email} (you)`),
+    ).toBeTruthy();
+  });
+
+  test("shows the overseer who logged each entry", async () => {
+    fakeSupabase({
+      user: { id: OLIVIA.user_id, email: OLIVIA.email },
+      membership: { project_id: MEMBERSHIP.project_id, role: "overseer" },
+      entries: LOG,
+      members: MEMBERS,
+    });
+
+    render(await ProjectLog(onProject()));
+
+    expect(entryItem("Newest work.").getByText(CARA.email)).toBeTruthy();
+    expect(entryItem("Oldest work.").getByText(ME.email)).toBeTruthy();
+  });
+
+  test("still shows the log when the members cannot be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fakeSupabase({
+      entries: LOG,
+      membersError: { message: "permission denied for function" },
+    });
+
+    render(await ProjectLog(onProject()));
+
+    expect(shownEntries()).toEqual(NEWEST_FIRST);
+    expect(entryItem("Newest work.").getByText("Teammate")).toBeTruthy();
+    expect(screen.queryByText(/permission denied/)).toBeNull();
+  });
+});
+
+describe("ProjectLog, filters", () => {
+  test("has a filter form that sends its values to this project's page", async () => {
+    await renderLog();
+
+    const form = projectLog().getByRole("form", { name: "Filter the log" });
+    expect(form.getAttribute("action")).toBe("/projects/project-id");
+  });
+
+  // The overseer cannot log entries, so is not a contributor to filter by.
+  test("offers the project's contributors as a filter, not its overseer", async () => {
+    await renderLog();
+
+    const select = filterForm().getByLabelText(
+      "Contributor",
+    ) as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.text)).toEqual([
+      "All contributors",
+      ME.email,
+      CARA.email,
+    ]);
+  });
+
+  test("shows every entry, newest first, when no filter is set", async () => {
+    await renderLog();
+
+    expect(shownEntries()).toEqual(NEWEST_FIRST);
+  });
+
+  test("filters by type", async () => {
+    await renderLog({ type: "meeting" });
+
+    expect(shownEntries()).toEqual(["Kickoff meeting."]);
+  });
+
+  test("filters by contributor", async () => {
+    await renderLog({ contributor: CARA.user_id });
+
+    expect(shownEntries()).toEqual(["Newest work.", "Kickoff meeting."]);
+  });
+
+  test("filters by a date range that includes both of its ends", async () => {
+    await renderLog({ from: "2026-11-10", to: "2026-11-15" });
+
+    expect(shownEntries()).toEqual(["Middle work.", "Kickoff meeting."]);
+  });
+
+  test("stays newest first with filters applied", async () => {
+    await renderLog({ type: "work", from: "2026-11-01", to: "2026-11-30" });
+
+    expect(shownEntries()).toEqual([
+      "Newest work.",
+      "Middle work.",
+      "Oldest work.",
+    ]);
+  });
+
+  test("shows the filters in use in the form", async () => {
+    await renderLog({ type: "meeting", from: "2026-11-01" });
+
+    const type = filterForm().getByLabelText("Type") as HTMLSelectElement;
+    const from = filterForm().getByLabelText("From") as HTMLInputElement;
+    expect(type.value).toBe("meeting");
+    expect(from.value).toBe("2026-11-01");
+  });
+
+  test("says so when no entry matches the filters", async () => {
+    await renderLog({ type: "retrospective" });
+
+    expect(shownEntries()).toEqual([]);
+    expect(
+      projectLog().getByText("No entries match these filters."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/No entries yet/)).toBeNull();
+  });
+
+  test("says the log is empty when the project has no entries at all", async () => {
+    fakeSupabase({ entries: [], members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    expect(projectLog().getByText(/No entries yet/)).toBeTruthy();
+    expect(screen.queryByText("No entries match these filters.")).toBeNull();
+  });
+});
+
+// The filters come from the URL, where anyone can type anything. The server
+// checks them before it uses them.
+describe("ProjectLog, filter values that are not valid", () => {
+  test("ignores a type that is not on the list, and says so", async () => {
+    await renderLog({ type: "task" });
+
+    expect(shownEntries()).toEqual(NEWEST_FIRST);
+    expect(filterForm().getByText("Choose a type from the list.")).toBeTruthy();
+  });
+
+  test("ignores a contributor who is not one of the project's contributors", async () => {
+    await renderLog({ contributor: OLIVIA.user_id });
+
+    expect(shownEntries()).toEqual(NEWEST_FIRST);
+    expect(
+      filterForm().getByText("Choose a contributor from the list."),
+    ).toBeTruthy();
+  });
+
+  test("applies neither date when the range starts after it ends", async () => {
+    await renderLog({ from: "2026-11-20", to: "2026-11-10" });
+
+    expect(shownEntries()).toEqual(NEWEST_FIRST);
+    expect(
+      filterForm().getByText(
+        "The start date must be on or before the end date.",
+      ),
+    ).toBeTruthy();
+  });
+
+  test("still applies the valid filters when another one is rejected", async () => {
+    await renderLog({ type: "task", contributor: CARA.user_id });
+
+    expect(shownEntries()).toEqual(["Newest work.", "Kickoff meeting."]);
+  });
+});
+
+describe("ProjectLog, filters on a project the user is not a member of", () => {
+  test("reads nothing but the membership, whatever the URL asks for", async () => {
+    const { from, rpc } = fakeSupabase({
+      membership: null,
+      entries: LOG,
+      members: MEMBERS,
+    });
+
+    render(
+      await ProjectLog(
+        onProject("someone-elses-project", {
+          contributor: CARA.user_id,
+          type: "work",
+        }),
+      ),
+    );
+
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith("memberships");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(screen.queryByRole("form", { name: "Filter the log" })).toBeNull();
+    expect(screen.queryByText(CARA.email)).toBeNull();
+    expect(screen.queryByText("Newest work.")).toBeNull();
   });
 });

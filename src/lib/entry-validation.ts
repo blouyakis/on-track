@@ -67,7 +67,18 @@ export function validateEntry(
   };
 }
 
+// The team decided that "today" means the calendar date in New York, where
+// the course runs, not the server's timezone (UTC on Vercel).
+const NEW_YORK_DATE = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function todayForEntries(now: Date): string {
-  void now;
-  throw new Error("todayForEntries is not implemented yet");
+  const parts = NEW_YORK_DATE.formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }

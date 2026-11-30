@@ -88,13 +88,16 @@ export function summarizeContributions(
   entries: readonly SummaryEntry[],
   range: DateRange = {},
 ): ContributionSummary {
-  // A user listed more than once keeps only their first membership.
-  const uniqueMembers = members.filter(
-    (m, i) => members.findIndex((other) => other.userId === m.userId) === i,
-  );
-  const tallies = new Map<string, Tally>(
-    uniqueMembers.map((m) => [m.userId, emptyTally()]),
-  );
+  // One row per user, in `members` order; a user listed more than once keeps
+  // only their first membership. Each row owns its tally, so no lookup can miss.
+  const tallies = new Map<string, Tally>();
+  const rows: { member: SummaryMember; tally: Tally }[] = [];
+  for (const member of members) {
+    if (tallies.has(member.userId)) continue;
+    const tally = emptyTally();
+    tallies.set(member.userId, tally);
+    rows.push({ member, tally });
+  }
 
   for (const entry of entries) {
     const tally = tallies.get(entry.authorId);
@@ -106,20 +109,19 @@ export function summarizeContributions(
     tally.countsByType[entry.type] += 1;
   }
 
-  const rows = uniqueMembers.map((m) => tallies.get(m.userId) ?? emptyTally());
-  const shares = sharePercents(rows.map((r) => r.hundredths));
-  const contributors = uniqueMembers.map((m, i) => ({
-    userId: m.userId,
-    plannedHours: m.plannedHours,
-    loggedHours: fromHundredths(rows[i].hundredths),
+  const shares = sharePercents(rows.map((r) => r.tally.hundredths));
+  const contributors = rows.map(({ member, tally }, i) => ({
+    userId: member.userId,
+    plannedHours: member.plannedHours,
+    loggedHours: fromHundredths(tally.hundredths),
     difference:
-      m.plannedHours === null
+      member.plannedHours === null
         ? null
-        : fromHundredths(toHundredths(m.plannedHours) - rows[i].hundredths),
+        : fromHundredths(toHundredths(member.plannedHours) - tally.hundredths),
     sharePercent: shares[i],
-    countsByType: { ...rows[i].countsByType },
+    countsByType: { ...tally.countsByType },
   }));
-  const totalHundredths = rows.reduce((sum, r) => sum + r.hundredths, 0);
+  const totalHundredths = rows.reduce((sum, r) => sum + r.tally.hundredths, 0);
 
   return { totalLoggedHours: fromHundredths(totalHundredths), contributors };
 }

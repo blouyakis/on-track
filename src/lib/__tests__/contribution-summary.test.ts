@@ -133,3 +133,86 @@ describe("summarizeContributions: logged hours", () => {
     ]);
   });
 });
+
+const sharesOf = (
+  summary: ReturnType<typeof summarizeContributions>,
+): number[] => summary.contributors.map((c) => c.sharePercent);
+
+const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+
+describe("summarizeContributions: shares of total hours", () => {
+  test("gives each contributor their share of the total in whole percents", () => {
+    const summary = summarizeContributions(
+      [member("ana"), member("ben")],
+      [entry("ana", "2026-11-10", 3), entry("ben", "2026-11-10", 1)],
+    );
+
+    expect(sharesOf(summary)).toEqual([75, 25]);
+  });
+
+  test("rounds so the shares add up to exactly 100, breaking ties by input order", () => {
+    const summary = summarizeContributions(
+      [member("ana"), member("ben"), member("cy")],
+      [
+        entry("ana", "2026-11-10", 1),
+        entry("ben", "2026-11-10", 1),
+        entry("cy", "2026-11-10", 1),
+      ],
+    );
+
+    expect(sharesOf(summary)).toEqual([34, 33, 33]);
+  });
+
+  test("gives the leftover points to the largest remainders", () => {
+    // Exact shares: 1/7 = 14.29, 2/7 = 28.57, 4/7 = 57.14 -> floors 14, 28, 57
+    // (99); the largest remainder (0.57, ben) gets the extra point.
+    const summary = summarizeContributions(
+      [member("ana"), member("ben"), member("cy")],
+      [
+        entry("ana", "2026-11-10", 1),
+        entry("ben", "2026-11-10", 2),
+        entry("cy", "2026-11-10", 4),
+      ],
+    );
+
+    expect(sharesOf(summary)).toEqual([14, 29, 57]);
+  });
+
+  test("adds up to 100 across many uneven contributors", () => {
+    const members = ["a", "b", "c", "d", "e", "f"].map((id) => member(id));
+    const summary = summarizeContributions(members, [
+      entry("a", "2026-11-10", 0.25),
+      entry("b", "2026-11-10", 1.1),
+      entry("c", "2026-11-10", 2.35),
+      entry("d", "2026-11-10", 7),
+      entry("e", "2026-11-10", 0.3),
+    ]);
+
+    expect(sum(sharesOf(summary))).toBe(100);
+  });
+
+  test("gives a single contributor with hours 100%", () => {
+    const summary = summarizeContributions(
+      [member("ana")],
+      [entry("ana", "2026-11-10", 2)],
+    );
+
+    expect(sharesOf(summary)).toEqual([100]);
+  });
+
+  test("shows 0% for everyone when no hours are logged", () => {
+    const summary = summarizeContributions([member("ana"), member("ben")], []);
+
+    expect(sharesOf(summary)).toEqual([0, 0]);
+  });
+
+  test("shows 0% for everyone when every entry is outside the date range", () => {
+    const summary = summarizeContributions(
+      [member("ana"), member("ben")],
+      [entry("ana", "2026-10-01", 5)],
+      { from: "2026-11-01" },
+    );
+
+    expect(sharesOf(summary)).toEqual([0, 0]);
+  });
+});

@@ -34,7 +34,7 @@ Writing v2 changed how we think about skills. A skill is a record of what went w
 
 The Playwright MCP server let Claude Code use the running app the way a user does, which it could not do before. Until then Claude could read our code and run our tests, but it could not see a page. Any check in the browser was ours to do by hand and describe back.
 
-For Ziye, the difference from Project 2 was large. There, every check in the browser was done by hand, and it took a lot of time. With MCP, Claude ran those checks itself. That was much more convenient, and the testing was more thorough than what we had done by hand.
+Compared with Project 2, the difference was large. There, we did every check in the browser by hand, and it took a lot of time. With MCP, Claude ran those checks itself. That was much more convenient, and the testing was more thorough than what we had done by hand.
 
 We added the server at project scope with `claude mcp add --scope project`, so the configuration is in `.mcp.json` and a teammate gets it by pulling the repo. The version is pinned, the browser profile is kept in memory with `--isolated`, and a test fails `npm test` if a secret, a connection-string password or an unpinned version is added to the file.
 

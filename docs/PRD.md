@@ -94,5 +94,11 @@ These are the candidates for test-driven development.
 - Acceptance criteria in the GitHub issue are met.
 - Tests were written before the implementation and pass.
 - Lint and type check pass.
-- No secrets in the code, and inputs are validated on the server.
+- Security:
+  - Server code takes the user from the session and the role from the membership, and checks both before it reads or writes. Nothing about identity or role is trusted from the client.
+  - A new table, policy or database function has Row Level Security or its own membership check, and a database test that shows a non-member being refused.
+  - Every input is validated on the server.
+  - No secrets in the code, the tests, the docs or the session logs. The Gitleaks hook and CI job pass.
+  - `npm audit` passes at the high level.
+  - The security reviewer sub-agent has been run when the change touches server code, a migration, a workflow or the MCP config, and its blocking findings are fixed.
 - The pull request was reviewed by the other partner.

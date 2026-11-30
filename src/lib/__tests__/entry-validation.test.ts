@@ -4,6 +4,7 @@ import {
   validateEntry,
   type EntryInput,
 } from "@/lib/entry-validation";
+import { ENTRY_TYPES } from "@/lib/entry-types";
 
 const TODAY = "2026-11-29";
 
@@ -109,6 +110,38 @@ describe("validateEntry: hours", () => {
     const result = validateEntry({ ...valid, hours }, TODAY);
 
     expect(result.ok && result.entry.hours).toBe(expected);
+  });
+});
+
+describe("validateEntry: type", () => {
+  test.each(["", "  "])("requires a type (%j)", (type) => {
+    expect(errorsFor({ type })).toEqual([
+      { field: "type", message: "Type is required." },
+    ]);
+  });
+
+  // Labels and look-alikes are not types: each type is stored by its own key.
+  test.each([
+    "task",
+    "Work",
+    "check-in",
+    "Check-in",
+    "async update",
+    "meetings",
+  ])("rejects %j because it is not one of the listed types", (type) => {
+    expect(errorsFor({ type })).toEqual([
+      { field: "type", message: "Choose a type from the list." },
+    ]);
+  });
+
+  test("has exactly the eleven types from the PRD", () => {
+    expect(ENTRY_TYPES).toHaveLength(11);
+  });
+
+  test.each(ENTRY_TYPES)("accepts %j", (type) => {
+    const result = validateEntry({ ...valid, type }, TODAY);
+
+    expect(result.ok && result.entry.type).toBe(type);
   });
 });
 

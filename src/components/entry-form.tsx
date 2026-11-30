@@ -117,6 +117,9 @@ export function EntryForm({ projectId }: { projectId: string }) {
           defaultValue={values?.link}
           className={fieldClass}
         />
+        {fieldErrors.link && (
+          <span className={errorClass}>{fieldErrors.link}</span>
+        )}
       </label>
 
       {showMeetingFields && (

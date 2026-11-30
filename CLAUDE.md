@@ -88,6 +88,7 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 - **End-to-end tests** (Playwright) cover one full path per role.
 - **Coverage target:** 70% or higher overall, and close to 100% for `src/lib/`.
 - Run `npm test`, `npm run lint`, `npm run format:check`, and `npm run typecheck` before every commit.
+- The one exception is the red step: a `test:` commit that adds a failing test is expected to fail `npm test`, and may fail `npm run typecheck` only because the code under test does not exist yet. `npm run lint` and `npm run format:check` must still pass.
 - `npm run test:e2e` is not one of those four checks: it needs the local Supabase stack running with the seed loaded, plus a production build. Run it when a change touches a path the end-to-end tests cover; CI runs it on every pull request (the `e2e` job). Setup is in the README's "End-to-end tests" section.
 
 ## Hooks

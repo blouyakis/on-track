@@ -120,6 +120,21 @@ describe("summarizeContributions: logged hours", () => {
     expect(summary.totalLoggedHours).toBe(0.3);
   });
 
+  test("lists a contributor given twice only once and counts their hours once", () => {
+    const summary = summarizeContributions(
+      [member("ana", 5), member("ben"), member("ana", 9)],
+      [entry("ana", "2026-11-10", 2), entry("ben", "2026-11-10", 2)],
+    );
+
+    expect(summary.contributors.map((c) => c.userId)).toEqual(["ana", "ben"]);
+    expect(summary.contributors[0]).toMatchObject({
+      plannedHours: 5,
+      loggedHours: 2,
+      sharePercent: 50,
+    });
+    expect(summary.totalLoggedHours).toBe(4);
+  });
+
   test("lists contributors in the order they were given", () => {
     const summary = summarizeContributions(
       [member("cy"), member("ana"), member("ben")],

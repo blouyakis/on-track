@@ -220,7 +220,12 @@ describe("ProjectLog, the invite code", () => {
 
     expect(screen.queryByRole("heading", { name: "Invite code" })).toBeNull();
     expect(screen.queryByText(INVITE_CODE)).toBeNull();
-    expect(rpc).not.toHaveBeenCalled();
+    // Narrowed from "no database function at all": the page may call other
+    // functions for a contributor, but never the one for the invite code.
+    expect(rpc).not.toHaveBeenCalledWith(
+      "project_invite_code",
+      expect.anything(),
+    );
   });
 
   // A role the app does not know is treated as no role at all.

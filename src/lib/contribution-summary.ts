@@ -1,4 +1,4 @@
-import { ENTRY_TYPES, type EntryType } from "./entry-types";
+import { ENTRY_TYPES, isEntryType, type EntryType } from "./entry-types";
 
 // One contributor membership in the project. plannedHours is null when the
 // overseer has not set it (memberships.planned_hours is nullable).
@@ -99,6 +99,9 @@ export function summarizeContributions(
   for (const entry of entries) {
     const tally = tallies.get(entry.authorId);
     if (tally === undefined || !inRange(entry.entryDate, range)) continue;
+    // The database and entry validation already reject these; skipping them
+    // here keeps the shares at 100 and the counts finite whatever the caller.
+    if (!(entry.hours > 0) || !isEntryType(entry.type)) continue;
     tally.hundredths += toHundredths(entry.hours);
     tally.countsByType[entry.type] += 1;
   }

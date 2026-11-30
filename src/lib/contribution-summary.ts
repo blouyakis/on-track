@@ -23,7 +23,10 @@ export type DateRange = {
 
 export type ContributorSummary = {
   userId: string;
+  plannedHours: number | null;
   loggedHours: number;
+  // Planned minus logged; negative when over plan, null when planned is unset.
+  difference: number | null;
   // Whole percent of the total logged hours.
   sharePercent: number;
 };
@@ -80,7 +83,12 @@ export function summarizeContributions(
   const shares = sharePercents(hundredths);
   const contributors = members.map((m, i) => ({
     userId: m.userId,
+    plannedHours: m.plannedHours,
     loggedHours: fromHundredths(hundredths[i]),
+    difference:
+      m.plannedHours === null
+        ? null
+        : fromHundredths(toHundredths(m.plannedHours) - hundredths[i]),
     sharePercent: shares[i],
   }));
 

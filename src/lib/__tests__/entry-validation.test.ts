@@ -57,6 +57,61 @@ describe("validateEntry: date", () => {
   });
 });
 
+describe("validateEntry: hours", () => {
+  test.each(["", "  "])("requires hours (%j)", (hours) => {
+    expect(errorsFor({ hours })).toEqual([
+      { field: "hours", message: "Hours are required." },
+    ]);
+  });
+
+  // Number() would accept hex, exponents and Infinity; a form should not.
+  test.each([
+    "abc",
+    "1.5h",
+    "0x10",
+    "1e1",
+    "Infinity",
+    "NaN",
+    "1.",
+    ".",
+    "1,5",
+  ])("rejects %j as not a number", (hours) => {
+    expect(errorsFor({ hours })).toEqual([
+      { field: "hours", message: "Hours must be a number." },
+    ]);
+  });
+
+  test.each(["0", "0.0", "-1", "-0.5"])(
+    "rejects %j because it is not greater than 0",
+    (hours) => {
+      expect(errorsFor({ hours })).toEqual([
+        { field: "hours", message: "Hours must be greater than 0." },
+      ]);
+    },
+  );
+
+  test.each(["24.01", "25", "100"])(
+    "rejects %j because it is more than 24",
+    (hours) => {
+      expect(errorsFor({ hours })).toEqual([
+        { field: "hours", message: "Hours cannot be more than 24." },
+      ]);
+    },
+  );
+
+  test.each([
+    ["0.25", 0.25],
+    [".5", 0.5],
+    ["1", 1],
+    [" 1.5 ", 1.5],
+    ["24", 24],
+  ])("accepts %j as %d hours", (hours, expected) => {
+    const result = validateEntry({ ...valid, hours }, TODAY);
+
+    expect(result.ok && result.entry.hours).toBe(expected);
+  });
+});
+
 // "Today" is the calendar date in New York, whatever timezone the server runs in.
 describe("todayForEntries", () => {
   test.each([

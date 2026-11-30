@@ -72,6 +72,7 @@ export function validateEntry(
   const date = input.date.trim();
   const hours = input.hours.trim();
   const type = input.type.trim();
+  const details = input.details.trim();
   const errors: EntryFieldError[] = [];
 
   const dateMessage = dateError(date, today);
@@ -80,6 +81,9 @@ export function validateEntry(
   if (hoursMessage) errors.push({ field: "hours", message: hoursMessage });
   const typeMessage = typeError(type);
   if (typeMessage) errors.push({ field: "type", message: typeMessage });
+  if (details === "") {
+    errors.push({ field: "details", message: "Details are required." });
+  }
 
   if (errors.length > 0 || !isEntryType(type)) return { ok: false, errors };
   return {
@@ -88,7 +92,7 @@ export function validateEntry(
       date,
       hours: Number(hours),
       type,
-      details: input.details,
+      details,
       link: input.link,
     },
   };

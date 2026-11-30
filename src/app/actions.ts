@@ -2,8 +2,8 @@
 
 import { refresh } from "next/cache";
 import type { EntryFormState, EntryFormValues } from "@/app/entry-form-state";
-import { checkRequiredFields } from "@/lib/entry-required-fields";
-import { isEntryType, isMeetingStyleType } from "@/lib/entry-types";
+import { isMeetingStyleType } from "@/lib/entry-types";
+import { todayForEntries, validateEntry } from "@/lib/entry-validation";
 import { createClient } from "@/utils/supabase/server";
 
 type MembershipRow = { project_id: string; role: string };
@@ -76,32 +76,31 @@ export async function createEntry(
     return failure("Only contributors on a project can add entries.");
   }
 
-  // 3. Required fields only. The full validation rules are a separate feature.
-  const fieldErrors: EntryFormState["fieldErrors"] = {};
-  for (const { field, message } of checkRequiredFields({ ...values, type })) {
-    fieldErrors[field] = message;
-  }
-  if (!fieldErrors.type && !isEntryType(type)) {
-    fieldErrors.type = "Choose a type from the list.";
-  }
-  const hours = Number(values.hours);
-  if (!fieldErrors.hours && !Number.isFinite(hours)) {
-    fieldErrors.hours = "Hours must be a number.";
-  }
-  if (Object.keys(fieldErrors).length > 0 || !isEntryType(type)) {
+  // 3. The entry validation rules from the PRD, run here whatever the form
+  //    already checked. "Today" is the date in New York.
+  const result = validateEntry(
+    { ...values, type },
+    todayForEntries(new Date()),
+  );
+  if (!result.ok) {
+    const fieldErrors: EntryFormState["fieldErrors"] = {};
+    for (const { field, message } of result.errors) {
+      fieldErrors[field] = message;
+    }
     return failure(null, fieldErrors);
   }
+  const entry = result.entry;
 
   // 4. Only meeting-style types keep attendees, decisions and action items.
-  const isMeeting = isMeetingStyleType(type);
+  const isMeeting = isMeetingStyleType(entry.type);
   const { error } = await supabase.from("entries").insert({
     project_id: membership.project_id,
     author_id: user.id,
-    entry_date: values.date,
-    hours,
-    type,
-    details: values.details.trim(),
-    link: textOrNull(values.link),
+    entry_date: entry.date,
+    hours: entry.hours,
+    type: entry.type,
+    details: entry.details,
+    link: entry.link,
     attendees: isMeeting ? textOrNull(values.attendees) : null,
     decisions: isMeeting ? textOrNull(values.decisions) : null,
     action_items: isMeeting ? textOrNull(values.action_items) : null,

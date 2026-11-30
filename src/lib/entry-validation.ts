@@ -62,10 +62,16 @@ function hoursError(hours: string): string | null {
   return null;
 }
 
-function typeError(type: string): string | null {
-  if (type === "") return "Type is required.";
-  if (!isEntryType(type)) return "Choose a type from the list.";
-  return null;
+// The listed type, or the message that says why there is none. Returning the
+// narrowed type means a rejected type always comes with its message.
+function checkType(
+  type: string,
+): { type: EntryType; message: null } | { type: null; message: string } {
+  if (type === "") return { type: null, message: "Type is required." };
+  if (!isEntryType(type)) {
+    return { type: null, message: "Choose a type from the list." };
+  }
+  return { type, message: null };
 }
 
 const LINK_MESSAGE =
@@ -95,7 +101,6 @@ export function validateEntry(
 ): EntryValidationResult {
   const date = input.date.trim();
   const hours = input.hours.trim();
-  const type = input.type.trim();
   const details = input.details.trim();
   const link = input.link.trim();
   const errors: EntryFieldError[] = [];
@@ -104,8 +109,10 @@ export function validateEntry(
   if (dateMessage) errors.push({ field: "date", message: dateMessage });
   const hoursMessage = hoursError(hours);
   if (hoursMessage) errors.push({ field: "hours", message: hoursMessage });
-  const typeMessage = typeError(type);
-  if (typeMessage) errors.push({ field: "type", message: typeMessage });
+  const checkedType = checkType(input.type.trim());
+  if (checkedType.message !== null) {
+    errors.push({ field: "type", message: checkedType.message });
+  }
   if (details === "") {
     errors.push({ field: "details", message: "Details are required." });
   }
@@ -113,13 +120,15 @@ export function validateEntry(
     errors.push({ field: "link", message: LINK_MESSAGE });
   }
 
-  if (errors.length > 0 || !isEntryType(type)) return { ok: false, errors };
+  if (errors.length > 0 || checkedType.type === null) {
+    return { ok: false, errors };
+  }
   return {
     ok: true,
     entry: {
       date,
       hours: Number(hours),
-      type,
+      type: checkedType.type,
       details,
       link: link === "" ? null : link,
     },

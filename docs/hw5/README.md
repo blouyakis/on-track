@@ -3,6 +3,7 @@
 OnTrack (CS6983 Project 3) · Barbara (Bobbi) Louyakis, Ziye Huang
 
 - [Part 2: MCP server integration (issue #17)](#part-2-mcp-server-integration-issue-17)
+- [Part 3: Retrospective (issue #18)](retrospective.md), a draft until both partners have signed it off
 
 ## Part 2: MCP server integration (issue #17)
 

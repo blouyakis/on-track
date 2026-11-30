@@ -163,6 +163,51 @@ describe("validateEntry: details", () => {
   });
 });
 
+describe("validateEntry: link", () => {
+  test.each(["", "   "])("treats %j as no link", (link) => {
+    const result = validateEntry({ ...valid, link }, TODAY);
+
+    expect(result).toEqual({
+      ok: true,
+      entry: expect.objectContaining({ link: null }),
+    });
+  });
+
+  // Only web links: the project log renders the link as an href, so schemes
+  // such as javascript: must never get through.
+  test.each([
+    "not a url",
+    "example.com",
+    "www.example.com/page",
+    "https://",
+    "http//example.com",
+    "javascript:alert(1)",
+    "ftp://example.com/file",
+    "mailto:someone@example.com",
+    "data:text/html,hi",
+  ])("rejects %j as not a valid URL", (link) => {
+    expect(errorsFor({ link })).toEqual([
+      {
+        field: "link",
+        message: "Link must be a valid URL starting with http:// or https://.",
+      },
+    ]);
+  });
+
+  test.each([
+    [
+      "https://github.com/blouyakis/on-track/pull/1",
+      "https://github.com/blouyakis/on-track/pull/1",
+    ],
+    ["http://localhost:3000/projects", "http://localhost:3000/projects"],
+    ["  HTTPS://example.com/a?b=c#d  ", "HTTPS://example.com/a?b=c#d"],
+  ])("accepts %j", (link, expected) => {
+    const result = validateEntry({ ...valid, link }, TODAY);
+
+    expect(result.ok && result.entry.link).toBe(expected);
+  });
+});
+
 // "Today" is the calendar date in New York, whatever timezone the server runs in.
 describe("todayForEntries", () => {
   test.each([

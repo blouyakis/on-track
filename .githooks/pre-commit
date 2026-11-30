@@ -1,0 +1,20 @@
+#!/bin/sh
+# Refuses a commit that would add a secret (a key, a token or a password).
+#
+# Set up once per clone:
+#   git config core.hooksPath .githooks
+# It needs Gitleaks: https://github.com/gitleaks/gitleaks (macOS: brew install gitleaks).
+# The rules and the one allowed test value are in .gitleaks.toml.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: Gitleaks is not installed, so this commit was not checked for secrets." >&2
+  echo "pre-commit: install it (macOS: brew install gitleaks) and commit again." >&2
+  exit 1
+fi
+
+# Only the staged changes are scanned. Any secret found is hidden in the output.
+if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose; then
+  echo "pre-commit: Gitleaks found something that looks like a secret in the staged changes." >&2
+  echo "pre-commit: remove it and commit again. If it is a made-up test value, add it to .gitleaks.toml in the same pull request." >&2
+  exit 1
+fi

@@ -1,0 +1,12 @@
+# Gitleaks configuration for OnTrack. It is used by the pre-commit hook
+# (.githooks/pre-commit) and by the `gitleaks` job in CI.
+title = "OnTrack"
+
+[extend]
+# Start from Gitleaks' own rules.
+useDefault = true
+
+[[allowlists]]
+description = "The made-up AWS key ID that src/__tests__/mcp-config.test.ts uses to test its own secret pattern. It is not a real key."
+regexTarget = "match"
+regexes = ['''AKIAABCDEFGHIJKLMNOP''']

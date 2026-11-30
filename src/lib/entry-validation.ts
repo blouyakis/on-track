@@ -20,12 +20,49 @@ export type ValidEntry = {
 export type EntryValidationResult =
   { ok: true; entry: ValidEntry } | { ok: false; errors: EntryFieldError[] };
 
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// A YYYY-MM-DD string naming a day that exists on the calendar.
+function isCalendarDate(value: string): boolean {
+  const match = DATE_PATTERN.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function dateError(date: string, today: string): string | null {
+  if (date === "") return "Date is required.";
+  if (!isCalendarDate(date)) return "Enter a valid date.";
+  // YYYY-MM-DD strings sort the same way as the days they name.
+  if (date > today) return "Date cannot be in the future.";
+  return null;
+}
+
 // `today` is the latest allowed date, as YYYY-MM-DD.
 export function validateEntry(
   input: EntryInput,
   today: string,
 ): EntryValidationResult {
-  void input;
-  void today;
-  throw new Error("validateEntry is not implemented yet");
+  const date = input.date.trim();
+  const errors: EntryFieldError[] = [];
+
+  const dateMessage = dateError(date, today);
+  if (dateMessage) errors.push({ field: "date", message: dateMessage });
+
+  if (errors.length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    entry: {
+      date,
+      hours: Number(input.hours),
+      type: input.type,
+      details: input.details,
+      link: input.link,
+    },
+  };
 }

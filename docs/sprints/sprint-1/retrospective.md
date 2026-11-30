@@ -30,7 +30,7 @@ Work pulled forward from Sprint 2: the contribution summary rules (#31, done), `
 
 In numbers, on Nov 30:
 
-- 19 pull requests merged since the sprint began (12 of Ziye's, 7 of Barbara's), and 10 open.
+- 19 pull requests merged since the sprint began (12 of Ziye's, 7 of Barbara's), and 11 open, 4 of them drafts.
 - 427 tests on `main`, with 94% line coverage; 512 with PR #79.
 - 12 standup files: 5 of Barbara's and 7 of Ziye's, counting the ones still in open pull requests.
 
@@ -45,7 +45,7 @@ In numbers, on Nov 30:
 
 ## What did not go well
 
-- **Pull requests waited in a queue.** On Nov 30 ten were open at once, most of them waiting on one reviewer. Three had to be stacked on others, because they edit the same files (the README and CLAUDE.md) or continue the same log.
+- **Pull requests waited in a queue.** On Nov 30 eleven were open at once, most of them waiting on one reviewer. Three had to be stacked on others, because they edit the same files (the README and CLAUDE.md) or continue the same log.
 - **Standups were uneven.** Barbara's first three were all on Nov 24. Twice we had to go back and decide whether a message was a standup (entries 23 and 27), because the post was not labelled.
 - **The communication log collided with itself.** Two pull requests held log entries at the same time, and the entry numbers had to be worked out by hand (27 to 29 against 30 to 33).
 - **Claude Code sessions started in the wrong place.** A session started outside the repo did not load the skills. One started on an old branch loaded an old version of `/log`. Session exports kept landing inside the repo, where a broad `git add` would have committed them.

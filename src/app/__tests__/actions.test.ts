@@ -333,7 +333,7 @@ describe("createEntry, validating the entry on the server", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.useFakeTimers({ toFake: ["Date"] });
-    // 21:00 on Nov 29 in New York, already Nov 30 in UTC.
+    // 02:00 on Nov 30 in UTC, 16:00 on Nov 30 at UTC+14, where it is latest.
     vi.setSystemTime(new Date("2026-11-30T02:00:00Z"));
   });
 
@@ -348,8 +348,8 @@ describe("createEntry, validating the entry on the server", () => {
       { date: "Date cannot be in the future." },
     ],
     [
-      "tomorrow in New York, even though it is already that day in UTC",
-      { date: "2026-11-30" },
+      "a date that is still tomorrow everywhere, even at UTC+14",
+      { date: "2026-12-01" },
       { date: "Date cannot be in the future." },
     ],
     [
@@ -426,7 +426,7 @@ describe("createEntry, validating the entry on the server", () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
-  test("saves today's date in New York and the trimmed values", async () => {
+  test("saves today's date at UTC+14 and the trimmed values", async () => {
     const { insert } = fakeSupabase();
 
     const state = await createEntry(
@@ -434,7 +434,7 @@ describe("createEntry, validating the entry on the server", () => {
       initialEntryFormState,
       form({
         ...workEntry,
-        date: "2026-11-29",
+        date: "2026-11-30",
         hours: " 24 ",
         details: "  Wrote the migration.  ",
         link: "  https://example.com/pr/1  ",
@@ -444,7 +444,7 @@ describe("createEntry, validating the entry on the server", () => {
     expect(state.status).toBe("success");
     expect(insert).toHaveBeenCalledWith(
       expect.objectContaining({
-        entry_date: "2026-11-29",
+        entry_date: "2026-11-30",
         hours: 24,
         details: "Wrote the migration.",
         link: "https://example.com/pr/1",

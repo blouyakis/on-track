@@ -288,18 +288,39 @@ describe("validateEntry: the whole entry", () => {
   });
 });
 
-// "Today" is the calendar date in New York, whatever timezone the server runs in.
+// "Today" is the latest calendar date anywhere, the date at UTC+14. A date is
+// in the future only when it is in the future everywhere. No daylight saving
+// applies, whatever timezone the server runs in.
 describe("todayForEntries", () => {
   test.each([
-    ["2026-11-29T04:59:59Z", "2026-11-28", "one second before midnight EST"],
-    ["2026-11-29T05:00:00Z", "2026-11-29", "midnight EST"],
-    ["2026-07-04T03:59:59Z", "2026-07-03", "one second before midnight EDT"],
-    ["2026-07-04T04:00:00Z", "2026-07-04", "midnight EDT"],
-    ["2026-03-08T04:59:59Z", "2026-03-07", "the night clocks spring forward"],
-    ["2026-03-08T05:00:00Z", "2026-03-08", "the day clocks spring forward"],
-    ["2026-11-01T03:59:59Z", "2026-10-31", "the night clocks fall back"],
-    ["2026-11-01T04:00:00Z", "2026-11-01", "the day clocks fall back"],
-    ["2026-01-01T04:59:59Z", "2025-12-31", "New Year's Eve in New York"],
+    [
+      "2026-11-29T09:59:59Z",
+      "2026-11-29",
+      "one second before midnight at UTC+14",
+    ],
+    ["2026-11-29T10:00:00Z", "2026-11-30", "midnight at UTC+14"],
+    ["2026-11-29T00:00:00Z", "2026-11-29", "midnight UTC"],
+    ["2026-11-29T23:59:59Z", "2026-11-30", "one second before midnight UTC"],
+    [
+      "2026-07-04T09:59:59Z",
+      "2026-07-04",
+      "summer, one second before the change",
+    ],
+    [
+      "2026-07-04T10:00:00Z",
+      "2026-07-05",
+      "summer, the same hour as in winter",
+    ],
+    ["2026-03-08T10:00:00Z", "2026-03-09", "the day New York springs forward"],
+    ["2026-11-01T10:00:00Z", "2026-11-02", "the day New York falls back"],
+    ["2026-02-28T10:00:00Z", "2026-03-01", "the end of February"],
+    [
+      "2028-02-28T10:00:00Z",
+      "2028-02-29",
+      "the end of February in a leap year",
+    ],
+    ["2025-12-31T09:59:59Z", "2025-12-31", "New Year's Eve at UTC+14"],
+    ["2025-12-31T10:00:00Z", "2026-01-01", "New Year's Day at UTC+14"],
   ])("at %s it is %s (%s)", (instant, expected) => {
     expect(todayForEntries(new Date(instant))).toBe(expected);
   });

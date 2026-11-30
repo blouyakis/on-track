@@ -64,6 +64,21 @@ function typeError(type: string): string | null {
   return null;
 }
 
+const LINK_MESSAGE =
+  "Link must be a valid URL starting with http:// or https://.";
+
+// Only absolute web links. The project log renders the link as an href, so
+// schemes such as javascript: must be rejected here.
+function isWebUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return url.protocol === "http:" || url.protocol === "https:";
+}
+
 // `today` is the latest allowed date, as YYYY-MM-DD.
 export function validateEntry(
   input: EntryInput,
@@ -73,6 +88,7 @@ export function validateEntry(
   const hours = input.hours.trim();
   const type = input.type.trim();
   const details = input.details.trim();
+  const link = input.link.trim();
   const errors: EntryFieldError[] = [];
 
   const dateMessage = dateError(date, today);
@@ -84,6 +100,9 @@ export function validateEntry(
   if (details === "") {
     errors.push({ field: "details", message: "Details are required." });
   }
+  if (link !== "" && !isWebUrl(link)) {
+    errors.push({ field: "link", message: LINK_MESSAGE });
+  }
 
   if (errors.length > 0 || !isEntryType(type)) return { ok: false, errors };
   return {
@@ -93,7 +112,7 @@ export function validateEntry(
       hours: Number(hours),
       type,
       details,
-      link: input.link,
+      link: link === "" ? null : link,
     },
   };
 }

@@ -8,8 +8,9 @@ Issue #71. `/log` turns a pasted Slack thread into entries in `docs/communicatio
 | --- | --- |
 | v2, the version Claude Code loads | `.claude/skills/log/SKILL.md` |
 | v1, kept byte for byte from commit `d0ccf81` | `.claude/skills/log/versions/v1.md` |
-| Session logs from v1 runs | `first-run-session.txt`, `second-run-session.txt`, `third-run-session.txt`, `entries-18-20-session.txt` in this folder |
+| Session logs from v1 runs | `first-run-session.txt`, `second-run-session.txt`, `third-run-session.txt`, `entries-18-20-session.txt`, `entries-24-26-session.txt` in this folder |
 | Session log from the first v2 run, a real correction | `correction-run-session.txt` in this folder |
+| Session log from a v2 run that adds entries | `entries-30-33-session.txt` in this folder |
 
 `git diff d0ccf81 HEAD -- .claude/skills/log/SKILL.md` shows the change from v1 to v2 line by line.
 
@@ -42,6 +43,15 @@ PR #65 logged Ziye's Nov 25 01:50 message as entry 23, with the type Review. Bar
 - **The correction.** `/log fix 27, 28` changed both Types to Standup and created `docs/sprints/sprint-1/standups/2026-11-29-barbara.md` and `2026-11-29-ziye.md`, each copying its entry word for word. On Ziye's request it also reworded both Topics lines to start with "Barbara's standup:" and "Ziye's standup:", like the other standups. It showed every change as a `diff`, flagged wording that no longer fit, said the entries were only on this branch and not on `main`, and wrote nothing before each explicit yes. No number, Date or other entry changed.
 - **Where the entries are.** The corrected entries and their standup files are in their own PR for #19 (PR #76), not in this one, so this PR stays about the skill.
 - **Not shown by this run:** the "already on `main`" notice, because both entries were new, and removing or renaming a standup file.
+
+## A v2 run that adds entries (Nov 30)
+
+`entries-30-33-session.txt` is the full session. Barbara ran v2 on Nov 30 on a Slack thread of four messages: Ziye's Nov 29 standup and three of Barbara's messages from Nov 30. It ended in PR #80, with entries 30 to 33 and one standup file.
+
+- **It skipped what was already logged.** Ziye's message was entry 29 on open PR #76, so `/log` asked, and it was left out.
+- **It caught a numbering clash before writing.** The branch it started on ended at entry 26, but PR #76 already held entries 27 to 29. `/log` asked where the new entries should go, and they were written from 30 on a branch that contains PR #76.
+- **It did not make a correction it was not asked for.** One of Barbara's messages asks for entry 27 to go back to Review. `/log` asked whether to draft that correction in the same run, as step 0 says, and the answer was no, because Ziye makes it on PR #76.
+- **It split one message into two entries,** a Standup and a Review, and showed the draft before writing anything.
 
 ## What v2 still does not cover
 

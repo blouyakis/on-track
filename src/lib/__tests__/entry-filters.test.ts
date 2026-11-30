@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { filterEntries } from "@/lib/entry-filters";
+import { sortNewestFirst } from "@/lib/sort-entries";
 
 const CARL = "carl-id";
 const CARA = "cara-id";
@@ -108,5 +109,47 @@ describe("filterEntries", () => {
     filterEntries(ENTRIES, { type: "work" });
 
     expect(ENTRIES).toEqual(before);
+  });
+});
+
+// The log is sorted newest first before it is filtered. Filtering keeps the
+// order it was given, so the filtered log is newest first too.
+describe("filterEntries, on a log sorted newest first", () => {
+  const LOGGED = [
+    { id: "old", entry_date: "2026-11-01", created_at: "2026-11-01T09:00:00Z" },
+    { id: "new", entry_date: "2026-11-20", created_at: "2026-11-20T09:00:00Z" },
+    {
+      id: "mid-early",
+      entry_date: "2026-11-10",
+      created_at: "2026-11-10T09:00:00Z",
+    },
+    {
+      id: "mid-late",
+      entry_date: "2026-11-10",
+      created_at: "2026-11-10T17:00:00Z",
+    },
+    {
+      id: "other-type",
+      entry_date: "2026-11-15",
+      created_at: "2026-11-15T09:00:00Z",
+      type: "admin",
+    },
+  ].map((entry) => ({ author_id: CARL, type: "work", ...entry }));
+
+  test("stays newest first with a filter applied", () => {
+    const filtered = filterEntries(sortNewestFirst(LOGGED), { type: "work" });
+
+    expect(ids(filtered)).toEqual(["new", "mid-late", "mid-early", "old"]);
+  });
+
+  test("stays newest first with every filter applied", () => {
+    const filtered = filterEntries(sortNewestFirst(LOGGED), {
+      contributorId: CARL,
+      type: "work",
+      from: "2026-11-05",
+      to: "2026-11-30",
+    });
+
+    expect(ids(filtered)).toEqual(["new", "mid-late", "mid-early"]);
   });
 });

@@ -66,3 +66,8 @@ export function validateEntry(
     },
   };
 }
+
+export function todayForEntries(now: Date): string {
+  void now;
+  throw new Error("todayForEntries is not implemented yet");
+}

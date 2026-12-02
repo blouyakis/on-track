@@ -132,7 +132,7 @@ Four gates check every change. The README's "Security gates" section says how to
 3. **Security review:** the `security-reviewer` sub-agent (see "Sub-agents" above).
 4. **Definition of Done:** the security criteria in `docs/PRD.md`, repeated in the issue template.
 
-### OWASP top 10, as it applies to OnTrack
+### OWASP top 10 (2021), as it applies to OnTrack
 
 - **A01 Broken access control.** The main risk: one user reading or changing another project's data. Identity comes from the session, the role from the membership looked up on the server, the visibility functions run before any read or write, and Row Level Security enforces the same rules. No membership means no data, including the project's name.
 - **A02 Cryptographic failures.** We store no passwords and sign no tokens ourselves: Supabase Auth does both, with an asymmetric signing key on the hosted project. Only the publishable key reaches the browser. A secret or service-role key never appears in app code.

@@ -26,18 +26,30 @@ function formatDate(entryDate: string): string {
   return Number.isNaN(date.getTime()) ? entryDate : dateFormat.format(date);
 }
 
-// Link format is not validated yet, so only plain web addresses become
-// clickable. Anything else (for example a javascript: address) stays text.
+// New links are validated as http or https addresses on the server, but rows
+// saved before that rule may hold anything. So only plain web addresses become
+// clickable here. Anything else (for example a javascript: address) stays text.
 function isWebAddress(link: string): boolean {
   return /^https?:\/\//i.test(link);
+}
+
+// Who logged an entry: the author's email, with the signed-in user's own
+// entries marked. When the email is not known, for example because the list
+// of members could not be loaded, the label still tells the two apart.
+function authorLabel(email: string | undefined, isCurrentUser: boolean) {
+  if (email === undefined) return isCurrentUser ? "You" : "Teammate";
+  return isCurrentUser ? `${email} (you)` : email;
 }
 
 export function EntryList({
   entries,
   currentUserId,
+  authorEmails,
 }: {
   entries: readonly EntryRow[];
   currentUserId: string;
+  // The email of each member of the project, by user id.
+  authorEmails: ReadonlyMap<string, string>;
 }) {
   if (entries.length === 0) {
     return (
@@ -65,7 +77,10 @@ export function EntryList({
             </span>
             <span className="tabular-nums">{entry.hours} h</span>
             <span className="text-zinc-600 dark:text-zinc-400">
-              {entry.author_id === currentUserId ? "You" : "Teammate"}
+              {authorLabel(
+                authorEmails.get(entry.author_id),
+                entry.author_id === currentUserId,
+              )}
             </span>
           </div>
 

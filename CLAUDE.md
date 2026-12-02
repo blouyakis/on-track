@@ -112,6 +112,39 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 
 Inspect them with `/hooks`. To turn them off for yourself, set `"disableAllHooks": true` in `.claude/settings.local.json`. Evidence of all three hooks firing is in `docs/hooks/`.
 
+## Sub-agents
+
+`.claude/agents/security-reviewer.md` is a read-only reviewer for security problems only: where identity and role come from, the visibility functions, Row Level Security and `security definer` functions, validation on the server, secrets, and the OWASP top 10 risks that apply to this app.
+
+- **When to run it:** before a pull request is marked ready for review, if it touches `src/app/`, `src/utils/supabase/`, `src/proxy.ts`, `supabase/migrations/`, `.github/` or `.mcp.json`. A change to docs only does not need it.
+- **How:** in a session, ask "Use the security-reviewer subagent to review pull request N". From a shell, use the command in `docs/agents/README.md`, which starts a separate session as the agent with only read commands allowed.
+- **What to do with the report:** check its findings, post them on the pull request, fix the blocking ones before the partner's review, and say in the "Security check" line of the AI disclosure that it ran.
+- **It reports and never edits.** Its tool list includes Bash so it can read diffs with `git` and `gh`. The tool list cannot limit Bash to those commands, so the read-only rule is in its instructions; the guard hook and the permission settings apply to it as well.
+
+Evidence of its runs is in `docs/agents/`.
+
+## Security
+
+Four gates check every change. The README's "Security gates" section says how to set each one up.
+
+1. **Secrets:** Gitleaks runs as a pre-commit hook (`.githooks/pre-commit`) and as the `gitleaks` job in CI. A made-up value that a test needs goes in `.gitleaks.toml`, never around the hook.
+2. **Dependencies:** `npm audit --audit-level=high` runs in CI and is a required check.
+3. **Security review:** the `security-reviewer` sub-agent (see "Sub-agents" above).
+4. **Definition of Done:** the security criteria in `docs/PRD.md`, repeated in the issue template.
+
+### OWASP top 10, as it applies to OnTrack
+
+- **A01 Broken access control.** The main risk: one user reading or changing another project's data. Identity comes from the session, the role from the membership looked up on the server, the visibility functions run before any read or write, and Row Level Security enforces the same rules. No membership means no data, including the project's name.
+- **A02 Cryptographic failures.** We store no passwords and sign no tokens ourselves: Supabase Auth does both, with an asymmetric signing key on the hosted project. Only the publishable key reaches the browser. A secret or service-role key never appears in app code.
+- **A03 Injection.** Queries go through the Supabase client or `rpc` with parameters, never SQL built from text. React escapes what it renders, there is no `dangerouslySetInnerHTML`, and a user's link becomes an `href` only when it starts with `http://` or `https://`.
+- **A04 Insecure design.** The rules are pure functions with tests, and access is enforced twice. A new feature starts from the PRD's "Rules the logic must enforce".
+- **A05 Security misconfiguration.** Every table has Row Level Security, privileges are revoked from `anon` and `public`, and `security definer` functions set an empty `search_path` and check membership themselves. The hosted project confirms email addresses and never gets the seed data. Known limit: previews share the production database.
+- **A06 Vulnerable and outdated components.** `npm audit` in CI, `package-lock.json` changed only through npm, a dependency added only after asking, and the MCP server, the Supabase CLI and Gitleaks pinned to versions.
+- **A07 Identification and authentication failures.** Supabase Auth with confirmed emails and passwords of at least 8 characters. The server checks the session itself and does not rely on the proxy's redirect. Messages do not say whether an account, a project or an invite code exists.
+- **A08 Software and data integrity failures.** Every change reaches `main` through a reviewed pull request with required checks. No force-push. Tools that CI downloads are pinned, and Gitleaks is checked against its checksum.
+- **A09 Security logging and monitoring failures.** Server logs hold error messages only, never passwords, tokens, invite codes or the contents of entries. Known limit: nothing alerts us; we read the Supabase and Vercel logs by hand.
+- **A10 Server-side request forgery.** The server never fetches a URL a user supplied. An entry's link is stored and shown, not fetched.
+
 ## Do
 
 - Read the relevant PRD rule before writing a test or a function for it.

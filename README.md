@@ -2,6 +2,8 @@
 
 A shared contribution log for teams. Overseers create projects and share an invite code; Contributors join and log entries (date, hours, type, details, optional link). Built for CS6983 AI Coding, Fall 2026, Project 3.
 
+**Live app:** https://on-track-gamma-two.vercel.app
+
 The product spec is in [`docs/PRD.md`](docs/PRD.md). Conventions and the testing strategy are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Tech stack
@@ -100,7 +102,7 @@ Each run adds one entry to "Demo Project" with details unique to that run, so en
 
 ## CI
 
-GitHub Actions runs two workflows.
+GitHub Actions runs two workflows. Vercel builds previews and production separately; see [Deployment](#deployment).
 
 - **`ci.yml`** runs on every pull request and every push to `main`: lint and format check, type check, tests with coverage, build, `npm audit`, and the end-to-end tests (the `e2e` job, which starts the local Supabase stack in the runner).
 - **`ai-review.yml`** has Claude review the pull request and post its findings as PR comments (inline comments plus one summary). It reviews with the C.L.E.A.R. framework (Context, Logic, Evidence, Architecture, Risk), with the `CLAUDE.md` conventions filed under each letter, and labels each comment with [Conventional Comments](https://conventionalcomments.org/) plus its C.L.E.A.R. letter (for example `issue (blocking, Risk):`). It runs when a pull request is opened, reopened, or marked ready for review; drafts are skipped. To review again after new pushes, post a comment on the pull request that starts with `@claude review`. Only the repo owner, members, and collaborators can trigger it, and a new run cancels one still in progress for the same pull request. The comment trigger only works once the workflow is on `main`. Pull requests from forks are not reviewed, even on an `@claude review` comment, so open them from a branch in this repo.
@@ -108,6 +110,29 @@ GitHub Actions runs two workflows.
 The `e2e` job needs no secrets: it uses the local stack's default URL and publishable key. To block merging when it fails, the repo owner marks it as a required check (Settings → Branches or Rules, required status checks); a check can only be picked there after it has run once.
 
 The AI review needs an `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions), which the repo owner adds. The key is never stored in the repo.
+
+## Deployment
+
+The app runs on [Vercel](https://vercel.com/), with a hosted Supabase project behind it. Production is at https://on-track-gamma-two.vercel.app.
+
+- **Preview per pull request.** Vercel builds every push to a pull request and posts the preview URL in a comment on the PR. It also reports a `Vercel` status on the commit.
+- **Production on merge.** A merge to `main` deploys to production.
+- **Environment variables.** The two variables from [Environment variables](#environment-variables) are set in the Vercel project for Production and Preview, with the hosted project's URL and publishable key. Nothing is committed. The build reads them, so a change needs a new deploy.
+- **One hosted database.** Production and the previews use the same hosted Supabase project, so data created in a preview is real data. Row Level Security applies to both.
+- **No demo account.** `supabase/seed.sql` is for the local stack only and is never loaded into the hosted project.
+- **Accounts.** The hosted project confirms email addresses: after signing up, follow the link in the email, then sign in. It signs tokens with an asymmetric key, so the app verifies a session without calling Supabase on every request.
+
+### Migrations on the hosted database
+
+Vercel does not run migrations. After a pull request that adds a file to `supabase/migrations/` is merged, the repo owner applies it from an up-to-date `main`:
+
+```bash
+npx supabase link --project-ref <project-ref>   # once per checkout
+npx supabase db push --remote --dry-run         # lists what would be applied
+npx supabase db push --remote
+```
+
+Do not pass `--include-seed`. Until a merged migration is pushed, production runs new code against the old schema, so push it right after the merge. A preview of a pull request that adds a migration has the same problem until then.
 
 ## MCP server
 
@@ -118,6 +143,30 @@ The AI review needs an `ANTHROPIC_API_KEY` repository secret (Settings → Secre
 The schema lives in `supabase/migrations/`. Add a change with `npx supabase migration new <name>`, then run `npx supabase db reset` to rebuild the local database from all migrations. To apply a new migration without losing local data, run `npx supabase migration up`.
 
 Database tests live in `supabase/tests/database/` and cover the rules the database enforces itself, such as who can create or join a project. Run them against the local stack with `npx supabase test db`. They run in a transaction that is rolled back, and they are not part of CI yet.
+
+## Security gates
+
+Four gates check every change. `CLAUDE.md` has the OWASP top 10 notes for this app.
+
+| Gate                  | What it does                                                                                                                                    | Where                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1. Secrets            | Gitleaks refuses a commit that adds a key, a token or a password. The same scan runs over the whole history in CI.                              | `.githooks/pre-commit`, `.gitleaks.toml`, and the `gitleaks` job in `.github/workflows/ci.yml` |
+| 2. Dependencies       | `npm audit --audit-level=high` fails the build on a known vulnerability. It is a required check.                                                | The `audit` job in `ci.yml`                                                                    |
+| 3. Security review    | The `security-reviewer` sub-agent reads a pull request for access-control, database, validation and secrets problems before it is marked ready. | `.claude/agents/security-reviewer.md`, with its runs in `docs/agents/`                         |
+| 4. Definition of Done | Each issue carries security acceptance criteria, and a change is not done until they are met.                                                   | "Definition of done" in `docs/PRD.md`, and the issue template in `.github/ISSUE_TEMPLATE/`     |
+
+Two more layers sit beside the gates: the Claude Code guard hook, which blocks reading env files and pushing to `main`, and Row Level Security in the database.
+
+### Set up the secrets hook
+
+Once per clone. Worktrees of the same clone share the setting.
+
+```bash
+brew install gitleaks                  # macOS; other systems: https://github.com/gitleaks/gitleaks#installing
+git config core.hooksPath .githooks
+```
+
+From then on `git commit` scans the staged changes and stops if it finds a secret. If Gitleaks is not installed, the hook stops the commit and says so. A made-up value that a test needs goes in `.gitleaks.toml`, in the same pull request. A test of the hook is in `docs/security/gitleaks-hook-test.txt`.
 
 ## Known issues
 
@@ -138,3 +187,11 @@ Both happen in a production build.
 - **Posted before hydration** (inline scripts have run, the app's bundles have not loaded): the form posts and the server validates it as usual. A rejected entry is not saved, but the page that comes back shows the form in its initial state, with no error. The same goes for "Entry added." after a saved entry. Once the page hydrates, the result appears.
 - **Cause (Next.js 16.4.6):** under `cacheComponents` the project page is partially prerendered, so Next.js answers the form post by resuming the prerender. React's resume API takes no form state, so `useActionState` renders its initial state, and the action's result is only in the RSC payload that hydration applies. The response carries `x-nextjs-prerender: 1`, and the posted and rendered `$ACTION_KEY` match, so the form's wiring is not the cause.
 - **Workaround:** none planned. The end-to-end test `e2e/rejected-entry-before-hydration.spec.ts` checks the part that does work: an invalid entry posted before hydration is rejected and nothing is saved.
+
+### An invite code cannot be changed, and a member cannot be removed ([#81](https://github.com/blouyakis/on-track/issues/81))
+
+Joining a project needs only its invite code, with no approval from the overseer. If a code is forwarded or leaked, anyone who has it can join as a contributor, and then reads the project's log and sees who its members are, including their email addresses once the log shows who logged each entry.
+
+- **No way to recover yet.** The overseer cannot replace the code or remove a member.
+- **Until then:** share an invite code only with the people who should join, and not in a public channel.
+- **Found by** the `security-reviewer` sub-agent in its first run (see `docs/agents/`).

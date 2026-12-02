@@ -144,6 +144,30 @@ The schema lives in `supabase/migrations/`. Add a change with `npx supabase migr
 
 Database tests live in `supabase/tests/database/` and cover the rules the database enforces itself, such as who can create or join a project. Run them against the local stack with `npx supabase test db`. They run in a transaction that is rolled back, and they are not part of CI yet.
 
+## Security gates
+
+Four gates check every change. `CLAUDE.md` has the OWASP top 10 notes for this app.
+
+| Gate                  | What it does                                                                                                                                    | Where                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1. Secrets            | Gitleaks refuses a commit that adds a key, a token or a password. The same scan runs over the whole history in CI.                              | `.githooks/pre-commit`, `.gitleaks.toml`, and the `gitleaks` job in `.github/workflows/ci.yml` |
+| 2. Dependencies       | `npm audit --audit-level=high` fails the build on a known vulnerability. It is a required check.                                                | The `audit` job in `ci.yml`                                                                    |
+| 3. Security review    | The `security-reviewer` sub-agent reads a pull request for access-control, database, validation and secrets problems before it is marked ready. | `.claude/agents/security-reviewer.md`, with its runs in `docs/agents/`                         |
+| 4. Definition of Done | Each issue carries security acceptance criteria, and a change is not done until they are met.                                                   | "Definition of done" in `docs/PRD.md`, and the issue template in `.github/ISSUE_TEMPLATE/`     |
+
+Two more layers sit beside the gates: the Claude Code guard hook, which blocks reading env files and pushing to `main`, and Row Level Security in the database.
+
+### Set up the secrets hook
+
+Once per clone. Worktrees of the same clone share the setting.
+
+```bash
+brew install gitleaks                  # macOS; other systems: https://github.com/gitleaks/gitleaks#installing
+git config core.hooksPath .githooks
+```
+
+From then on `git commit` scans the staged changes and stops if it finds a secret. If Gitleaks is not installed, the hook stops the commit and says so. A made-up value that a test needs goes in `.gitleaks.toml`, in the same pull request. A test of the hook is in `docs/security/gitleaks-hook-test.txt`.
+
 ## Known issues
 
 ### Rejected entry posted before JavaScript loads shows a Next.js error in `next dev` ([#11](https://github.com/blouyakis/on-track/issues/11))

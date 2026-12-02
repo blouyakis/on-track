@@ -1,0 +1,895 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.332
+           Fable 5.2 · Claude Max
+ ▘▘   ▝▝   ~/Desktop/Northeastern/CS6983/on-track/on-track
+
+
+❯ /add-feature 22                                                               
+
+  Read 11 files, ran 13 shell commands (ctrl+o to expand)
+
+⏺ Steps 1–3 are done: the issue, its dependencies and the code are read, and
+  branch feature/22-project-log-filters is on a green base with 427 passing
+  tests. I'm checking Ziye's open PR for overlap before making the plan. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Plan for #22 — Project log: enforce the visibility rules and add filters
+
+  Steps 1 and 2 are done: the issue is open, #21 and #4 are closed, no branch or
+  PR existed, and it fits the PRD. I'm on feature/22-project-log-filters from
+  origin/main, with 427 tests passing before any change. Nothing is written yet.
+
+  What I found
+
+  - Criteria 1 and 2 are already met by #21's work. ProjectLog calls
+    canReadProject before any read, and existing tests prove it ("reads nothing
+    but the membership", "says the project was not found and shows nothing from
+    it"). My tests for these will be guard tests, not reds.
+  - Criterion 4 will also be guard tests. sortNewestFirst already runs, and a
+    filter that keeps input order cannot break it.
+  - "Who logged it" needs a database change. The log shows "You" or "Teammate"
+    today. The only identity the app has is the email in auth.users, which
+    members cannot read.
+
+  Criteria and tests
+
+  Criterion: Visibility functions called before reading entries
+  Proof: Guard: existing project-log.test.tsx tests. New: a non-member with
+    filters in the URL still reads only the membership.
+  ────────────────────────────────────────
+  Criterion: No membership, no data, including the name
+  Proof: Guard: the four existing non-member tests. Red (pgTAP):
+    project_members returns no rows to a non-member and cannot be called
+    signed out.
+  ────────────────────────────────────────
+  Criterion: Filter by contributor, type and date range
+  Proof: Red: src/lib/__tests__/entry-filters.test.ts for filterEntries (each
+    filter, inclusive bounds, combined, none). Red: entry-filter-form.test.tsx
+    (controls, options, current values). Red: project-log.test.tsx
+    (?type=meeting shows only meetings).
+  ────────────────────────────────────────
+  Criterion: Newest first with filters applied
+  Proof: Guard: filterEntries keeps input order; the page shows out-of-order
+    rows newest first with a filter on.
+  ────────────────────────────────────────
+  Criterion: Filter logic is a pure function, test-first
+  Proof: src/lib/entry-filters.ts, with red, green and refactor commits.
+  ────────────────────────────────────────
+  Criterion: Each entry shows who logged it
+  Proof: Red: new entry-list.test.tsx (author's email, own entries marked).
+    Red: pgTAP for project_members. Red: project-log.test.tsx (the page asks
+    for members and shows the email).
+  ────────────────────────────────────────
+  Criterion: Tests, lint and type check pass
+  Proof: The four checks before each commit, plus npx supabase test db and npm
+    run build at the end.
+  ────────────────────────────────────────
+  Criterion: Inputs validated on the server, no secrets
+  Proof: Red: parseEntryFilters tests (unknown type, impossible date such as
+    2026-02-30, from after to, unknown contributor, repeated parameter). Red:
+    the page ignores a bad type in the URL and says so.
+  ────────────────────────────────────────
+  Criterion: PR reviewed by Ziye
+  Proof: Stays unchecked for Ziye.
+
+  Where the code goes
+
+  - src/lib/entry-filters.ts (new): parseEntryFilters(searchParams, { 
+    contributorIds }) returns { filters, errors }, and filterEntries(entries, 
+    filters).
+  - src/components/entry-filter-form.tsx (new): a server component with a GET
+    form (next/form), so filters live in the URL and work before hydration. It
+    has a contributor select, a type select, From and To dates, Apply, and a
+    Clear link.
+  - src/components/entry-list.tsx: takes author labels, and an empty message for
+    "No entries match these filters."
+  - src/app/project-log.tsx: reads searchParams, loads members after the
+    canReadProject check, then parses, sorts, filters and renders.
+  - src/app/projects/[projectId]/page.tsx: passes searchParams down without
+    awaiting it. It is committed with the page's green and covered by a manual
+    check.
+
+  Database change
+
+  A new migration adds public.project_members(p_project_id uuid), a
+  security-definer function like project_invite_code. It returns user_id, email
+  and role for the project's members, and only when the caller is a member.
+  There is no new table. Its failing test,
+  supabase/tests/database/project-members.test.sql, is committed first. The
+  local stack is running, and I will use migration up, not a reset.
+
+  Dependencies
+
+  None.
+
+  Decisions, with my defaults
+
+  1. Who logged it is the member's email, with "(you)" on your own entries. This
+     means project members see each other's emails. The alternative is a
+     profiles table with display names, which touches sign-up and is larger than
+     this issue.
+  2. Filtering runs in memory on the entries already loaded, through the pure
+     function, as the criterion asks. It is not pushed into the query.
+  3. An invalid filter value is ignored and a message is shown by the field;
+     valid filters still apply. If From is after To, neither date is applied.
+  4. The contributor filter lists contributors only, because the overseer cannot
+     log entries.
+  5. No new end-to-end test. I will run the existing one in step 5, because the
+     log is on its path.
+  6. Criterion 1 needs no new code. The alternative is to also pass loaded rows
+     through visibleEntries and visibleProject. That needs project_id added to
+     the query and to the existing ENTRY and project fixtures, so I would not do
+     it without your say.
+
+  Question that needs your answer
+
+  The existing test "shows a contributor no invite code, and does not ask for
+  one" asserts expect(rpc).not.toHaveBeenCalled(). Loading members through
+  rpc("project_members") will fail it, although the page still never asks for
+  the invite code. The assertion is tighter than the test's name. I can do one
+  of these:
+
+  - A (my recommendation): with your approval, narrow that one assertion to
+    not.toHaveBeenCalledWith("project_invite_code", …), in its own commit that
+    says why.
+  - B: expose members through a view read with .from(), so no test changes. A
+    view over auth.users that runs with its owner's rights is the pattern
+    Supabase's advisor warns about.
+
+  I will also add options to the test file's fakeSupabase helper (entries,
+  members, search params). The defaults keep every existing test's behavior.
+
+  Risks and effects on Ziye's work
+
+  - No file overlap with PR 73 (entry validation).
+  - project_members is reusable for #33 and #34, which also need names.
+  - The date-range check will duplicate the private inRange in
+    contribution-summary.ts. I will leave that file alone and suggest a
+    follow-up.
+  - npx supabase test db is not in CI, so the PR will say it was run locally.
+
+  Reply with approval or changes to the decisions, and A or B for the test
+  question. I will not write a test or any code until then.
+
+✻ Sautéed for 2m 55s · done 10:18 AM
+
+❯ Do A for the invite code, approving the other suggestions and plan            
+
+⏺ Approved plan, option A. Starting with the database cycle: the failing pgTAP
+  test for project_members.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(supabase/tests/database/project-members.test.sql)
+  ⎿  Wrote 167 lines to supabase/tests/database/project-members.test.sql
+       1 -- Who is on a project, for the project log: each entry shows wh
+         o logged it,
+       2 -- and the log can be filtered by contributor.
+       3 --
+       4 -- Run with `npx supabase test db` against the local stack. Ever
+         ything here
+       5 -- happens in one transaction that is rolled back, so no data is
+          left behind.
+       6 --
+       7 -- Each block signs in as one user the way the API does: the rol
+     … +161 lines (~4 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Red for the expected reason: function public.project_members(unknown) does not
+  exist, 8 of 8 subtests fail, and the existing projects.test.sql still passes.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Red committed (991b72d): database test fails because the function does not
+  exist; lint and format pass. Now the migration.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(supabase/migrations/20261130152640_project_members.sql)
+  ⎿  Wrote 36 lines to
+     supabase/migrations/20261130152640_project_members.sql
+       1 -- Who is on a project.
+       2 --
+       3 -- The project log shows who logged each entry and can be filter
+         ed by
+       4 -- contributor. The only name the app has for a user is the emai
+         l address in
+       5 -- auth.users, which the API roles cannot read, so the members o
+         f a project
+       6 -- are read through the function below. It runs as its owner, an
+         d gives rows
+     … +30 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Database cycle done: green committed (92ba2c7), 40 of 40 database tests and
+  all four checks pass; no refactor needed. Now the red for the pure
+  filterEntries function.
+
+⏺ Write(src/lib/__tests__/entry-filters.test.ts)
+  ⎿  Wrote 110 lines to src/lib/__tests__/entry-filters.test.ts
+       1 import { describe, expect, test } from "vitest";
+       2 import { filterEntries } from "@/lib/entry-filters";
+       3 
+       4 const CARL = "carl-id";
+       5 const CARA = "cara-id";
+       6 
+       7 // Newest first, as the project log passes them in.
+       8 const ENTRIES = [
+       9   { id: "e5", author_id: CARA, type: "sprint_planning", entry_da
+         te: "2026-11-20" },
+     … +101 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Red for the expected reason: @/lib/entry-filters does not exist yet. Lint and
+  format pass.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/lib/entry-filters.ts)
+  ⎿  Wrote 39 lines to src/lib/entry-filters.ts
+       1 import type { EntryType } from "./entry-types";
+       2 
+       3 // The filters of the project log. A filter that is not set lets
+          every entry
+       4 // through.
+       5 export type EntryFilters = {
+       6   // The user id of the contributor who logged the entry.
+       7   contributorId?: string;
+       8   type?: EntryType;
+       9   // ISO dates, YYYY-MM-DD. Both ends of the range are included.
+     … +30 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The commit 404088b is green with 12 new tests passing (439 in total), and
+  lint, format and typecheck all pass. Next I'm writing the guard test for
+  newest-first with filters applied, which I expect to pass straight away. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(src/lib/__tests__/entry-filters.test.ts)
+  ⎿  Added 1 line
+      1  import { describe, expect, test } from "vitest";
+      2  import { filterEntries } from "@/lib/entry-filters";
+      3 +import { sortNewestFirst } from "@/lib/sort-entries";           
+      4 
+      5  const CARL = "carl-id";
+      6  const CARA = "cara-id";
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Guard committed (17bd642): passes as written, 441 tests, all four checks pass.
+  Now the red for parseEntryFilters, the server-side validation of the filter
+  values in the URL.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Red for the expected reason: 36 new tests fail with parseEntryFilters is not a
+  function, and the 14 earlier filter tests still pass. Lint and format pass.
+
+  Ran 2 shell commands (ctrl+o to expand)
+⏺ Update(src/lib/entry-filters.ts)
+  ⎿  Added 1 line, removed 8 lines
+      40 
+      41  // The names of the filter form's fields, which are also the na
+          mes of the
+      42  // parameters in the URL.
+      43 -export const ENTRY_FILTER_FIELDS = [                           
+      44 -  "contributor",                                               
+      45 -  "type",                                                      
+      46 -  "from",                                                      
+      47 -  "to",                                                        
+      48 -] as const;                                                    
+      43 +export type EntryFilterField = "contributor" | "type" | "from" 
+         +| "to";                                                        
+      44 
+      50 -export type EntryFilterField = (typeof ENTRY_FILTER_FIELDS)[num
+         -ber];                                                          
+      51 -                                                               
+      45  export type EntryFilterError = {
+      46    field: EntryFilterField;
+      47    message: string;
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Parse-cycle tests are green and the commit 7f563ed is in, with nothing worth a
+  separate refactor commit. I'm moving on to the component cycle for "each
+  entry shows who logged it." · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/components/__tests__/entry-list.test.tsx)
+  ⎿  Wrote 106 lines to src/components/__tests__/entry-list.test.tsx
+       1 import { cleanup, render, screen, within } from "@testing-librar
+         y/react";
+       2 import { afterEach, describe, expect, test } from "vitest";
+       3 import { EntryList, type EntryRow } from "@/components/entry-lis
+         t";
+       4 
+       5 afterEach(cleanup);
+       6 
+       7 const CARL = { id: "carl-id", email: "carl@example.com" };
+       8 const CARA = { id: "cara-id", email: "cara@example.com" };
+     … +98 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Three new tests fail as expected because the email isn't displayed yet, and
+  the fallback test already passes; typecheck fails only on the missing
+  authorEmails prop. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(src/components/entry-list.tsx)
+  ⎿  Added 11 lines
+      32    return /^https?:\/\//i.test(link);
+      33  }
+      34 
+      35 +// Who logged an entry: the author's email, with the signed-in 
+         +user's own                                                     
+      36 +// entries marked. When the email is not known, for example bec
+         +ause the list                                                  
+      37 +// of members could not be loaded, the label still tells the tw
+         +o apart.                                                       
+      38 +function authorLabel(email: string | undefined, isCurrentUser: 
+         +boolean) {                                                     
+      39 +  if (email === undefined) return isCurrentUser ? "You" : "Team
+         +mate";                                                         
+      40 +  return isCurrentUser ? `${email} (you)` : email;             
+      41 +}                                                              
+      42 +                                                               
+      43  export function EntryList({
+      44    entries,
+      45    currentUserId,
+      46 +  authorEmails,                                                
+      47  }: {
+      48    entries: readonly EntryRow[];
+      49    currentUserId: string;
+      50 +  // The email of each member of the project, by user id.      
+      51 +  authorEmails: ReadonlyMap<string, string>;                   
+      52  }) {
+      53    if (entries.length === 0) {
+      54      return (
+
+⏺ Update(src/components/entry-list.tsx)
+  ⎿  Added 4 lines, removed 1 line
+      76              </span>
+      77              <span className="tabular-nums">{entry.hours} h</spa
+          n>
+      78              <span className="text-zinc-600 dark:text-zinc-400">
+      79 -              {entry.author_id === currentUserId ? "You" : "Tea
+         -mmate"}                                                        
+      79 +              {authorLabel(                                    
+      80 +                authorEmails.get(entry.author_id),             
+      81 +                entry.author_id === currentUserId,             
+      82 +              )}                                               
+      83              </span>
+      84            </div>
+      85 
+
+⏺ Update(src/app/project-log.tsx)
+  ⎿  Added 5 lines, removed 1 line
+      172          <h3 id="project-log" className="text-lg font-medium">
+      173            Project log
+      174          </h3>
+      175 -        <EntryList entries={entries} currentUserId={userId} />
+      175 +        <EntryList                                            
+      176 +          entries={entries}                                   
+      177 +          currentUserId={userId}                              
+      178 +          authorEmails={new Map()}                            
+      179 +        />                                                    
+      180        </section>
+      181      </div>
+      182    );
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Tests are green at commit ddad9fc with nothing to refactor; I'm checking how
+  next/form behaves without a router and the entry form's conventions before
+  building the filter form component. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/components/__tests__/entry-filter-form.test.tsx)
+  ⎿  Wrote 196 lines to src/components/__tests__/entry-filter-form.test.tsx
+       1 import { cleanup, render, screen } from "@testing-library/react"
+         ;
+       2 import { afterEach, describe, expect, test } from "vitest";
+       3 import { EntryFilterForm } from "@/components/entry-filter-form"
+         ;
+       4 import type { EntryFilterError, EntryFilterField } from "@/lib/e
+         ntry-filters";
+       5 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/lib/entry-type
+         s";
+       6 
+     … +190 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Red for the expected reason: @/components/entry-filter-form does not exist
+  yet. Lint and format pass, and typecheck fails only on that missing module.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/components/entry-filter-form.tsx)
+  ⎿  Wrote 121 lines to src/components/entry-filter-form.tsx
+       1 import Form from "next/form";
+       2 import Link from "next/link";
+       3 import type { ReactNode } from "react";
+       4 import type { EntryFilterError, EntryFilterField } from "@/lib/e
+         ntry-filters";
+       5 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/lib/entry-type
+         s";
+       6 
+       7 export type ContributorOption = { id: string; email: string };
+       8 
+     … +113 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Filter form is green and committed (827669e): 13 new tests, 494 in total, all
+  checks pass. I'm now making the one approved assertion change in its own
+  commit before wiring the page. · summary
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Update(src/app/__tests__/project-log.test.tsx)
+  ⎿  Added 6 lines, removed 1 line
+      220 
+      221      expect(screen.queryByRole("heading", { name: "Invite code"
+            })).toBeNull();
+      222      expect(screen.queryByText(INVITE_CODE)).toBeNull();
+      223 -    expect(rpc).not.toHaveBeenCalled();                       
+      223 +    // Narrowed from "no database function at all": the page m
+          +ay call other                                                 
+      224 +    // functions for a contributor, but never the one for the 
+          +invite code.                                                  
+      225 +    expect(rpc).not.toHaveBeenCalledWith(                     
+      226 +      "project_invite_code",                                  
+      227 +      expect.anything(),                                      
+      228 +    );                                                        
+      229    });
+      230 
+      231    // A role the app does not know is treated as no role at all
+           .
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Assertion change committed (bbd7ab9): it passes before and after, 494 tests,
+  all four checks pass. Now the failing page tests.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The new tests fail for the expected reasons, since the page doesn't request
+  members, lacks a filter form, and doesn't filter yet. Lint, format and
+  typecheck pass, and the existing tests are still green. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the green: wire members, the filter form and the filters into the page.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(src/app/projects/[projectId]/page.tsx)
+  ⎿  Added 4 lines, removed 2 lines
+       3 
+       4  // The shell is the same for every project. The project in the 
+          URL and
+       5  // everything about who is signed in are read inside the shell'
+          s Suspense
+       6 -// boundary, so `params` is passed down without being awaited h
+         -ere.                                                           
+       6 +// boundary, so `params` and `searchParams` (the log's filters)
+         + are passed                                                    
+       7 +// down without being awaited here.                            
+       8  export default function ProjectPage({
+       9    params,
+      10 +  searchParams,                                                
+      11  }: PageProps<"/projects/[projectId]">) {
+      12    return (
+      13      <AppShell>
+      12 -      <ProjectLog params={params} />                           
+      14 +      <ProjectLog params={params} searchParams={searchParams} /
+         +>                                                              
+      15      </AppShell>
+      16    );
+      17  }
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Green committed (7ab85e2): 34 page tests pass, 512 in total, and lint, format
+  and typecheck pass. I see no refactor worth a commit. Moving to step 5: build,
+  database tests and the end-to-end run.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Build and all tests pass, so I'm moving on to a real-browser check of the
+  filter form, which will need a throwaway local account that I'll list how to
+  remove. · summary
+
+  Searched for 1 pattern, called playwright 8 times, ran 2 shell commands (ctrl+o to expand)
+
+⏺ A non-member with filters in the URL sees only "This project does not exist,
+  or you are not a member of it." Now the throwaway account joins the Demo
+  Project with the seed's invite code.
+
+  Called playwright 3 times (ctrl+o to expand)
+
+⏺ The joined account sees both contributors in the filter and the demo
+  contributor's email on each entry. Now two entries as the throwaway account.
+
+  Called playwright 5 times (ctrl+o to expand)
+
+⏺ Stop Task
+  ⎿  npm start -- -p 3101 · stopped
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ Everything is built and verified; the branch is local and nothing is pushed.
+  Writing the PR draft for your approval.
+
+  Made 1 scratchpad edit +95 (ctrl+o to expand)
+
+⏺ The work for #22 is finished on feature/22-project-log-filters (14 commits,
+  working tree clean) and nothing is pushed. I need your yes on the PR title and
+  body below before I push.
+
+  Results on the final state
+
+  - Vitest: 512 tests pass (427 before).
+  - Lint, format, typecheck, build: all pass.
+  - Database tests: 40 pass (32 before), on the local stack.
+  - End-to-end: both existing tests pass.
+  - Browser check: I ran the production build against the local stack in
+    Chromium. Filtering by contributor, type and date range, "Clear filters",
+    the invalid-value messages and the non-member view all behave as planned.
+
+  Things you should know before approving
+
+  - The hosted Supabase project needs the new migration. I did not touch it.
+    Until it is applied, a Vercel preview shows "You" or "Teammate" and an empty
+    contributor filter, but nothing breaks.
+  - No refactor commits. I found nothing worth one after any green. Criterion 5
+    mentions refactor commits, so the PR says this plainly.
+  - I created local data for the browser check: the account
+    throwaway.issue22@ontrack.local, its contributor membership in the seeded
+    Demo Project, and two entries starting "Issue 22 check:". They exist only in
+    your local database. I left them in place because removing them deletes
+    local data, which is your call.
+
+  PR draft
+
+  Title: feat: filter the project log and show who logged each entry
+
+  Labels: priority: high, feature. Milestone: Sprint 1. Reviewer: SeraphimHuang
+  (I will confirm who is running the skill with gh api user first).
+
+  Body (also saved at
+  /private/tmp/claude-501/-Users-barbaralouyakis-Desktop-Northeastern-CS6983-on-
+  track-on-track/b7fa488e-a986-4623-88c0-969447f08fb5/scratchpad/pr-22-body.md):
+
+  Closes #22
+
+  ## Summary
+
+  A member of a project can now filter its log by contributor, by type and by a
+  date range, and each entry shows the email of the person who logged it. The
+  filters live in the URL, so a filtered log can be reloaded or shared with a
+  teammate.
+
+  - **Filter logic:** `src/lib/entry-filters.ts` has two pure functions.
+  `parseEntryFilters` checks the values from the URL, and `filterEntries`
+  applies them.
+  - **Filter form:** `src/components/entry-filter-form.tsx` is a server
+  component with a GET form (`next/form`), so it needs no client state.
+  - **Who logged it:** `src/components/entry-list.tsx` takes the members' emails
+  by user id and marks the signed-in user's own entries with "(you)".
+  - **Page:** `src/app/project-log.tsx` loads the project's members after its
+  membership check, then parses, sorts and filters.
+  `src/app/projects/[projectId]/page.tsx` passes `searchParams` down.
+  - **Database:** a new migration adds `public.project_members(p_project_id)`,
+  with its test in `supabase/tests/database/project-members.test.sql`.
+
+  ## Acceptance criteria
+
+  - [x] Server code calls the visibility functions before reading entries, in
+  addition to Row Level Security
+  - [x] A user with no membership in a project gets no data from it, including
+  its name
+  - [x] The log can be filtered by contributor, by type and by date range
+  - [x] The log stays newest first with filters applied
+  - [x] Filter logic is a pure function in `src/lib/`, written test-first (red,
+  green, refactor commits)
+  - [x] Each entry shows who logged it
+  - [x] Tests, lint and type check pass
+  - [x] Inputs are validated on the server, and no secrets are committed
+  - [ ] PR reviewed by Ziye, with AI disclosure in the description
+
+  The last one is completed by Ziye's review. The AI disclosure is below.
+
+  ## TDD commits
+
+  | Commit | Step |
+  | --- | --- |
+  | `991b72d` test: add failing database test for a project's members | Red |
+  | `92ba2c7` feat: let a project's members read who is on the project | Green |
+  | `b41dd49` test: add failing tests for filtering the project log | Red |
+  | `404088b` feat: filter log entries by contributor, type and date range |
+  Green |
+  | `17bd642` test: guard that a filtered log stays newest first | Guard test |
+  | `1e6ab71` test: add failing tests for validating the log's filter values |
+  Red |
+  | `7f563ed` feat: validate the log's filter values on the server | Green |
+  | `e5aa75a` test: add failing tests for showing who logged each entry | Red |
+  | `ddad9fc` feat: show the email of who logged each entry in the list | Green
+  |
+  | `87518fa` test: add failing tests for the log's filter form | Red |
+  | `827669e` feat: add a form for filtering the project log | Green |
+  | `bbd7ab9` test: narrow the contributor's invite code check to that function
+  | Test change (approved) |
+  | `3a3ee74` test: add failing tests for the filtered log and its authors | Red
+  |
+  | `7ab85e2` feat: filter the project log and show who logged each entry |
+  Green |
+
+  Where this differs from one red, one green, one refactor:
+
+  - **No refactor commits.** After each green I looked for duplication, unclear
+  names and code in the wrong layer, and found nothing worth a commit. The
+  criterion's wording mentions refactor commits; there are none to show.
+  - **Two criteria were already met before this branch.** Issue 21's work
+  already calls `canReadProject` before any read and shows a non-member nothing.
+  The tests for those two criteria are the existing ones in
+  `project-log.test.tsx`, plus one new guard test (a non-member with filters in
+  the URL still reads only their membership) and the database test for the new
+  function.
+  - **"Newest first with filters applied" has guard tests, not a red.**
+  `sortNewestFirst` already ran, and `filterEntries` keeps the order it is
+  given. `17bd642` and one page test in `3a3ee74` guard it.
+  - **Guard tests inside red commits.** One test in `e5aa75a` and four in
+  `3a3ee74` passed as written. Each commit body names them.
+  - **One existing test was changed, with approval.** See the first note below.
+  - **`page.tsx` has no unit test.** It is committed with the green of the
+  component it renders (`7ab85e2`) and covered by the browser check below.
+
+  ## Notes for the reviewer
+
+  - **An existing assertion was narrowed (`bbd7ab9`).** "shows a contributor no
+  invite code, and does not ask for one" asserted that no database function was
+  called at all. The page now calls `project_members` for every member, so the
+  assertion names the invite code function instead. Barbara approved this in the
+  plan. The test passes before and after.
+  - **Members of a project now see each other's email addresses.** Email is the
+  only name the app has for a user. A user with no membership gets no rows from
+  the function. A display name would need a profile and a change to sign-up,
+  which is a possible follow-up.
+  - **The hosted Supabase project needs this migration.** Until it is applied
+  there, the page still works: entries show "You" or "Teammate" and the
+  contributor filter is empty. I did not touch the hosted project.
+  - **Filtering runs in memory** on the entries the page already loads, through
+  the pure function, as the criterion asks. Pushing the filters into the query
+  is a possible follow-up if a log gets large.
+  - **Invalid filter values are ignored, with a message by the field.** The
+  valid filters still apply. If the start date is after the end date, neither
+  date is applied.
+  - **The contributor filter lists contributors only,** because the overseer
+  cannot log entries.
+  - **`visibleEntries` and `visibleProject` are still not called by server 
+  code.** Calling them on loaded rows would mean adding `project_id` to the
+  query and to existing test fixtures, so it was left out. It could be its own
+  issue.
+  - **Suggested follow-ups:** the date-range check in `entry-filters.ts` repeats
+  the private `inRange` in `contribution-summary.ts`, and its date check may
+  overlap with the entry validation in PR 73; one shared helper could serve all
+  three. The empty log still tells an overseer to "Add the first one above",
+  though an overseer has no entry form.
+  - **For your work:** `project_members` returns id, email and role, which
+  issues 33 and 34 can reuse for names. `EntryList` now requires an
+  `authorEmails` prop. No file here overlaps with PR 73.
+
+  ## How it was tested
+
+  - `npm test`: 512 tests pass in 27 files (427 before this branch).
+  - `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run
+  build`: all pass.
+  - `npx supabase test db`: 40 tests pass in 2 files (32 before). This runs on
+  the local stack only and is not part of CI.
+  - `npm run test:e2e`: both existing tests pass locally.
+  - Coverage: 95.28% of statements overall; `entry-filters.ts` and
+  `entry-filter-form.tsx` are at 100%.
+  - **Browser check by Claude Code** (Chromium, production build, local Supabase
+  stack, with a throwaway local account that joined the seeded Demo Project):
+    - A non-member opening the project's URL with filters sees only the "not a
+  member" message.
+    - Both contributors appear in the filter, and each entry shows its author's
+  email.
+    - Filtering by contributor, by type with a date range, and to no matches all
+  show the right entries, newest first, without a full page reload.
+    - "Clear filters" returns to the full log and empties the fields.
+    - A URL with an unknown type, an unknown contributor and a start date after
+  the end date shows all entries and the three error messages.
+
+  **Not verified:**
+
+  - The filter form submitted before JavaScript has loaded.
+  - Browsers other than Chromium, and the layout on a phone or in dark mode.
+  - Anything against the hosted Supabase project or a Vercel preview.
+
+  ## AI disclosure
+
+  - **Percent AI-generated:** about 100% of the code, tests and this
+  description.
+  - **Tool:** Claude Code, running as Claude Fable 5.2.
+  - **Human review:** Barbara approved the plan and its decisions (email as the
+  author's name, in-memory filtering, how invalid values are handled,
+  contributors only in the filter, no new end-to-end test), chose to narrow the
+  existing assertion rather than use a database view, and approved this
+  description before the push.
+  - **Security check:** re-read the full diff for secrets, validation that runs
+  only in the browser, a role or project id trusted from the client, and data
+  returned without a membership. No findings. The filter values are validated on
+  the server, the membership is looked up on the server before any read, the
+  new database function gives rows only to members and is closed to signed-out
+  visitors, and there is no new dependency.
+
+  🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+  Questions for you
+
+  1. Push and open the PR with this title and body? I will not push without an
+     explicit yes.
+  2. The three "Not verified" items: do you want to check them yourself now, or
+     leave them recorded as not verified? The steps are:
+     - Disable JavaScript, open a project, choose a type, press "Apply filters",
+       and confirm the log filters.
+     - Open a project on a phone-width window and in dark mode and look at the
+       filter form.
+     - After the hosted migration is applied, open the Vercel preview and
+       confirm emails appear.
+  3. Human review line: it lists only what you did in this session. If you also
+     test in the browser, tell me and I will add it.
+
+✻ Churned for 12m 16s · done 11:51 AM
+
+❯ 1. yes 2. leave as not verified yet, 3. also i tested in the browser          
+
+  Made 1 scratchpad edit +1 -1, pushed to feature/22-project-log-filters, ran 2 shell commands (ctrl+o to expand)
+
+⏺ PR #79 is open and its only closing reference is issue 22. Watching CI now.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ PR #79 is open: https://github.com/blouyakis/on-track/pull/79. It is assigned
+  to you, with Ziye (SeraphimHuang) as reviewer, both labels, and the Sprint 1
+  milestone. Its only closing reference is issue 22.
+
+  CI and the AI review are still running. I'm waiting on the checks and will
+  report the CI result and each AI review finding when they finish, then ask
+  which findings you want fixed on this branch.
+
+✻ Churned for 33s · done 11:53 AM
+
+⏺ Background command "Wait for the pull request's CI checks to finish" completed
+  (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ CI passed on every check for PR #79, and the AI review raised two non-blocking
+  questions with no inline comments. Neither needs a code change, so I
+  recommend leaving both for Ziye; tell me if you want either handled on this
+  branch instead.
+
+  PR: https://github.com/blouyakis/on-track/pull/79 on branch
+  feature/22-project-log-filters
+
+  AI review findings
+
+  1. The narrowed assertion (bbd7ab9). It asks the reviewer to confirm the test
+     still proves a contributor never gets the invite code. It does: the test
+     still checks that the heading and the code are absent and that
+     project_invite_code is never called. Nothing done.
+  2. Emails visible to all project members. It found the access control correct,
+     but wants a human to confirm the product decision, since the PRD does not
+     mention it. You approved this in the plan and the PR notes say so; a
+     display name would be a separate issue. Nothing done.
+
+  The rest of the review had no findings on logic, evidence or architecture.
+
+  CI
+
+  All ten checks succeeded: review, install, lint, typecheck, test, build,
+  audit, e2e, Vercel, and Vercel Preview Comments.
+
+  Acceptance criteria
+
+  ┌───────────────────────────────────────┬─────────────────────────────────┐
+  │               Criterion               │             Status              │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Visibility functions called before    │ Met (already in place from #21; │
+  │ reading entries                       │  guard tests)                   │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ No membership, no data, including the │ Met                             │
+  │  name                                 │                                 │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Filter by contributor, type and date  │ Met                             │
+  │ range                                 │                                 │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Newest first with filters applied     │ Met (guard tests)               │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Filter logic is a pure function,      │ Met, with no refactor commits   │
+  │ test-first                            │                                 │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Each entry shows who logged it        │ Met                             │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Tests, lint and type check pass       │ Met                             │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ Inputs validated on the server, no    │ Met                             │
+  │ secrets                               │                                 │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ PR reviewed by Ziye, with AI          │ Open until Ziye reviews         │
+  │ disclosure                            │                                 │
+  └───────────────────────────────────────┴─────────────────────────────────┘
+
+  Commits
+
+  991b72d test: add failing database test for a project's members
+  92ba2c7 feat: let a project's members read who is on the project
+  b41dd49 test: add failing tests for filtering the project log
+  404088b feat: filter log entries by contributor, type and date range
+  17bd642 test: guard that a filtered log stays newest first
+  1e6ab71 test: add failing tests for validating the log's filter values
+  7f563ed feat: validate the log's filter values on the server
+  e5aa75a test: add failing tests for showing who logged each entry
+  ddad9fc feat: show the email of who logged each entry in the list
+  87518fa test: add failing tests for the log's filter form
+  827669e feat: add a form for filtering the project log
+  bbd7ab9 test: narrow the contributor's invite code check to that function
+  3a3ee74 test: add failing tests for the filtered log and its authors
+  7ab85e2 feat: filter the project log and show who logged each entry
+
+  Not verified
+
+  - The filter form submitted before JavaScript has loaded.
+  - Browsers other than Chromium, and the layout on a phone or in dark mode.
+  - The Vercel preview: it deployed, but the hosted Supabase project does not
+    have the new migration. Until it is applied there, the preview shows "You"
+    or "Teammate" and an empty contributor filter.
+
+  Suggested follow-ups
+
+  - One shared date helper for entry-filters.ts, contribution-summary.ts and the
+    entry validation in PR 73.
+  - A display name, so members do not see each other's emails.
+  - The empty log tells an overseer to "Add the first one above", though an
+    overseer has no entry form.
+  - Calling visibleEntries and visibleProject on loaded rows.
+
+  Created outside the repo
+
+  All of this is in your local Supabase database only:
+
+  - The project_members migration, applied with migration up.
+  - The account throwaway.issue22@ontrack.local, its contributor membership in
+    the Demo Project, and two entries starting "Issue 22 check:".
+
+  To remove the throwaway data, run this in the local Supabase Studio SQL
+  editor:
+
+  delete from public.entries where author_id = (select id from auth.users where
+  email = 'throwaway.issue22@ontrack.local');
+  delete from public.memberships where user_id = (select id from auth.users
+  where email = 'throwaway.issue22@ontrack.local');
+  delete from auth.users where email = 'throwaway.issue22@ontrack.local';
+
+  npx supabase db reset also removes it, along with all other local data.
+
+  Yours to do
+
+  - Move the card for #22 to In Review on the board.
+  - Apply the migration to the hosted Supabase project when you are ready.
+
+✻ Churned for 21s · done 11:56 AM

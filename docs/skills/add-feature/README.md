@@ -11,6 +11,8 @@ HW5 Part 1 (issue #16). `/add-feature` takes one GitHub issue to a pull request,
 | Session log: writing v1 | `docs/skills/add-feature/v1-writing-session.txt` |
 | Session log: first run, issue #20 | `docs/skills/add-feature/first-run-session.txt` |
 | Session log: second run, issue #21 | `docs/skills/add-feature/second-run-session.txt` |
+| Session log: writing v2 | `docs/skills/add-feature/v2-writing-session.txt` |
+| Session log: first run of v2, issue #22 | `docs/skills/add-feature/v2-first-run-session.txt` |
 
 `git diff 9df3904 HEAD -- .claude/skills/add-feature/SKILL.md` shows the change from v1 to v2 line by line.
 
@@ -75,8 +77,33 @@ These are the three notes at the end of the second-run log, plus one more that t
 
 One item from the first run is not in v2: local `npm run lint` showed warnings from the `coverage/` folder. PR #67 fixes that in the ESLint config, so the skill needs no rule for it.
 
+## The first run of v2 (issue #22)
+
+| Run | Issue | Pull request | Result |
+| --- | --- | --- | --- |
+| 1 of v2 | #22, project log visibility and filters | #79 | 14 commits, 512 tests passing (427 before), plus 40 database tests (32 before). All CI checks passed when the PR opened. |
+
+The run was on Nov 30, 2026. The log shows these v2 changes in use:
+
+| v2 change | What the run did |
+| --- | --- |
+| The plan lists the decisions the issue leaves open, each with a default. | Six decisions, and one question with two options. Barbara answered all of them in one message before any test was written. |
+| A test that already passes is a guard test, not a red. | Two criteria were already met by issue #21's work, and the run said so in the plan. It committed one guard test on its own, and named the guard tests that sit inside two red commits. |
+| The database path: the failing database test is the red, `npx supabase migration up` applies the migration, and `npx supabase test db` is a fifth check. | The pgTAP test for `project_members` failed first because the function did not exist. The migration made it pass, with no database reset. |
+| `page.tsx` has no logic and is committed with the component it renders. | `page.tsx` only passes `searchParams` down. It went in with the page's green commit and was covered by the browser check. |
+| After each commit, one sentence on which checks ran. | Every commit is followed by a line such as "Red committed (991b72d): database test fails because the function does not exist; lint and format pass." |
+| Runtime checks on the local stack only, announced first, with how to remove what was created. | A production build and a throwaway local account. The final report lists the account, its entries and the SQL to delete them. |
+| Step 7: after the PR opens, report CI and the AI review and ask which findings to fix. | It waited for CI, reported the AI review's two questions, and recommended leaving both for the reviewer. |
+| Check the closing references after `gh pr create`. | It reported that the only closing reference is issue #22. |
+
+Two things the run did that the skill does not spell out:
+
+- **It asked before changing an existing test.** One assertion would have failed for a reason unrelated to what its test is about. The run offered two options, Barbara chose one, and the change went in as its own commit.
+- **It said plainly that there are no refactor commits,** although the issue's wording mentions them, because it found nothing worth one.
+
 ## What v2 still does not cover
 
-- **v2 has not been run yet.** Its first run will be on the next feature issue, #22.
+- **The hosted database.** OnTrack was deployed on the day of this run, and production now has its own database. The run stopped at "apply the migration to the hosted Supabase project when you are ready", which was done by hand afterwards. v2 has no step for it.
+- **The project board.** The run left moving the issue's card to In Review to the user.
 - **Database tests are not in CI.** v2 runs them locally and says so in the PR.
 - **The guard hook can still block a harmless command.** v2 says how to rephrase one; it does not change the hook.

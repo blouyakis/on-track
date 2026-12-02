@@ -1,4 +1,4 @@
-import type { RequiredEntryField } from "@/lib/entry-required-fields";
+import type { EntryField } from "@/lib/entry-validation";
 
 // What the create-entry action returns to the form. It lives outside
 // actions.ts because a "use server" file may only export async functions.
@@ -16,7 +16,7 @@ export type EntryFormValues = {
 export type EntryFormState = {
   status: "idle" | "success" | "error";
   message: string | null;
-  fieldErrors: Partial<Record<RequiredEntryField, string>>;
+  fieldErrors: Partial<Record<EntryField, string>>;
   // What the user typed, sent back on an error so the form is not emptied.
   values: EntryFormValues | null;
 };

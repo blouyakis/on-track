@@ -2,7 +2,51 @@
 
 OnTrack (CS6983 Project 3) · Barbara (Bobbi) Louyakis, Ziye Huang
 
+This page lists each piece of HW5 evidence and what it shows.
+
+- [The four deliverables](#the-four-deliverables)
+- [Part 1: Custom skill (issue #16)](#part-1-custom-skill-issue-16)
 - [Part 2: MCP server integration (issue #17)](#part-2-mcp-server-integration-issue-17)
+- [Part 3: Retrospective (issue #18)](#part-3-retrospective-issue-18)
+
+## The four deliverables
+
+| Deliverable | Where it is |
+| --- | --- |
+| 1. The repository, with `.claude/skills/` and the custom skill in v1 and v2 | [`.claude/skills/add-feature/`](../../.claude/skills/add-feature/) and [`.claude/skills/log/`](../../.claude/skills/log/). In each, `SKILL.md` is v2 and `versions/v1.md` is v1. |
+| 2. MCP server configuration and usage demonstration | [`.mcp.json`](../../.mcp.json), and [Part 2](#part-2-mcp-server-integration-issue-17) below |
+| 3. Screenshots or session logs showing the skill and MCP in action | The session logs listed under [Part 1](#part-1-custom-skill-issue-16), and the session log and screenshots under [Part 2](#part-2-mcp-server-integration-issue-17) |
+| 4. Retrospective document, 1 to 2 pages | [`retrospective.md`](retrospective.md) |
+
+## Part 1: Custom skill (issue #16)
+
+Our custom skill is `/add-feature`, which takes one GitHub issue to a pull request, test first. We wrote v1, ran it on two real issues, wrote v2 from what those runs and the reviews showed, and ran v2 on a third issue. A second skill, `/log`, went from v1 to v2 the same way.
+
+### `/add-feature`
+
+| Evidence | What it shows |
+| --- | --- |
+| [`.claude/skills/add-feature/SKILL.md`](../../.claude/skills/add-feature/SKILL.md) | v2, the version Claude Code loads: the metadata, the hard rules, the seven steps and the two approval gates. |
+| [`.claude/skills/add-feature/versions/v1.md`](../../.claude/skills/add-feature/versions/v1.md) | v1, kept byte for byte as it was merged in PR #60. |
+| [`docs/skills/add-feature/README.md`](../skills/add-feature/README.md) | The v1 to v2 write-up: what went wrong or was unclear in v1, the source of each finding, and what v2 does about it. It also covers the first run of v2. |
+| [`v1-writing-session.txt`](../skills/add-feature/v1-writing-session.txt) | The session in which v1 was written. |
+| [`first-run-session.txt`](../skills/add-feature/first-run-session.txt) | v1 on a real task: issue #20, authentication. It ended in PR #61 with 28 commits and 315 passing tests. |
+| [`second-run-session.txt`](../skills/add-feature/second-run-session.txt) | v1 on a second real task: issue #21, projects and invite codes. It ended in PR #66 with 24 commits, 394 passing tests and 32 database tests. |
+| [`v2-writing-session.txt`](../skills/add-feature/v2-writing-session.txt) | The session in which v2 was written from the findings of both runs and both reviews (PR #70). |
+| [`v2-first-run-session.txt`](../skills/add-feature/v2-first-run-session.txt) | v2 on a real task: issue #22, project log filters. It ended in PR #79 with 14 commits, 512 passing tests and 40 database tests, and shows the v2 changes in use. |
+
+### `/log`, the second skill
+
+| Evidence | What it shows |
+| --- | --- |
+| [`.claude/skills/log/SKILL.md`](../../.claude/skills/log/SKILL.md) | v2: it turns a pasted Slack thread into communication log entries and standup files, and can correct an existing entry. |
+| [`.claude/skills/log/versions/v1.md`](../../.claude/skills/log/versions/v1.md) | v1, which could only append. |
+| [`docs/skills/log/README.md`](../skills/log/README.md) | The v1 to v2 write-up: why v2 was needed (entry 23), what changed, and what two v2 runs showed. |
+| [`first-run-session.txt`](../skills/log/first-run-session.txt), [`second-run-session.txt`](../skills/log/second-run-session.txt), [`third-run-session.txt`](../skills/log/third-run-session.txt) | Ziye's three runs of v1 on the same Nov 21 thread, from the PR that added the skill (#54). |
+| [`entries-18-20-session.txt`](../skills/log/entries-18-20-session.txt) | Barbara's run of v1 on Nov 24: entries 18 to 20 and two standup files (PR #62). |
+| [`entries-24-26-session.txt`](../skills/log/entries-24-26-session.txt) | Barbara's run of v1 on Nov 29: entries 24 to 26, and the fix to entry 23 that v1 could not make, which led to v2 (PR #65). |
+| [`correction-run-session.txt`](../skills/log/correction-run-session.txt) | Ziye's first run of v2, on Nov 29: two entries corrected, each change shown as a diff before it was written (PR #75). |
+| [`entries-30-33-session.txt`](../skills/log/entries-30-33-session.txt) | Barbara's run of v2 on Nov 30: entries 30 to 33. It caught a clash with entry numbers in an open PR before writing (PR #80). |
 
 ## Part 2: MCP server integration (issue #17)
 
@@ -69,3 +113,7 @@ database until the next `npx supabase db reset`.
   the page right after the future-dated entry was accepted.
 - [`screenshots/02-project-log-with-new-entry.png`](screenshots/02-project-log-with-new-entry.png):
   the project log after the valid entry.
+
+## Part 3: Retrospective (issue #18)
+
+- [`retrospective.md`](retrospective.md): our retrospective, answering the three questions the assignment asks. How did the custom skill change our workflow, and what became easier? What did the MCP integration enable that was not possible before? What would we build next?

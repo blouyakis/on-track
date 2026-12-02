@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { EntryFilterForm } from "@/components/entry-filter-form";
 import { EntryForm } from "@/components/entry-form";
 import { EntryList, type EntryRow } from "@/components/entry-list";
 import { SignedInBar } from "@/components/signed-in-bar";
 import { HOME_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
+import {
+  filterEntries,
+  parseEntryFilters,
+  type FilterParams,
+} from "@/lib/entry-filters";
+import { projectPath } from "@/lib/project-path";
 import { sortNewestFirst } from "@/lib/sort-entries";
 import {
   canReadProject,
@@ -16,6 +23,7 @@ import { createClient } from "@/utils/supabase/server";
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type MembershipRow = { project_id: string; role: string };
 type ProjectRow = { name: string };
+type MemberRow = { user_id: string; email: string; role: string };
 
 const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 
@@ -30,13 +38,27 @@ function toMemberships(
   return [{ userId, projectId: row.project_id, role: row.role }];
 }
 
-// Reads the session cookie and the project in the URL, so it must render
-// inside <Suspense> and is never cached: the data is per user and has to be
-// fresh after each new entry.
+// The Supabase client is not typed against the schema yet, so a row from the
+// members function is checked here instead of being trusted.
+function toMember(row: unknown): MemberRow | null {
+  if (typeof row !== "object" || row === null) return null;
+  const { user_id, email, role } = row as Record<string, unknown>;
+  return typeof user_id === "string" &&
+    typeof email === "string" &&
+    typeof role === "string"
+    ? { user_id, email, role }
+    : null;
+}
+
+// Reads the session cookie, the project in the URL and the filters in its
+// search params, so it must render inside <Suspense> and is never cached:
+// the data is per user and has to be fresh after each new entry.
 export async function ProjectLog({
   params,
+  searchParams,
 }: {
   params: Promise<{ projectId: string }>;
+  searchParams: Promise<FilterParams>;
 }) {
   // Request time only: the Supabase client reads the clock to check whether
   // the session has expired, which must not run during a prerender.
@@ -63,7 +85,7 @@ export async function ProjectLog({
         </Link>
       </p>
 
-      {await projectContent(supabase, user.id, projectId)}
+      {await projectContent(supabase, user.id, projectId, await searchParams)}
     </div>
   );
 }
@@ -72,6 +94,7 @@ async function projectContent(
   supabase: SupabaseClient,
   userId: string,
   projectId: string,
+  searchParams: FilterParams,
 ) {
   // The project in the URL is only a request. What the user may see comes
   // from their membership in it, looked up here.
@@ -103,33 +126,53 @@ async function projectContent(
   const isContributor = memberships[0].role === "contributor";
   const showInviteCode = canSeeInviteCode(userId, projectId, memberships);
 
-  const [projectResult, entriesResult, inviteCode] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("name")
-      .eq("id", projectId)
-      .maybeSingle()
-      .overrideTypes<ProjectRow, { merge: false }>(),
-    supabase
-      .from("entries")
-      .select(
-        "id, author_id, entry_date, hours, type, details, link, attendees, decisions, action_items, created_at",
-      )
-      .eq("project_id", projectId)
-      .order("entry_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .overrideTypes<EntryRow[], { merge: false }>(),
-    // Asked for only when the rules say this user may see it. The database
-    // function checks the same thing again.
-    showInviteCode ? loadInviteCode(supabase, projectId) : null,
-  ]);
+  const [projectResult, entriesResult, inviteCode, members] = await Promise.all(
+    [
+      supabase
+        .from("projects")
+        .select("name")
+        .eq("id", projectId)
+        .maybeSingle()
+        .overrideTypes<ProjectRow, { merge: false }>(),
+      supabase
+        .from("entries")
+        .select(
+          "id, author_id, entry_date, hours, type, details, link, attendees, decisions, action_items, created_at",
+        )
+        .eq("project_id", projectId)
+        .order("entry_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .overrideTypes<EntryRow[], { merge: false }>(),
+      // Asked for only when the rules say this user may see it. The database
+      // function checks the same thing again.
+      showInviteCode ? loadInviteCode(supabase, projectId) : null,
+      // Who is on the project, for the name on each entry and the contributor
+      // filter. Read only after the membership check above; the database
+      // function checks the same thing again.
+      loadMembers(supabase, projectId),
+    ],
+  );
 
   if (entriesResult.error) {
     console.error("Loading entries failed:", entriesResult.error.message);
     return <p className={mutedClass}>The project log could not be loaded.</p>;
   }
 
-  const entries = sortNewestFirst(entriesResult.data);
+  const authorEmails = new Map(members.map((m) => [m.user_id, m.email]));
+  // The overseer cannot log entries, so is not a contributor to filter by.
+  const contributors = members
+    .filter((member) => member.role === "contributor")
+    .map((member) => ({ id: member.user_id, email: member.email }));
+
+  // The filters come from the URL, so they are checked here before they are
+  // used. A value that is rejected is not applied, and the form says why.
+  const { filters, errors, values } = parseEntryFilters(searchParams, {
+    contributorIds: contributors.map((contributor) => contributor.id),
+  });
+
+  const allEntries = sortNewestFirst(entriesResult.data);
+  const entries = filterEntries(allEntries, filters);
+  const nothingMatches = allEntries.length > 0 && entries.length === 0;
 
   return (
     <div className="flex flex-col gap-10">
@@ -172,7 +215,21 @@ async function projectContent(
         <h3 id="project-log" className="text-lg font-medium">
           Project log
         </h3>
-        <EntryList entries={entries} currentUserId={userId} />
+        <EntryFilterForm
+          action={projectPath(projectId)}
+          contributors={contributors}
+          values={values}
+          errors={errors}
+        />
+        {nothingMatches ? (
+          <p className={mutedClass}>No entries match these filters.</p>
+        ) : (
+          <EntryList
+            entries={entries}
+            currentUserId={userId}
+            authorEmails={authorEmails}
+          />
+        )}
       </section>
     </div>
   );
@@ -189,4 +246,22 @@ async function loadInviteCode(
 
   if (error) console.error("Loading the invite code failed:", error.message);
   return typeof inviteCode === "string" ? inviteCode : null;
+}
+
+// The members of the project, or none when they cannot be loaded: the log is
+// still shown, without names.
+async function loadMembers(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<MemberRow[]> {
+  const { data, error } = await supabase.rpc("project_members", {
+    p_project_id: projectId,
+  });
+  const rows: unknown = data;
+
+  if (error) console.error("Loading the members failed:", error.message);
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map(toMember)
+    .filter((member): member is MemberRow => member !== null);
 }

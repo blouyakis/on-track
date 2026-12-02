@@ -112,6 +112,17 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 
 Inspect them with `/hooks`. To turn them off for yourself, set `"disableAllHooks": true` in `.claude/settings.local.json`. Evidence of all three hooks firing is in `docs/hooks/`.
 
+## Sub-agents
+
+`.claude/agents/security-reviewer.md` is a read-only reviewer for security problems only: where identity and role come from, the visibility functions, Row Level Security and `security definer` functions, validation on the server, secrets, and the OWASP top 10 risks that apply to this app.
+
+- **When to run it:** before a pull request is marked ready for review, if it touches `src/app/`, `src/utils/supabase/`, `src/proxy.ts`, `supabase/migrations/`, `.github/` or `.mcp.json`. A change to docs only does not need it.
+- **How:** in a session, ask "Use the security-reviewer subagent to review pull request N". From a shell, use the command in `docs/agents/README.md`, which starts a separate session as the agent with only read commands allowed.
+- **What to do with the report:** check its findings, post them on the pull request, fix the blocking ones before the partner's review, and say in the "Security check" line of the AI disclosure that it ran.
+- **It reports and never edits.** Its tool list includes Bash so it can read diffs with `git` and `gh`. The tool list cannot limit Bash to those commands, so the read-only rule is in its instructions; the guard hook and the permission settings apply to it as well.
+
+Evidence of its runs is in `docs/agents/`.
+
 ## Do
 
 - Read the relevant PRD rule before writing a test or a function for it.

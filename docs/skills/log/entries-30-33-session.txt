@@ -1,0 +1,748 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.332
+           Fable 5.2 · Claude Max
+ ▘▘   ▝▝   ~/Desktop/Northeastern/CS6983/on-track/on-track
+
+
+❯ /log Ziye Huang  [8:18 PM]                                                    
+Hi Barbara! Here’s my standup for today                                         
+                                                                                
+Done                                                                            
+Opened 5 PRs. CI is green on all of them, and they don’t touch the same files,  
+so they can merge in any order:                                                 
+                                                                                
+#72 (#31) Contribution summary rules. The pure function behind the dashboard    
+and reports: logged hours, shares, planned minus logged, and counts by type for 
+each contributor. https://github.com/blouyakis/on-track/pull/72                 
+#73 (#32) Entry validation rules. The full validation rules from the PRD, now   
+run on the server in createEntry, with each error shown in the form.            
+https://github.com/blouyakis/on-track/pull/73                                   
+#74 (#14) E2E test for a form posted before hydration. Checks that the server   
+rejects an invalid entry and saves nothing, even before the page’s JS loads.    
+https://github.com/blouyakis/on-track/pull/74                                   
+#75 (#71) /log v2. /log can now correct an existing entry’s Type, fields and    
+standup file, with a before/after diff. I tested it on a real run, and the      
+session log is in the PR. https://github.com/blouyakis/on-track/pull/75         
+#76 (#19) Log entries 27 and 28. Your Nov 29 message and my reply, each with    
+its standup file. https://github.com/blouyakis/on-track/pull/76                 
+                                                                                
+                                                                                
+Decisions I made along the way:                                                 
+                                                                                
+“Today” for entry dates is New York time. The server runs in UTC, so I pinned   
+it to one time zone to keep “no future dates” predictable.                      
+Hours allow at most 2 decimals, to match the numeric(4,2) column. Before this,  
+0.001 got a generic save error, and 1.234 was quietly saved as 1.23.            
+Links must start with http:// or https://. Otherwise the log shows them as      
+plain text instead of links.                                                    
+Validation for the edit action is left to #23, since there’s no edit action     
+yet. I left a note there:                                                       
+https://github.com/blouyakis/on-track/issues/23#issuecomment-7265544326         
+#14 is narrowed. With Next.js 16.4, signed-in pages never get past “Loading…”   
+without JS, and a form posted before hydration doesn’t show its error. I chose  
+to document this in the README rather than build a cookie workaround.           
+/log corrections can’t change an entry’s number or Date. Those are fixed by     
+hand.                                                                           
+                                                                                
+                                                                                
+Blockers                                                                        
+None                                                                            
+                                                                                
+Need your input (no rush, whenever you have time!)                              
+                                                                                
+#14: I proposed new AC2/AC3 wording here:                                       
+https://github.com/blouyakis/on-track/issues/14#issuecomment-7265544016. The    
+test now blocks the app’s JS instead of turning JS off, and it checks that the  
+server rejects the entry instead of looking for the rendered error. Does that   
+work for you? If so, I’ll update the checklist.                                 
+#76: I logged your 1:39 AM message as your Nov 29 standup (entry 27). Is that   
+OK with you? If not, I can switch it back with /log v2.                         
+#73: the hours field has step=“0.25", so the browser blocks 1.1 even though the 
+server accepts it. Did you mean entries to be in quarter hours? If yes, I’ll    
+make the server rule match. If not, we could open a follow-up issue to line up  
+the browser checks with the server rules.                                       
+Reviews: could you review #72–#76 when you have some time? No hurries!          
+                                                                                
+                                                                                
+Thanks so much!                                                                 
+Barbara (Bobbi) Louyakis  [10:13 AM]                                            
+Standup, Nov 30                                                                 
+                                                                                
+Done                                                                            
+                                                                                
+                                                                                
+Reviewed #72 to #76. Approved and merged #72 (contribution summary), #74        
+(before-hydration E2E test) and #75 (/log v2).                                  
+Merged #70 (/add-feature v2) after your approval. #16 is closed, so HW5 Part 1  
+is done.                                                                        
+Added e2e as a required check on main and ticked that box on #25. Main is green 
+with all four merges together (e2e: 2 passed).                                  
+Opened #77 as a draft: two session logs, the /log run for entries 24 to 26 and  
+the session where /add-feature v2 was written. I’ll add one more log before     
+it’s ready for review.                                                          
+                                                                                
+                                                                                
+Answers to your questions (details are on the PRs and issues)                   
+                                                                                
+                                                                                
+#14: yes, the new AC2 and AC3 wording works. I confirmed it on the issue.       
+#76, entry 27: please switch it back to Review. That message was a review       
+hand-off, not a standup. /log fix 27 would be a real correction for v2, and it  
+covers removing a standup file.                                                 
+#73, hours step: quarter hours were a browser convenience, not a rule. Your     
+server rule stays. I’ll line up the browser checks in #23.                      
+#73, “today”: one change. I’d like it to be the latest date anywhere (the date  
+at UTC+14), not New York, so nobody is told their own today is in the future.   
+The review has the reasoning and what it changes in the tests.                  
+                                                                                
+                                                                                
+For you, no rush                                                                
+                                                                                
+                                                                                
+#73 and #76: I’ll approve each as soon as its change is in.                     
+The other notes in the five reviews are non-blocking.                           
+I’ll log my Nov 30 messages after #76 merges, so the entry numbers don’t        
+collide with 27 to 29.                                                          
+                                                                                
+                                                                                
+Next                                                                            
+                                                                                
+                                                                                
+#22 (visibility rules and filters), as the first real run of /add-feature v2.   
+#28 (deploy), alongside it.                                                     
+#23 (edit and delete entries), after #73 merges.                                
+#18: we could start the HW5 retrospective this week. I can draft the skill part 
+if you take the MCP part. Does that split work for you?                         
+                                                                                
+                                                                                
+Blockers                                                                        
+                                                                                
+None.                                                                           
+Barbara (Bobbi) Louyakis  [11:19 AM]                                            
+Hi Ziye! Quick update on #28: OnTrack is deployed.                              
+                                                                                
+Live app: https://on-track-gamma-two.vercel.app                                 
+                                                                                
+What’s set up                                                                   
+                                                                                
+                                                                                
+Vercel is connected to the repo. Every PR gets a preview build with the URL in  
+a comment, and a merge to main deploys to production.                           
+Production uses a hosted Supabase project. Both migrations are applied, and the 
+seed is not loaded, so the demo account does not exist there. To try it, sign   
+up with your own email.                                                         
+Email confirmation is on. After signing up you get an email, the link lands on  
+the sign-in page, and then you sign in. I tested it with an address outside the 
+Supabase team and it worked.                                                    
+Confirmation emails go through custom SMTP, since Supabase’s built-in sender    
+only delivers to team members.                                                  
+The hosted project signs tokens with an asymmetric key, so getClaims() verifies 
+sessions without a call to Supabase. That was your question on #61.             
+                                                                                
+                                                                                
+Things to know                                                                  
+                                                                                
+                                                                                
+Production and previews share one database. Anything created in a preview is    
+real data.                                                                      
+Migrations are a manual step now. After a PR that adds a migration merges, I    
+run supabase db push from main. Until then production runs new code against the 
+old schema, so please flag migrations in your PR descriptions.                  
+Preview links open without a Vercel login. I turned that protection off so you  
+and the graders can open them.                                                  
+The confirmation link works once. If it says it’s invalid or expired, the       
+address is usually confirmed already, so just sign in.                          
+                                                                                
+                                                                                
+For you, no rush                                                                
+                                                                                
+                                                                                
+#78 is ready for review: the README deployment section and one .prettierignore  
+rule. It closes #28.                                                            
+On your next push to #73 or #76, could you check that Vercel posts a preview    
+link and that it opens for you? I couldn’t confirm that previews work for a     
+collaborator’s pushes.                                                          
+                                                                                
+                                                                                
+Thanks!                                                                         
+Barbara (Bobbi) Louyakis  [12:01 PM]                                            
+Hi Ziye! A few things I need your thoughts on, now that OnTrack is deployed.    
+                                                                                
+Standups in the app (#19)                                                       
+                                                                                
+Our criteria say standups also get logged in OnTrack itself once it’s deployed. 
+My proposal:                                                                    
+                                                                                
+                                                                                
+I create one project on production with a shared project account as the         
+overseer, since an overseer can’t add entries.                                  
+We each sign up at https://on-track-gamma-two.vercel.app with our own email     
+(you’ll get a confirmation link, then sign in) and join with the invite code I  
+send you.                                                                       
+From today, each standup also goes in as a Standup entry, with a link to its    
+standup file.                                                                   
+At the end of the sprint we save screenshots of the log in docs/sprints/, until 
+the PDF report (#34) exists.Does that work? And should we back-fill the         
+earlier Sprint 1 standups, or only log from now on?                             
+                                                                                
+                                                                                
+/create-pr (#37)                                                                
+                                                                                
+Do we still need it? The assignment asks for two skills with one iterated, and  
+/add-feature and /log are both at v2 with run logs. I’d close #37 or shrink it, 
+and put the time into Sprint 2 features. What do you think?                     
+                                                                                
+For your review, no rush                                                        
+                                                                                
+                                                                                
+#78 (deploy, #28): the README deployment section and one .prettierignore rule.  
+#79 (project log filters, #22): the first real run of /add-feature v2. Its      
+migration is already applied to the hosted database so the preview works. If    
+you want it changed, let’s do that as a new migration and not edit the file.    
+                                                                                
+                                                                                
+Still open with you                                                             
+                                                                                
+                                                                                
+#73: the “today” change. #76: entry 27 back to Review. I’ll approve each as     
+soon as it’s in.                                                                
+On your next push, could you check that Vercel posts a preview link and that it 
+opens for you?                                                                  
+HW5 retrospective (#18), due Dec 6: does the split work, with me drafting the   
+skill part and you the MCP part?                                                
+                                                                                
+                                                                                
+FYI                                                                             
+                                                                                
+                                                                                
+I ticked the acceptance criteria on our closed issues after checking each       
+against main, yours included. #14 has the new AC2 and AC3 wording, so you don’t 
+need to update it.                                                              
+Production has its own database now, so a PR that adds a migration needs me to  
+push it. Please flag migrations in your PR descriptions.                        
+                                                                                
+                                                                                
+Thanks!                                                                         
+
+  Read 1 file, ran 3 shell commands (ctrl+o to expand)
+
+⏺ Ziye's 8:18 PM message is already logged as entry 29 on open PR #76, and
+  numbering collides with that PR, so I'm holding off until it merges. Your
+  10:13 AM post gets a standup file, and I'm splitting out the review answers as
+  a separate entry I'll show you in the preview. · summary
+
+⏺ Answered Claude's questions:
+  ⎿  · I read the pasted times as Eastern Time, with Ziye's 8:18 PM message on 
+     Nov 29 and your 10:13 AM, 11:19 AM and 12:01 PM messages on Nov 30 (today).
+     Is that right? → Yes, ET and those dates
+     · Ziye's 8:18 PM standup is already logged in full as entry 29 on open PR 
+     #76 (not on this branch). How should I handle that message? → Skip it 
+     (Recommended)
+     · This branch's log ends at entry 26, but open PR #76 already holds entries
+     27 to 29. Where should the new Nov 30 entries go, and from what number? → 
+     30+, new branch off #76 (Recommended)
+     · Your 10:13 message asks to switch entry 27 back to Review, which Ziye 
+     offered to do with /log v2 on PR #76. Should I also draft that correction 
+     in this run? → No, leave it to Ziye (Recommended)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'm branching docs/19-log-entries-30-33 off PR #76's branch, and I'm checking
+  the local docs/19-log-entries-30 branch in another worktree for overlap first.
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Draft is ready. Nothing has been written yet.
+
+  1. To append to docs/communication-log.md (after entry 29)
+
+  ### 30 · 2026-11-30 · Standup
+
+  - **Time (ET):** 10:13
+  - **Format:** Async (Slack)
+  - **Topics discussed:** Barbara's standup: her reviews of PR #72 to PR #76,
+  with three of them merged; PR #70 merged, which finishes HW5 Part 1; `e2e` as
+  a required check on `main`; PR #77 opened as a draft with session logs; next,
+  #22, #28 and #23, and the HW5 retrospective (#18).
+  - **Decisions made:** None; informational. Barbara's answers to Ziye's
+  questions from entry 29 are in entry 31.
+  - **Action items (owner):** Barbara: run #22 (visibility rules and filters) as
+  the first real run of `/add-feature` v2, with #28 (deploy) alongside it, and
+  start #23 (edit and delete entries) after PR #73 merges; working on #22, #23
+  and #28 is already an action item in entry 24. Barbara: add one more session
+  log to PR #77 before it is ready for review. Barbara: log her Nov 30 messages
+  after PR #76 merges, so the entry numbers do not collide with 27 to 29.
+  - **Notes:** Completed: Barbara reviewed PR #72 to PR #76, the action item in
+  entry 29; she approved PR #72, PR #74 and PR #75 and merged them at 09:48 and
+  09:49, which closed #31, #14 and #71. PR #73 and PR #76 each wait for one
+  change (see entry 31), and the other notes in the five reviews are
+  non-blocking. Barbara merged PR #70 at 09:51, the action item in entry 28,
+  which closed #16, so HW5 Part 1 is done. `e2e` is now a required check on
+  `main` and the last box on #25 is ticked, the action item in entries 26 and
+  27; `main` is green with all four merges together (`e2e`: 2 passed). PR #77
+  opened as a draft (https://github.com/blouyakis/on-track/pull/77) with two
+  session logs: the `/log` run for entries 24 to 26 and the session where
+  `/add-feature` v2 was written. Barbara proposed starting the HW5 retrospective
+  (#18) this week, with Barbara drafting the skill part and Ziye the MCP part;
+  still open. Blockers: none.
+
+  ### 31 · 2026-11-30 · Review
+
+  - **Time (ET):** 10:13
+  - **Format:** Async (Slack)
+  - **Topics discussed:** Barbara's answers to Ziye's questions in entry 29: the
+  AC2 and AC3 wording for #14; the Type of entry 27; `step="0.25"` on the hours
+  field; "today" for entry dates in PR #73.
+  - **Decisions made:** Ziye proposed new AC2 and AC3 wording for #14 in entry
+  29, and Barbara agreed and confirmed it on the issue
+  (https://github.com/blouyakis/on-track/issues/14#issuecomment-7281904540).
+  Ziye offered in entry 29 to switch entry 27 back with `/log` v2, and Barbara
+  asked for that: entry 27 goes back to Review, because that message was a
+  review hand-off, not a standup. Ziye asked in entry 29 whether `step="0.25"`
+  on the hours field meant quarter hours; Barbara answered that it was a browser
+  convenience, not a rule, so Ziye's server rule stays as it is.
+  - **Action items (owner):** Ziye: change entry 27 back to Review with `/log
+  fix 27` on PR #76, which also removes its standup file. Ziye: change "today"
+  in PR #73 (see Notes). Barbara: approve PR #73 and PR #76 as soon as each
+  change is in. Barbara: line up the browser checks on the hours field with the
+  server rules in #23.
+  - **Notes:** Still open, waiting on Ziye: Barbara asked that "today" for entry
+  dates be the latest date anywhere (the date at UTC+14) instead of New York
+  time, so nobody is told their own today is in the future; her review of PR #73
+  has the reasoning and what it changes in the tests. Barbara noted that `/log
+  fix 27` is a real correction for v2 and that it covers removing a standup
+  file.
+
+  ### 32 · 2026-11-30 · Async update
+
+  - **Time (ET):** 11:19
+  - **Format:** Async (Slack)
+  - **Topics discussed:** OnTrack is deployed (#28): the live app; how Vercel,
+  the hosted Supabase project, email confirmation and token signing are set up;
+  what changes for our workflow (one database for production and previews,
+  migrations pushed by hand, preview links open without a Vercel login); PR #78.
+  - **Decisions made:** None; informational.
+  - **Action items (owner):** Ziye: review PR #78. Ziye: on her next push to PR
+  #73 or PR #76, check that Vercel posts a preview link and that it opens for
+  her. Ziye: flag migrations in her PR descriptions. Barbara: run `supabase db
+  push` from `main` after a PR that adds a migration merges.
+  - **Notes:** Completed: OnTrack is deployed at
+  https://on-track-gamma-two.vercel.app, the action item for #28 in entries 24
+  and 30. Vercel is connected to the repo: every PR gets a preview build with
+  its URL in a comment, and a merge to `main` deploys to production. Production
+  uses a hosted Supabase project with both migrations applied and the seed not
+  loaded, so the demo account does not exist there; to try the app, sign up with
+  your own email. Email confirmation is on, the follow-up from entry 24: the
+  link in the email lands on the sign-in page, and Barbara tested it with an
+  address outside the Supabase team. Confirmation emails go through custom SMTP,
+  because Supabase's built-in sender only delivers to team members. The hosted
+  project signs tokens with an asymmetric key, so `getClaims()` verifies
+  sessions without a call to Supabase, which answers Ziye's question on PR #61
+  (entry 24). PR #78 opened (https://github.com/blouyakis/on-track/pull/78) with
+  the README deployment section and one `.prettierignore` rule; it closes #28.
+  Things to know: production and previews share one database, so anything
+  created in a preview is real data; until Barbara pushes a new migration,
+  production runs new code against the old schema; Barbara turned off the Vercel
+  login on preview links so Ziye and the graders can open them; the
+  confirmation link works once, and if it says it is invalid or expired, the
+  address is usually confirmed already. Barbara could not confirm that previews
+  work for a collaborator's pushes.
+
+  ### 33 · 2026-11-30 · Planning
+
+  - **Time (ET):** 12:01
+  - **Format:** Async (Slack)
+  - **Topics discussed:** Barbara's proposal for logging standups in OnTrack
+  itself now that it is deployed (#19), and whether to back-fill the earlier
+  Sprint 1 standups; whether `/create-pr` (#37) is still needed; PR #78 and PR
+  #79 for review; what is still open with Ziye.
+  - **Decisions made:** None yet; Barbara's proposals wait for Ziye's answers
+  (see Notes).
+  - **Action items (owner):** Ziye: answer on the standups proposal and the
+  back-fill, on #37, and on the split for the HW5 retrospective (#18), due Dec
+  6. Ziye: review PR #79. Ziye's review of PR #78, her changes to PR #73 and PR
+  #76, the preview check and flagging migrations are already action items in
+  entries 31 and 32.
+  - **Notes:** Still open, waiting on Ziye: Barbara proposed that she creates
+  one project on production with a shared project account as the overseer, since
+  an overseer cannot add entries; that each of us signs up at the live app with
+  our own email and joins with the invite code Barbara sends; that from Nov 30
+  each standup also goes in as a Standup entry with a link to its standup file;
+  and that at the end of the sprint we save screenshots of the log in
+  `docs/sprints/`, until the PDF report (#34) exists. Barbara asked whether to
+  back-fill the earlier Sprint 1 standups or only log from now on. Barbara
+  proposed closing or shrinking #37 and putting the time into Sprint 2 features,
+  because the assignment asks for two skills with one iterated, and
+  `/add-feature` and `/log` are both at v2 with run logs. The HW5 retrospective
+  split is the proposal in entry 30. Completed: PR #79 opened for #22
+  (https://github.com/blouyakis/on-track/pull/79), the project log filters, from
+  the first real run of `/add-feature` v2, the action item in entry 30; its
+  migration is already applied to the hosted database so the preview works, and
+  Barbara asked that any change to it be a new migration, not an edit to the
+  file. Barbara ticked the acceptance criteria on our closed issues, Ziye's
+  included, after checking each against `main`; #14 has the new AC2 and AC3
+  wording, so Ziye does not need to update its checklist, the step from entry
+  29.
+
+  2. Standup file
+
+  docs/sprints/sprint-1/standups/2026-11-30-barbara.md (the path is free; Nov 30
+  is in Sprint 1, 2026-11-23 to 2026-12-06, per planning.md). It holds entry
+  30's six field lines word for word under this heading:
+
+  # 30 · 2026-11-30 · Standup · Barbara
+
+  3. gh lookups
+
+  ┌────────────────────┬────────────────────────────────────────────────────┐
+  │     Reference      │                 What gh confirmed                  │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ PR #72, #74, #75   │ Approved by you at 09:46 ET; merged by you at      │
+  │                    │ 09:48, 09:49 and 09:49; closed #31, #14 and #71    │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ PR #70             │ Approved by Ziye on Nov 29; merged by you at       │
+  │                    │ 09:51; closed #16                                  │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ PR #73, #76        │ Open, with your comment reviews (not approvals)    │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ PR #77             │ Open draft, created 09:59                          │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ PR #78             │ Open, closes #28, touches README.md and            │
+  │                    │ .prettierignore                                    │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ PR #79             │ Open, closes #22, includes one migration           │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Issue #14          │ Your confirmation comment at 09:46 (the URL in     │
+  │                    │ entry 31)                                          │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Ruleset on main    │ e2e is in the required checks, updated 09:46       │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Issues #18, #19,   │ All exist and are open                             │
+  │ #23, #34, #37      │                                                    │
+  └────────────────────┴────────────────────────────────────────────────────┘
+
+  Not verified through gh: "main is green (e2e: 2 passed)" and the ticked box on
+  #25. Both come from your message only.
+
+  4. Left out
+
+  Greetings, thanks and "no rush" wording. I found nothing personal and nothing
+  that looks like a secret.
+
+  5. Things to check
+
+  - Split of your 10:13 message. Entry 30 is the standup (Done, Next, Blockers)
+    and entry 31 is the answers to Ziye's questions, because those hold
+    decisions. Only entry 30 goes in the standup file. Say so if you want them
+    as one Standup entry instead.
+  - PR #77. Entry 30 says two session logs, as your message did. The PR title
+    now says three logs and a write-up.
+  - "After PR #76 merges." Entry 30 records that action item as you wrote it,
+    although these entries are being written before #76 merged.
+  - Entry 27. Not corrected here; it is recorded as Ziye's action item in
+    entry 31.
+  - Ziye's 8:18 PM message. Skipped, since it is entry 29 on #76.
+
+  6. Where to write: your decision
+
+  You already have a branch for this: docs/19-log-entries-30, checked out in the
+  on-track-skill worktree. It contains PR #76 plus main (merged at 12:10
+  today), is clean, and has no entry 30 yet. I only saw it after creating
+  docs/19-log-entries-30-33 here, so mine duplicates it.
+
+  - Option A (recommended): write to your prepared branch in on-track-skill. I
+    would then switch this worktree back to feature/22-project-log-filters and
+    delete my empty docs/19-log-entries-30-33 branch.
+  - Option B: write here on docs/19-log-entries-30-33, which is cut from #76's
+    branch without main merged in. This worktree stays on that branch until you
+    switch back.
+
+  Write these files? If yes, tell me A or B.
+
+✻ Cogitated for 3m 54s · done 12:15 PM
+
+❯ option A                                                                      
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(~/Desktop/Northeastern/CS6983/on-track/on-track-skill/docs/communicatio
+        n-log.md)
+  ⎿  Added 36 lines
+      305  - **Decisions made:** None yet; Ziye's questions wait for Barb
+           ara's answers (see Action items).
+      306  - **Action items (owner):** Barbara: say whether the proposed
+           AC2 and AC3 wording for #14 works (https://github.com/blouyaki
+           s/on-track/issues/14#issuecomment-7265544016); if it does, Ziy
+           e updates the #14 checklist. Barbara: say whether entry 27 can
+            stay as Barbara's Nov 29 standup; if not, Ziye switches it ba
+           ck with `/log` v2. Barbara: say whether `step="0.25"` on the h
+           ours field was meant as quarter hours; if yes, Ziye makes the
+           server rule match, and if not, a follow-up issue lines up the
+           browser checks with the server rules. Barbara: review PR #72 t
+           o PR #76, no rush.
+      307  - **Notes:** Completed: PR #72 for #31 (https://github.com/blo
+           uyakis/on-track/pull/72), the contribution summary rules behin
+           d the dashboard and reports; PR #73 for #32 (https://github.co
+           m/blouyakis/on-track/pull/73), the full entry validation rules
+           , run on the server in `createEntry` with each error shown in
+           the form; PR #74 for #14 (https://github.com/blouyakis/on-trac
+           k/pull/74), an E2E test that an invalid entry posted before hy
+           dration is rejected and not saved; PR #75 for #71 (https://git
+           hub.com/blouyakis/on-track/pull/75), `/log` v2, which can corr
+           ect an existing entry's Type, fields and standup file, tested
+           on a real run with its session log; PR #76 for #19 (https://gi
+           thub.com/blouyakis/on-track/pull/76), entries 27 and 28 with t
+           heir standup files. These close the action items for #14, #31
+           and #32 in entries 18 and 26 and for #71 in entry 28. CI is gr
+           een on all five, and they touch different files, so they can m
+           erge in any order. Choices Ziye made: "today" for entry dates
+           is New York time, since the server runs in UTC; hours allow at
+            most two decimals, to match the `numeric(4,2)` column (0.001
+           got a generic save error, and 1.234 was saved as 1.23); links
+           must start with http:// or https://, or the log shows them as
+           plain text; validation for the edit action is left to #23, wit
+           h a note there (https://github.com/blouyakis/on-track/issues/2
+           3#issuecomment-7265544326); #14 is narrowed because, with Next
+           .js 16.4, signed-in pages never get past "Loading…" without Ja
+           vaScript and a form posted before hydration does not show its
+           error, so this is documented in the README instead of building
+            a cookie workaround; `/log` corrections cannot change an entr
+           y's number or Date. Blockers: none.
+      308 +                                                              
+      309 +### 30 · 2026-11-30 · Standup                                 
+      310 +                                                              
+      311 +- **Time (ET):** 10:13                                        
+      312 +- **Format:** Async (Slack)                                   
+      313 +- **Topics discussed:** Barbara's standup: her reviews of PR #
+          +72 to PR #76, with three of them merged; PR #70 merged, which 
+          +finishes HW5 Part 1; `e2e` as a required check on `main`; PR #
+          +77 opened as a draft with session logs; next, #22, #28 and #23
+          +, and the HW5 retrospective (#18).                            
+      314 +- **Decisions made:** None; informational. Barbara's answers t
+          +o Ziye's questions from entry 29 are in entry 31.             
+      315 +- **Action items (owner):** Barbara: run #22 (visibility rules
+          + and filters) as the first real run of `/add-feature` v2, with
+          + #28 (deploy) alongside it, and start #23 (edit and delete ent
+          +ries) after PR #73 merges; working on #22, #23 and #28 is alre
+          +ady an action item in entry 24. Barbara: add one more session 
+          +log to PR #77 before it is ready for review. Barbara: log her 
+          +Nov 30 messages after PR #76 merges, so the entry numbers do n
+          +ot collide with 27 to 29.                                     
+      316 +- **Notes:** Completed: Barbara reviewed PR #72 to PR #76, the
+          + action item in entry 29; she approved PR #72, PR #74 and PR #
+          +75 and merged them at 09:48 and 09:49, which closed #31, #14 a
+          +nd #71. PR #73 and PR #76 each wait for one change (see entry 
+          +31), and the other notes in the five reviews are non-blocking.
+          + Barbara merged PR #70 at 09:51, the action item in entry 28, 
+          +which closed #16, so HW5 Part 1 is done. `e2e` is now a requir
+          +ed check on `main` and the last box on #25 is ticked, the acti
+          +on item in entries 26 and 27; `main` is green with all four me
+          +rges together (`e2e`: 2 passed). PR #77 opened as a draft (htt
+          +ps://github.com/blouyakis/on-track/pull/77) with two session l
+          +ogs: the `/log` run for entries 24 to 26 and the session where
+          + `/add-feature` v2 was written. Barbara proposed starting the 
+          +HW5 retrospective (#18) this week, with Barbara drafting the s
+          +kill part and Ziye the MCP part; still open. Blockers: none.  
+      317 +                                                              
+      318 +### 31 · 2026-11-30 · Review                                  
+      319 +                                                              
+      320 +- **Time (ET):** 10:13                                        
+      321 +- **Format:** Async (Slack)                                   
+      322 +- **Topics discussed:** Barbara's answers to Ziye's questions 
+          +in entry 29: the AC2 and AC3 wording for #14; the Type of entr
+          +y 27; `step="0.25"` on the hours field; "today" for entry date
+          +s in PR #73.                                                  
+      323 +- **Decisions made:** Ziye proposed new AC2 and AC3 wording fo
+          +r #14 in entry 29, and Barbara agreed and confirmed it on the 
+          +issue (https://github.com/blouyakis/on-track/issues/14#issueco
+          +mment-7281904540). Ziye offered in entry 29 to switch entry 27
+          + back with `/log` v2, and Barbara asked for that: entry 27 goe
+          +s back to Review, because that message was a review hand-off, 
+          +not a standup. Ziye asked in entry 29 whether `step="0.25"` on
+          + the hours field meant quarter hours; Barbara answered that it
+          + was a browser convenience, not a rule, so Ziye's server rule 
+          +stays as it is.                                               
+      324 +- **Action items (owner):** Ziye: change entry 27 back to Revi
+          +ew with `/log fix 27` on PR #76, which also removes its standu
+          +p file. Ziye: change "today" in PR #73 (see Notes). Barbara: a
+          +pprove PR #73 and PR #76 as soon as each change is in. Barbara
+          +: line up the browser checks on the hours field with the serve
+          +r rules in #23.                                               
+      325 +- **Notes:** Still open, waiting on Ziye: Barbara asked that "
+          +today" for entry dates be the latest date anywhere (the date a
+          +t UTC+14) instead of New York time, so nobody is told their ow
+          +n today is in the future; her review of PR #73 has the reasoni
+          +ng and what it changes in the tests. Barbara noted that `/log 
+          +fix 27` is a real correction for v2 and that it covers removin
+          +g a standup file.                                             
+      326 +                                                              
+      327 +### 32 · 2026-11-30 · Async update                            
+      328 +                                                              
+      329 +- **Time (ET):** 11:19                                        
+      330 +- **Format:** Async (Slack)                                   
+      331 +- **Topics discussed:** OnTrack is deployed (#28): the live ap
+          +p; how Vercel, the hosted Supabase project, email confirmation
+          + and token signing are set up; what changes for our workflow (
+          +one database for production and previews, migrations pushed by
+          + hand, preview links open without a Vercel login); PR #78.    
+      332 +- **Decisions made:** None; informational.                    
+      333 +- **Action items (owner):** Ziye: review PR #78. Ziye: on her 
+          +next push to PR #73 or PR #76, check that Vercel posts a previ
+          +ew link and that it opens for her. Ziye: flag migrations in he
+          +r PR descriptions. Barbara: run `supabase db push` from `main`
+          + after a PR that adds a migration merges.                     
+      334 +- **Notes:** Completed: OnTrack is deployed at https://on-trac
+          +k-gamma-two.vercel.app, the action item for #28 in entries 24 
+          +and 30. Vercel is connected to the repo: every PR gets a previ
+          +ew build with its URL in a comment, and a merge to `main` depl
+          +oys to production. Production uses a hosted Supabase project w
+          +ith both migrations applied and the seed not loaded, so the de
+          +mo account does not exist there; to try the app, sign up with 
+          +your own email. Email confirmation is on, the follow-up from e
+          +ntry 24: the link in the email lands on the sign-in page, and 
+          +Barbara tested it with an address outside the Supabase team. C
+          +onfirmation emails go through custom SMTP, because Supabase's 
+          +built-in sender only delivers to team members. The hosted proj
+          +ect signs tokens with an asymmetric key, so `getClaims()` veri
+          +fies sessions without a call to Supabase, which answers Ziye's
+          + question on PR #61 (entry 24). PR #78 opened (https://github.
+          +com/blouyakis/on-track/pull/78) with the README deployment sec
+          +tion and one `.prettierignore` rule; it closes #28. Things to 
+          +know: production and previews share one database, so anything 
+          +created in a preview is real data; until Barbara pushes a new 
+          +migration, production runs new code against the old schema; Ba
+          +rbara turned off the Vercel login on preview links so Ziye and
+          + the graders can open them; the confirmation link works once, 
+          +and if it says it is invalid or expired, the address is usuall
+          +y confirmed already. Barbara could not confirm that previews w
+          +ork for a collaborator's pushes.                              
+      335 +                                                              
+      336 +### 33 · 2026-11-30 · Planning                                
+      337 +                                                              
+      338 +- **Time (ET):** 12:01                                        
+      339 +- **Format:** Async (Slack)                                   
+      340 +- **Topics discussed:** Barbara's proposal for logging standup
+          +s in OnTrack itself now that it is deployed (#19), and whether
+          + to back-fill the earlier Sprint 1 standups; whether `/create-
+          +pr` (#37) is still needed; PR #78 and PR #79 for review; what 
+          +is still open with Ziye.                                      
+      341 +- **Decisions made:** None yet; Barbara's proposals wait for Z
+          +iye's answers (see Notes).                                    
+      342 +- **Action items (owner):** Ziye: answer on the standups propo
+          +sal and the back-fill, on #37, and on the split for the HW5 re
+          +trospective (#18), due Dec 6. Ziye: review PR #79. Ziye's revi
+          +ew of PR #78, her changes to PR #73 and PR #76, the preview ch
+          +eck and flagging migrations are already action items in entrie
+          +s 31 and 32.                                                  
+      343 +- **Notes:** Still open, waiting on Ziye: Barbara proposed tha
+          +t she creates one project on production with a shared project 
+          +account as the overseer, since an overseer cannot add entries;
+          + that each of us signs up at the live app with our own email a
+          +nd joins with the invite code Barbara sends; that from Nov 30 
+          +each standup also goes in as a Standup entry with a link to it
+          +s standup file; and that at the end of the sprint we save scre
+          +enshots of the log in `docs/sprints/`, until the PDF report (#
+          +34) exists. Barbara asked whether to back-fill the earlier Spr
+          +int 1 standups or only log from now on. Barbara proposed closi
+          +ng or shrinking #37 and putting the time into Sprint 2 feature
+          +s, because the assignment asks for two skills with one iterate
+          +d, and `/add-feature` and `/log` are both at v2 with run logs.
+          + The HW5 retrospective split is the proposal in entry 30. Comp
+          +leted: PR #79 opened for #22 (https://github.com/blouyakis/on-
+          +track/pull/79), the project log filters, from the first real r
+          +un of `/add-feature` v2, the action item in entry 30; its migr
+          +ation is already applied to the hosted database so the preview
+          + works, and Barbara asked that any change to it be a new migra
+          +tion, not an edit to the file. Barbara ticked the acceptance c
+          +riteria on our closed issues, Ziye's included, after checking 
+          +each against `main`; #14 has the new AC2 and AC3 wording, so Z
+          +iye does not need to update its checklist, the step from entry
+          + 29.                                                          
+
+  Listed 1 directory · 1 failed (ctrl+o to expand)
+
+⏺ Write(~/Desktop/Northeastern/CS6983/on-track/on-track-skill/docs/sprints/sprin
+       t-1/standups/2026-11-30-barbara.md)
+  ⎿  Wrote 8 lines to ~/Desktop/Northeastern/CS6983/on-track/on-track-skill
+     /docs/sprints/sprint-1/standups/2026-11-30-barbara.md
+      1 # 30 · 2026-11-30 · Standup · Barbara
+      2 
+      3 - **Time (ET):** 10:13
+      4 - **Format:** Async (Slack)
+      5 - **Topics discussed:** Barbara's standup: her reviews of PR #72
+        to PR #76, with three of them merged; PR #70 merged, which finish
+        es HW5 Part 1; `e2e` as a required check on `main`; PR #77 opened
+         as a draft with session logs; next, #22, #28 and #23, and the HW
+        5 retrospective (#18).
+      6 - **Decisions made:** None; informational. Barbara's answers to Z
+     … +3 lines (~1 KB) (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Entries 30 to 33 and your Nov 30 standup file are written on
+  docs/19-log-entries-30 in the on-track-skill worktree. Nothing is staged or
+  committed.
+
+  git status there:
+
+  On branch docs/19-log-entries-30
+  Changes not staged for commit:
+          modified:   docs/communication-log.md        (36 insertions, entries 
+  30–33 after entry 29)
+  Untracked files:
+          docs/sprints/sprint-1/standups/2026-11-30-barbara.md
+
+  - Standup file: its field lines match entry 30 word for word.
+  - This worktree: back on feature/22-project-log-filters, clean, as it was
+    before.
+  - My extra branch: docs/19-log-entries-30-33 is deleted. Git needed a force
+    delete because the branch wasn't merged into the feature branch; it had no
+    commits of its own and pointed at the same commit as PR #76's remote branch.
+
+  The files are ready for you to review and commit on docs/19-log-entries-30.
+  That branch contains PR #76's commits, so its PR should merge after #76.
+
+✻ Baked for 46s · done 12:16 PM
+
+❯ commit it and open a PR                                                       
+
+  Made 2 scratchpad edits +57, pushed to docs/19-log-entries-30, created PR #80, ran 3 shell commands (ctrl+o to expand)
+
+⏺ Committed and pushed; PR #80 is open:
+  https://github.com/blouyakis/on-track/pull/80
+
+  - Commit: cb5ff8a on docs/19-log-entries-30, containing only the log file and
+    2026-11-30-barbara.md.
+  - Checks before the commit: npm test (24 files, 427 tests passed), lint,
+    format check and type check all passed.
+  - Base: main. Until #76 merges, the diff also shows entries 27 to 29 and their
+    three standup files, because the branch contains #76's commits. The
+    description says to merge after #76.
+  - Description: it has the summary, the notes for Ziye, and the AI disclosure
+    in the same format as #65.
+
+  I did not request Ziye as a reviewer or check the CI run on the new PR.
+
+✻ Sautéed for 1m 22s · done 12:18 PM
+
+❯ request Ziye as a reviewer and check CI                                       
+
+  Edited PR #80 (ctrl+o to expand)
+
+⏺ Review requested from Ziye. CI is still running, so I'm waiting for it to
+  finish.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Ziye is requested as a reviewer on PR #80, and CI is green.
+
+  - Checks: all eight passed: install, lint, typecheck, test, build, audit, e2e
+    and the AI review.
+  - Vercel: the preview deployed and its link was posted in a comment on the PR.
+  - AI review: no problems found and no inline comments. It noted, as the
+    description does, that entry 27 still shows as a Standup here until Ziye's
+    change lands on #76.
+  - Merge state: the PR is mergeable but blocked, because it still needs Ziye's
+    approval. It should also wait for #76 to merge first.
+
+✻ Cogitated for 2m 22s · done 12:21 PM

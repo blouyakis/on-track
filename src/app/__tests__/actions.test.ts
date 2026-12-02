@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createEntry } from "@/app/actions";
 import { initialEntryFormState } from "@/app/entry-form-state";
 import { createClient } from "@/utils/supabase/server";
@@ -323,5 +323,132 @@ describe("createEntry, in one of several projects", () => {
 
     expect(state.status).toBe("error");
     expect(insert).not.toHaveBeenCalled();
+  });
+});
+
+// The full entry validation rules from the PRD, run on the server. The clock
+// is fixed so "today" does not depend on when the tests run.
+describe("createEntry, validating the entry on the server", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 02:00 on Nov 30 in UTC, 16:00 on Nov 30 at UTC+14, where it is latest.
+    vi.setSystemTime(new Date("2026-11-30T02:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test.each([
+    [
+      "a date in the future",
+      { date: "2999-01-01" },
+      { date: "Date cannot be in the future." },
+    ],
+    [
+      "a date that is still tomorrow everywhere, even at UTC+14",
+      { date: "2026-12-01" },
+      { date: "Date cannot be in the future." },
+    ],
+    [
+      "a date that does not exist",
+      { date: "2026-02-30" },
+      { date: "Enter a valid date." },
+    ],
+    ["0 hours", { hours: "0" }, { hours: "Hours must be greater than 0." }],
+    ["25 hours", { hours: "25" }, { hours: "Hours cannot be more than 24." }],
+    [
+      "hours that are not a number",
+      { hours: "1e1" },
+      { hours: "Hours must be a number." },
+    ],
+    [
+      "a type that is not listed",
+      { type: "task" },
+      { type: "Choose a type from the list." },
+    ],
+    [
+      "blank details",
+      { details: " \n " },
+      { details: "Details are required." },
+    ],
+    [
+      "a link that is not a web URL",
+      { link: "javascript:alert(1)" },
+      { link: "Link must be a valid URL starting with http:// or https://." },
+    ],
+  ])(
+    "rejects %s with the field message and saves nothing",
+    async (_case, fields, fieldErrors) => {
+      const { insert } = fakeSupabase();
+
+      const state = await createEntry(
+        PROJECT_ID,
+        initialEntryFormState,
+        form({ ...workEntry, ...fields }),
+      );
+
+      expect(state.status).toBe("error");
+      expect(state.fieldErrors).toEqual(fieldErrors);
+      expect(state.values).toMatchObject(
+        Object.fromEntries(
+          Object.entries(fields).filter(([name]) => name !== "type"),
+        ),
+      );
+      expect(insert).not.toHaveBeenCalled();
+    },
+  );
+
+  test("reports every broken field at once", async () => {
+    const { insert } = fakeSupabase();
+
+    const state = await createEntry(
+      PROJECT_ID,
+      initialEntryFormState,
+      form({
+        date: "2999-01-01",
+        hours: "25",
+        type: "",
+        details: "",
+        link: "not a url",
+      }),
+    );
+
+    expect(Object.keys(state.fieldErrors)).toEqual([
+      "date",
+      "hours",
+      "type",
+      "details",
+      "link",
+    ]);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  test("saves today's date at UTC+14 and the trimmed values", async () => {
+    const { insert } = fakeSupabase();
+
+    const state = await createEntry(
+      PROJECT_ID,
+      initialEntryFormState,
+      form({
+        ...workEntry,
+        date: "2026-11-30",
+        hours: " 24 ",
+        details: "  Wrote the migration.  ",
+        link: "  https://example.com/pr/1  ",
+      }),
+    );
+
+    expect(state.status).toBe("success");
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entry_date: "2026-11-30",
+        hours: 24,
+        details: "Wrote the migration.",
+        link: "https://example.com/pr/1",
+      }),
+    );
   });
 });

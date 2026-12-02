@@ -26,8 +26,9 @@ function formatDate(entryDate: string): string {
   return Number.isNaN(date.getTime()) ? entryDate : dateFormat.format(date);
 }
 
-// Link format is not validated yet, so only plain web addresses become
-// clickable. Anything else (for example a javascript: address) stays text.
+// New links are validated as http or https addresses on the server, but rows
+// saved before that rule may hold anything. So only plain web addresses become
+// clickable here. Anything else (for example a javascript: address) stays text.
 function isWebAddress(link: string): boolean {
   return /^https?:\/\//i.test(link);
 }

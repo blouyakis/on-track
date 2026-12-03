@@ -190,10 +190,12 @@ Every pull request goes through eight stages. GitHub Actions runs the first six,
 
 GitHub Actions runs two workflows.
 
-- **`ci.yml`** runs on every pull request and every push to `main`: lint and format check, type check, tests with coverage, build, `npm audit`, and the end-to-end tests (the `e2e` job, which starts the local Supabase stack in the runner).
+- **`ci.yml`** runs on every pull request and every push to `main`: lint and format check, type check, tests with coverage, build, `npm audit`, the end-to-end tests (the `e2e` job, which starts the local Supabase stack in the runner), and the Gitleaks secret scan.
 - **`ai-review.yml`** has Claude review the pull request and post its findings as PR comments (inline comments plus one summary). It reviews with the C.L.E.A.R. framework (Context, Logic, Evidence, Architecture, Risk), with the `CLAUDE.md` conventions filed under each letter, and labels each comment with [Conventional Comments](https://conventionalcomments.org/) plus its C.L.E.A.R. letter (for example `issue (blocking, Risk):`). It runs when a pull request is opened, reopened, or marked ready for review; drafts are skipped. To review again after new pushes, post a comment on the pull request that starts with `@claude review`. Only the repo owner, members, and collaborators can trigger it, and a new run cancels one still in progress for the same pull request. The comment trigger only works once the workflow is on `main`. Pull requests from forks are not reviewed, even on an `@claude review` comment, so open them from a branch in this repo.
 
-The `e2e` job needs no secrets: it uses the local stack's default URL and publishable key. To block merging when it fails, the repo owner marks it as a required check (Settings → Branches or Rules, required status checks); a check can only be picked there after it has run once.
+All eight `ci.yml` jobs (`install`, `lint`, `typecheck`, `test`, `build`, `audit`, `e2e` and `gitleaks`) are required checks in the `main` ruleset, so a pull request cannot merge until they pass. A new job becomes required only when the repo owner adds it to the ruleset (Settings → Rules → Rulesets), and a check can only be picked there after it has run once.
+
+The `e2e` job needs no secrets: it uses the local stack's default URL and publishable key.
 
 The AI review needs an `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions), which the repo owner adds. The key is never stored in the repo.
 
@@ -267,7 +269,7 @@ Four gates check every change. `CLAUDE.md` has the OWASP top 10 notes for this a
 
 | Gate                  | What it does                                                                                                                                    | Where                                                                                          |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 1. Secrets            | Gitleaks refuses a commit that adds a key, a token or a password. The same scan runs over the whole history in CI.                              | `.githooks/pre-commit`, `.gitleaks.toml`, and the `gitleaks` job in `.github/workflows/ci.yml` |
+| 1. Secrets            | Gitleaks refuses a commit that adds a key, a token or a password. The same scan runs over the whole history in CI. It is a required check.      | `.githooks/pre-commit`, `.gitleaks.toml`, and the `gitleaks` job in `.github/workflows/ci.yml` |
 | 2. Dependencies       | `npm audit --audit-level=high` fails the build on a known vulnerability. It is a required check.                                                | The `audit` job in `ci.yml`                                                                    |
 | 3. Security review    | The `security-reviewer` sub-agent reads a pull request for access-control, database, validation and secrets problems before it is marked ready. | `.claude/agents/security-reviewer.md`, with its runs in `docs/agents/`                         |
 | 4. Definition of Done | Each issue carries security acceptance criteria, and a change is not done until they are met.                                                   | "Definition of done" in `docs/PRD.md`, and the issue template in `.github/ISSUE_TEMPLATE/`     |

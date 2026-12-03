@@ -122,3 +122,84 @@ export async function createEntry(
     values: null,
   };
 }
+
+// `entryId` is bound by the edit form. Only the entry's own fields are sent
+// to the database: never its project or its author.
+export async function updateEntry(
+  entryId: string,
+  _previous: EntryFormState,
+  formData: FormData,
+): Promise<EntryFormState> {
+  const type = text(formData, "type");
+  const values: EntryFormValues = {
+    date: text(formData, "date"),
+    hours: text(formData, "hours"),
+    details: text(formData, "details"),
+    link: text(formData, "link"),
+    attendees: text(formData, "attendees"),
+    decisions: text(formData, "decisions"),
+    action_items: text(formData, "action_items"),
+  };
+
+  const failure = (
+    message: string | null,
+    fieldErrors: EntryFormState["fieldErrors"] = {},
+  ): EntryFormState => ({ status: "error", message, fieldErrors, values });
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return failure("Sign in to edit an entry.");
+  }
+
+  const result = validateEntry(
+    { ...values, type },
+    todayForEntries(new Date()),
+  );
+  if (!result.ok) {
+    const fieldErrors: EntryFormState["fieldErrors"] = {};
+    for (const { field, message } of result.errors) {
+      fieldErrors[field] = message;
+    }
+    return failure(null, fieldErrors);
+  }
+  const entry = result.entry;
+
+  const isMeeting = isMeetingStyleType(entry.type);
+  const { data, error } = await supabase
+    .from("entries")
+    .update({
+      entry_date: entry.date,
+      hours: entry.hours,
+      type: entry.type,
+      details: entry.details,
+      link: entry.link,
+      attendees: isMeeting ? textOrNull(values.attendees) : null,
+      decisions: isMeeting ? textOrNull(values.decisions) : null,
+      action_items: isMeeting ? textOrNull(values.action_items) : null,
+    })
+    .eq("id", entryId)
+    .select("id");
+
+  if (error) {
+    console.error("Updating an entry failed:", error.message);
+    return failure(
+      "The entry could not be saved. Check the fields and try again.",
+    );
+  }
+  // Row Level Security hides a row the user may not change, so an update
+  // that matched nothing is reported, not treated as saved.
+  if (!Array.isArray(data) || data.length === 0) {
+    return failure("This entry does not exist, or you cannot change it.");
+  }
+
+  refresh();
+  return {
+    status: "success",
+    message: "Entry updated.",
+    fieldErrors: {},
+    values: null,
+  };
+}

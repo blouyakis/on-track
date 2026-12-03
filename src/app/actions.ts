@@ -3,7 +3,12 @@
 import { refresh } from "next/cache";
 import type { EntryFormState, EntryFormValues } from "@/app/entry-form-state";
 import { isMeetingStyleType } from "@/lib/entry-types";
-import { todayForEntries, validateEntry } from "@/lib/entry-validation";
+import {
+  todayForEntries,
+  validateEntry,
+  type EntryFieldError,
+  type ValidEntry,
+} from "@/lib/entry-validation";
 import { createClient } from "@/utils/supabase/server";
 
 type MembershipRow = { project_id: string; role: string };
@@ -28,6 +33,59 @@ function textOrNull(value: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+// What the entry form posts, as raw text. The type is kept apart because it
+// is not sent back to the form on an error.
+function readEntryForm(formData: FormData): {
+  type: string;
+  values: EntryFormValues;
+} {
+  return {
+    type: text(formData, "type"),
+    values: {
+      date: text(formData, "date"),
+      hours: text(formData, "hours"),
+      details: text(formData, "details"),
+      link: text(formData, "link"),
+      attendees: text(formData, "attendees"),
+      decisions: text(formData, "decisions"),
+      action_items: text(formData, "action_items"),
+    },
+  };
+}
+
+function failureWith(values: EntryFormValues) {
+  return (
+    message: string | null,
+    fieldErrors: EntryFormState["fieldErrors"] = {},
+  ): EntryFormState => ({ status: "error", message, fieldErrors, values });
+}
+
+function fieldErrorsFrom(
+  errors: readonly EntryFieldError[],
+): EntryFormState["fieldErrors"] {
+  const fieldErrors: EntryFormState["fieldErrors"] = {};
+  for (const { field, message } of errors) {
+    fieldErrors[field] = message;
+  }
+  return fieldErrors;
+}
+
+// The entry's own columns. Only meeting-style types keep attendees,
+// decisions and action items.
+function entryColumns(entry: ValidEntry, values: EntryFormValues) {
+  const isMeeting = isMeetingStyleType(entry.type);
+  return {
+    entry_date: entry.date,
+    hours: entry.hours,
+    type: entry.type,
+    details: entry.details,
+    link: entry.link,
+    attendees: isMeeting ? textOrNull(values.attendees) : null,
+    decisions: isMeeting ? textOrNull(values.decisions) : null,
+    action_items: isMeeting ? textOrNull(values.action_items) : null,
+  };
+}
+
 // `projectId` is bound by the entry form and says which project the entry is
 // for. It comes from the client, so it is only a request: the membership
 // looked up below decides whether the user may add to that project.
@@ -36,21 +94,8 @@ export async function createEntry(
   _previous: EntryFormState,
   formData: FormData,
 ): Promise<EntryFormState> {
-  const type = text(formData, "type");
-  const values: EntryFormValues = {
-    date: text(formData, "date"),
-    hours: text(formData, "hours"),
-    details: text(formData, "details"),
-    link: text(formData, "link"),
-    attendees: text(formData, "attendees"),
-    decisions: text(formData, "decisions"),
-    action_items: text(formData, "action_items"),
-  };
-
-  const failure = (
-    message: string | null,
-    fieldErrors: EntryFormState["fieldErrors"] = {},
-  ): EntryFormState => ({ status: "error", message, fieldErrors, values });
+  const { type, values } = readEntryForm(formData);
+  const failure = failureWith(values);
 
   // 1. Who is asking? Never assume the page already checked.
   const supabase = await createClient();
@@ -83,27 +128,14 @@ export async function createEntry(
     todayForEntries(new Date()),
   );
   if (!result.ok) {
-    const fieldErrors: EntryFormState["fieldErrors"] = {};
-    for (const { field, message } of result.errors) {
-      fieldErrors[field] = message;
-    }
-    return failure(null, fieldErrors);
+    return failure(null, fieldErrorsFrom(result.errors));
   }
-  const entry = result.entry;
 
   // 4. Only meeting-style types keep attendees, decisions and action items.
-  const isMeeting = isMeetingStyleType(entry.type);
   const { error } = await supabase.from("entries").insert({
     project_id: membership.project_id,
     author_id: user.id,
-    entry_date: entry.date,
-    hours: entry.hours,
-    type: entry.type,
-    details: entry.details,
-    link: entry.link,
-    attendees: isMeeting ? textOrNull(values.attendees) : null,
-    decisions: isMeeting ? textOrNull(values.decisions) : null,
-    action_items: isMeeting ? textOrNull(values.action_items) : null,
+    ...entryColumns(result.entry, values),
   });
 
   if (error) {
@@ -130,21 +162,8 @@ export async function updateEntry(
   _previous: EntryFormState,
   formData: FormData,
 ): Promise<EntryFormState> {
-  const type = text(formData, "type");
-  const values: EntryFormValues = {
-    date: text(formData, "date"),
-    hours: text(formData, "hours"),
-    details: text(formData, "details"),
-    link: text(formData, "link"),
-    attendees: text(formData, "attendees"),
-    decisions: text(formData, "decisions"),
-    action_items: text(formData, "action_items"),
-  };
-
-  const failure = (
-    message: string | null,
-    fieldErrors: EntryFormState["fieldErrors"] = {},
-  ): EntryFormState => ({ status: "error", message, fieldErrors, values });
+  const { type, values } = readEntryForm(formData);
+  const failure = failureWith(values);
 
   const supabase = await createClient();
   const {
@@ -159,27 +178,12 @@ export async function updateEntry(
     todayForEntries(new Date()),
   );
   if (!result.ok) {
-    const fieldErrors: EntryFormState["fieldErrors"] = {};
-    for (const { field, message } of result.errors) {
-      fieldErrors[field] = message;
-    }
-    return failure(null, fieldErrors);
+    return failure(null, fieldErrorsFrom(result.errors));
   }
-  const entry = result.entry;
 
-  const isMeeting = isMeetingStyleType(entry.type);
   const { data, error } = await supabase
     .from("entries")
-    .update({
-      entry_date: entry.date,
-      hours: entry.hours,
-      type: entry.type,
-      details: entry.details,
-      link: entry.link,
-      attendees: isMeeting ? textOrNull(values.attendees) : null,
-      decisions: isMeeting ? textOrNull(values.decisions) : null,
-      action_items: isMeeting ? textOrNull(values.action_items) : null,
-    })
+    .update(entryColumns(result.entry, values))
     .eq("id", entryId)
     .select("id");
 

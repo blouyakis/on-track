@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(14);
 
 -- Olivia oversees Capstone, where Carl and Cara are contributors. Sam
 -- oversees a second project, where Carl is also a contributor. Sam has no
@@ -269,6 +269,27 @@ select throws_ok(
   '42501',
   null,
   'a signed-out visitor cannot read entries'
+);
+
+select throws_ok(
+  $$
+    update public.entries
+    set details = 'Changed by a visitor'
+    where id = 'e0000000-0000-4000-8000-00000000000e'
+  $$,
+  '42501',
+  null,
+  'a signed-out visitor cannot edit entries'
+);
+
+select throws_ok(
+  $$
+    delete from public.entries
+    where id = 'e0000000-0000-4000-8000-00000000000e'
+  $$,
+  '42501',
+  null,
+  'a signed-out visitor cannot delete entries'
 );
 
 reset role;

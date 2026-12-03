@@ -1,3 +1,4 @@
+import { EntryControls } from "@/components/entry-controls";
 import { ENTRY_TYPE_LABELS, isEntryType } from "@/lib/entry-types";
 
 export type EntryRow = {
@@ -45,11 +46,15 @@ export function EntryList({
   entries,
   currentUserId,
   authorEmails,
+  editableEntryIds = new Set<string>(),
 }: {
   entries: readonly EntryRow[];
   currentUserId: string;
   // The email of each member of the project, by user id.
   authorEmails: ReadonlyMap<string, string>;
+  // The entries the server says this user may edit and delete. Left out,
+  // no entry gets the controls.
+  editableEntryIds?: ReadonlySet<string>;
 }) {
   if (entries.length === 0) {
     return (
@@ -66,66 +71,95 @@ export function EntryList({
           key={entry.id}
           className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
         >
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-            <time dateTime={entry.entry_date} className="font-semibold">
-              {formatDate(entry.entry_date)}
-            </time>
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
-              {isEntryType(entry.type)
-                ? ENTRY_TYPE_LABELS[entry.type]
-                : entry.type}
-            </span>
-            <span className="tabular-nums">{entry.hours} h</span>
-            <span className="text-zinc-600 dark:text-zinc-400">
-              {authorLabel(
-                authorEmails.get(entry.author_id),
-                entry.author_id === currentUserId,
-              )}
-            </span>
-          </div>
-
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-            {entry.details}
-          </p>
-
-          {entry.link &&
-            (isWebAddress(entry.link) ? (
-              <a
-                href={entry.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block break-all text-sm underline"
-              >
-                {entry.link}
-              </a>
-            ) : (
-              <p className="mt-2 break-all text-sm">{entry.link}</p>
-            ))}
-
-          {(entry.attendees || entry.decisions || entry.action_items) && (
-            <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-              {entry.attendees && (
-                <>
-                  <dt className="font-medium">Attendees</dt>
-                  <dd className="whitespace-pre-wrap">{entry.attendees}</dd>
-                </>
-              )}
-              {entry.decisions && (
-                <>
-                  <dt className="font-medium">Decisions made</dt>
-                  <dd className="whitespace-pre-wrap">{entry.decisions}</dd>
-                </>
-              )}
-              {entry.action_items && (
-                <>
-                  <dt className="font-medium">Action items</dt>
-                  <dd className="whitespace-pre-wrap">{entry.action_items}</dd>
-                </>
-              )}
-            </dl>
+          {editableEntryIds.has(entry.id) ? (
+            <EntryControls entry={entry}>
+              <EntryDetails
+                entry={entry}
+                currentUserId={currentUserId}
+                authorEmails={authorEmails}
+              />
+            </EntryControls>
+          ) : (
+            <EntryDetails
+              entry={entry}
+              currentUserId={currentUserId}
+              authorEmails={authorEmails}
+            />
           )}
         </li>
       ))}
     </ul>
+  );
+}
+
+// One entry as the log shows it.
+function EntryDetails({
+  entry,
+  currentUserId,
+  authorEmails,
+}: {
+  entry: EntryRow;
+  currentUserId: string;
+  authorEmails: ReadonlyMap<string, string>;
+}) {
+  return (
+    <>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+        <time dateTime={entry.entry_date} className="font-semibold">
+          {formatDate(entry.entry_date)}
+        </time>
+        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
+          {isEntryType(entry.type) ? ENTRY_TYPE_LABELS[entry.type] : entry.type}
+        </span>
+        <span className="tabular-nums">{entry.hours} h</span>
+        <span className="text-zinc-600 dark:text-zinc-400">
+          {authorLabel(
+            authorEmails.get(entry.author_id),
+            entry.author_id === currentUserId,
+          )}
+        </span>
+      </div>
+
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+        {entry.details}
+      </p>
+
+      {entry.link &&
+        (isWebAddress(entry.link) ? (
+          <a
+            href={entry.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block break-all text-sm underline"
+          >
+            {entry.link}
+          </a>
+        ) : (
+          <p className="mt-2 break-all text-sm">{entry.link}</p>
+        ))}
+
+      {(entry.attendees || entry.decisions || entry.action_items) && (
+        <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+          {entry.attendees && (
+            <>
+              <dt className="font-medium">Attendees</dt>
+              <dd className="whitespace-pre-wrap">{entry.attendees}</dd>
+            </>
+          )}
+          {entry.decisions && (
+            <>
+              <dt className="font-medium">Decisions made</dt>
+              <dd className="whitespace-pre-wrap">{entry.decisions}</dd>
+            </>
+          )}
+          {entry.action_items && (
+            <>
+              <dt className="font-medium">Action items</dt>
+              <dd className="whitespace-pre-wrap">{entry.action_items}</dd>
+            </>
+          )}
+        </dl>
+      )}
+    </>
   );
 }

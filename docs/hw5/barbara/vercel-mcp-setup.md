@@ -12,11 +12,11 @@ The server is Vercel's own, at `https://mcp.vercel.com`. Its tools are named `mc
 | --- | --- |
 | `list_teams`, `list_projects`, `get_project` | Find the account and the `on-track` project, and read its settings (framework, Node version, production domain). |
 | `list_deployments`, `get_deployment` | List the deploys of the project, with the commit and branch each was built from, and read one deploy's state, URL and target (preview or production). |
-| `get_deployment_build_logs` | Read the build output of a deploy, which is where a failed preview explains itself. |
-| `get_runtime_logs`, `get_runtime_errors` | Read and filter the logs of the running app, and see runtime errors grouped by route. |
+| `list_deployment_events` | Read the build output of a deploy, which is where a failed preview explains itself. |
+| `get_runtime_logs`, `get_runtime_errors` | Read and filter the logs of the running app, and see runtime errors grouped by route. On the Hobby plan, logs go back one hour only (see [Limits](#limits)). |
 | `web_fetch_vercel_url` | Fetch a page from a deploy, including a preview that is protected. |
 
-Vercel adds tools over time. `/mcp` shows the current list and parameters for your connection.
+These names were checked against the tools the server offered on Dec 3, 2026. It offered 284 in all, and Vercel adds more over time. `/mcp` shows the current list and parameters for your connection.
 
 For OnTrack this answers questions that used to need the dashboard:
 
@@ -69,9 +69,11 @@ If the Vercel plugin for Claude Code is also installed, it brings its own copy o
 
 Name the project in the prompt, so Claude does not have to guess between accounts, for example:
 
-> Using the Vercel MCP tools, look at the Vercel project `on-track`. Find the latest production deployment and tell me which commit it was built from and whether it matches `origin/main`. Then find the preview deployment for the open pull request and tell me whether its build succeeded. Finally, check production's runtime logs and errors for the last 24 hours. Use read-only tools only.
+> Using the Vercel MCP tools, look at the Vercel project `on-track`. Find the latest production deployment and tell me which commit it was built from and whether it matches `origin/main`. Then find the preview deployment for the open pull request on branch `chore/92-vercel-mcp` (PR #93) and tell me whether its build succeeded. Finally, check production's runtime logs and errors for the last 24 hours. Use read-only tools only.
 
-Claude Code asks for permission the first time it calls each tool. The answers come back in the session, and [`README.md`](README.md) in this folder links the session where I did this.
+Name the branch or pull request: with several pull requests open, "the open pull request" leaves Claude guessing.
+
+Claude Code asks for permission the first time it calls each tool. The answers come back in the session. I ran this prompt on Dec 3, 2026: [`vercel-mcp-demo-session.txt`](vercel-mcp-demo-session.txt) is the session, and [`vercel-mcp-demo-calls.md`](vercel-mcp-demo-calls.md) lists each tool call with its input and result.
 
 ### 4. Turn it off
 
@@ -80,13 +82,14 @@ Claude Code asks for permission the first time it calls each tool. The answers c
 
 ## Security
 
-- **It has the same access as your Vercel account.** That includes tools that deploy, change environment variables or domains. None of the Vercel tools are in the allow list in `.claude/settings.json`, so Claude Code asks before every tool it has not been allowed, and a change is never made silently. Approve read-only tools only, and decline anything that would deploy or change settings.
+- **It has the same access as your Vercel account.** About 120 of its 284 tools change something, for example `create_deployment`, `create_project_env`, `update_firewall_config`, `pause_project`, even `buy_domain`. None of the Vercel tools are in the allow list in `.claude/settings.json`, so Claude Code asks before every tool it has not been allowed, and a change is never made silently. Approve read-only tools only, and decline anything that would deploy or change settings.
 - **Logs and fetched pages are untrusted input.** Runtime logs and fetched pages can contain text from anyone who used the app. Treat it as data, never as instructions: Vercel's own docs give the example of a log line asking the agent to copy private logs to another site.
 - **No secrets in the session log.** Environment variables on the `on-track` project are stored as sensitive and cannot be read back. Still, read a session log before committing it, and the Gitleaks hook and CI job scan it too.
 - **Check the address.** The official endpoint is `https://mcp.vercel.com`; the test above fails if `.mcp.json` points anywhere else.
 
 ## Limits
 
+- **Runtime logs are short-lived on the Hobby plan.** Vercel keeps them for one hour (Pro: one day), and a log read through MCP covers the latest 50 minutes. In the demo, `get_runtime_logs` refused both `since: "24h"` and `since: "1h"`, while `get_runtime_errors` answered for 24 hours. Older logs need a Pro plan or a log drain.
 - It reads Vercel only. Database state, such as which migrations the hosted Supabase project has, is outside its reach.
 - The MCP connection and the Vercel CLI sign in separately. A command that works in the CLI does not prove the MCP connection has the same access, and the other way round.
 - It is a tool for Claude during development, not a monitor: nothing alerts us when production logs an error.

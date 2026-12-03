@@ -294,10 +294,15 @@ export async function deleteEntry(
     return failure("Sign in to delete an entry.");
   }
 
+  if (!(await mayModifyEntry(supabase, user.id, entryId))) {
+    return failure(CANNOT_CHANGE_ENTRY);
+  }
+
   const { data, error } = await supabase
     .from("entries")
     .delete()
     .eq("id", entryId)
+    .eq("author_id", user.id)
     .select("id");
 
   if (error) {

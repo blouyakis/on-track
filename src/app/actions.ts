@@ -9,6 +9,7 @@ import {
   type EntryFieldError,
   type ValidEntry,
 } from "@/lib/entry-validation";
+import { canModifyEntry, type Membership } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
 
 type MembershipRow = { project_id: string; role: string };
@@ -155,6 +156,58 @@ export async function createEntry(
   };
 }
 
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+// The same answer for an entry that does not exist, one Row Level Security
+// hides, and one the user may read but not change.
+const CANNOT_CHANGE_ENTRY =
+  "This entry does not exist, or you cannot change it.";
+
+// The entry id comes from the client, so it is only a request. The entry is
+// read as this user sees it, the membership in its project is looked up
+// here, and the visibility rule in src/lib/ decides.
+async function mayModifyEntry(
+  supabase: SupabaseClient,
+  userId: string,
+  entryId: string,
+): Promise<boolean> {
+  const { data: entryData } = await supabase
+    .from("entries")
+    .select("id, project_id, author_id")
+    .eq("id", entryId)
+    .maybeSingle();
+  const entry: unknown = entryData;
+  if (typeof entry !== "object" || entry === null) return false;
+  const { id, project_id, author_id } = entry as Record<string, unknown>;
+  if (
+    typeof id !== "string" ||
+    typeof project_id !== "string" ||
+    typeof author_id !== "string"
+  ) {
+    return false;
+  }
+
+  const { data: membershipData } = await supabase
+    .from("memberships")
+    .select("project_id, role")
+    .eq("user_id", userId)
+    .eq("project_id", project_id)
+    .limit(1)
+    .maybeSingle();
+  const membership = toMembership(membershipData);
+  const memberships: Membership[] =
+    membership &&
+    (membership.role === "contributor" || membership.role === "overseer")
+      ? [{ userId, projectId: membership.project_id, role: membership.role }]
+      : [];
+
+  return canModifyEntry(
+    userId,
+    { id, projectId: project_id, authorId: author_id },
+    memberships,
+  );
+}
+
 // `entryId` is bound by the edit form. Only the entry's own fields are sent
 // to the database: never its project or its author.
 export async function updateEntry(
@@ -173,6 +226,10 @@ export async function updateEntry(
     return failure("Sign in to edit an entry.");
   }
 
+  if (!(await mayModifyEntry(supabase, user.id, entryId))) {
+    return failure(CANNOT_CHANGE_ENTRY);
+  }
+
   const result = validateEntry(
     { ...values, type },
     todayForEntries(new Date()),
@@ -185,6 +242,7 @@ export async function updateEntry(
     .from("entries")
     .update(entryColumns(result.entry, values))
     .eq("id", entryId)
+    .eq("author_id", user.id)
     .select("id");
 
   if (error) {
@@ -196,7 +254,7 @@ export async function updateEntry(
   // Row Level Security hides a row the user may not change, so an update
   // that matched nothing is reported, not treated as saved.
   if (!Array.isArray(data) || data.length === 0) {
-    return failure("This entry does not exist, or you cannot change it.");
+    return failure(CANNOT_CHANGE_ENTRY);
   }
 
   refresh();

@@ -53,8 +53,3 @@ Appending new entries works as in v1. Steps 1 to 10 only gain pointers to the co
 | Second correction, Nov 30 (PR #76) | [`fix-27-session.txt`](../../skills/log/fix-27-session.txt) | After Barbara's review said her message was a review hand-off, not a standup, `/log fix 27` turned entry 27 back into a Review and removed `docs/sprints/sprint-1/standups/2026-11-29-barbara.md` with one `rm`, after showing its full content. This is the first run that removes a standup file. |
 
 Barbara also ran v2 to add entries 30 to 33 ([`entries-30-33-session.txt`](../../skills/log/entries-30-33-session.txt), PR #80). It caught a clash with entry numbers in my open PR #76 before writing.
-
-## What v2 still does not cover
-
-- No real run has shown the "already on `main`" notice, or renaming a standup file. Both are only in the skill's text.
-- When a correction removes a standup file, the `-2` and `-3` suffixes of that day's other files stay as they are; `/log` only points it out.

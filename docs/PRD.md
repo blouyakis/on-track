@@ -43,7 +43,7 @@ Nobody can see a project they do not belong to.
 ### Entries
 - Fields: date, hours, type, details, optional link.
 - Hours are the time the entry's own activity took: a meeting's length, the time a review took, the work in a Work entry. Coding time goes in its own Work entries.
-- Hours back-filled from an AI estimate must say "Hours estimated" in the entry's details. This is a convention for contributors; the app does not check it.
+- Hours back-filled from an AI estimate should say "Hours estimated" in the entry's details. This is a convention for contributors; the app does not check it.
 - Types: Work, Admin, Meeting, Check-in, Standup, Async update, Planning, Sprint planning, Review, Retrospective, Other. Each of the eleven is its own separate type; none are combined or treated as aliases of another.
 - Meeting, Check-in, Standup, Planning, Sprint planning, Review, and Retrospective entries add: attendees, decisions made, action items.
 - A Contributor can edit or delete only their own entries.

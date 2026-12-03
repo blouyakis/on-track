@@ -1,7 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
-import type { EntryFormState, EntryFormValues } from "@/app/entry-form-state";
+import type {
+  EntryDeleteState,
+  EntryFormState,
+  EntryFormValues,
+} from "@/app/entry-form-state";
 import { isMeetingStyleType } from "@/lib/entry-types";
 import {
   todayForEntries,
@@ -267,4 +271,43 @@ export async function updateEntry(
     fieldErrors: {},
     values: null,
   };
+}
+
+// `entryId` is bound by the entry's delete control, after the user has
+// confirmed. It is only a request; nothing is read from the form.
+export async function deleteEntry(
+  entryId: string,
+  // useActionState passes the previous state first; this action needs none.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _previous: EntryDeleteState,
+): Promise<EntryDeleteState> {
+  const failure = (message: string): EntryDeleteState => ({
+    status: "error",
+    message,
+  });
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return failure("Sign in to delete an entry.");
+  }
+
+  const { data, error } = await supabase
+    .from("entries")
+    .delete()
+    .eq("id", entryId)
+    .select("id");
+
+  if (error) {
+    console.error("Deleting an entry failed:", error.message);
+    return failure("The entry could not be deleted. Try again.");
+  }
+  if (!Array.isArray(data) || data.length === 0) {
+    return failure(CANNOT_CHANGE_ENTRY);
+  }
+
+  refresh();
+  return { status: "success", message: "Entry deleted." };
 }

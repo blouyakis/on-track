@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(12);
 
 -- Olivia oversees Capstone, where Carl and Cara are contributors. Sam
 -- oversees a second project, where Carl is also a contributor. Sam has no
@@ -201,6 +201,39 @@ select is(
   1,
   'a user with no membership cannot delete the project''s entries'
 );
+
+-- ---------------------------------------------------------------------------
+-- Editing changes the entry's own fields, not where it belongs
+-- ---------------------------------------------------------------------------
+
+-- Carl is a contributor in both projects, so the update policy alone would
+-- let him move his Capstone entry into Sam's project.
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "role": "authenticated"}';
+
+select throws_ok(
+  $$
+    update public.entries
+    set project_id = '20000000-0000-4000-8000-000000000002'
+    where id = 'c0000000-0000-4000-8000-00000000000c'
+  $$,
+  '42501',
+  null,
+  'a contributor cannot move their entry to another project'
+);
+
+select throws_ok(
+  $$
+    update public.entries
+    set created_at = '2020-01-01T00:00:00Z'
+    where id = 'c0000000-0000-4000-8000-00000000000c'
+  $$,
+  '42501',
+  null,
+  'a contributor cannot change when their entry was created'
+);
+
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- A contributor deletes their own entry

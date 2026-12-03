@@ -376,3 +376,64 @@ describe("deleteEntry, the author deleting their own entry", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 });
+
+describe("deleteEntry, only the author may delete", () => {
+  const TEAMMATE_ID = "a-teammate";
+  const REFUSED = "This entry does not exist, or you cannot change it.";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  test("refuses another contributor's entry and deletes nothing", async () => {
+    const { entriesTable } = fakeSupabase({
+      entry: { id: ENTRY_ID, project_id: PROJECT_ID, author_id: TEAMMATE_ID },
+    });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.status).toBe("error");
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.delete).not.toHaveBeenCalled();
+  });
+
+  test("refuses the overseer and deletes nothing", async () => {
+    const { entriesTable } = fakeSupabase({
+      entry: { id: ENTRY_ID, project_id: PROJECT_ID, author_id: TEAMMATE_ID },
+      membership: { project_id: PROJECT_ID, role: "overseer" },
+    });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.delete).not.toHaveBeenCalled();
+  });
+
+  test("refuses a user with no membership in the entry's project", async () => {
+    const { entriesTable } = fakeSupabase({ membership: null });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.delete).not.toHaveBeenCalled();
+  });
+
+  test("gives the same answer for an entry that does not exist or is hidden", async () => {
+    const { entriesTable } = fakeSupabase({ entry: null });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.delete).not.toHaveBeenCalled();
+  });
+
+  test("limits the delete to the signed-in author's row", async () => {
+    const { deleteChain } = fakeSupabase();
+
+    await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(deleteChain.eq).toHaveBeenCalledWith("id", ENTRY_ID);
+    expect(deleteChain.eq).toHaveBeenCalledWith("author_id", USER_ID);
+  });
+});

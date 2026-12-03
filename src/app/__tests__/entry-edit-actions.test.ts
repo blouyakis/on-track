@@ -58,7 +58,9 @@ function fakeSupabase({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({ data: entry, error: null }),
-    update: vi.fn(() => updateChain),
+    update: vi.fn<(row: Record<string, unknown>) => typeof updateChain>(
+      () => updateChain,
+    ),
     delete: vi.fn(() => deleteChain),
   };
 

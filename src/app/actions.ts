@@ -24,6 +24,25 @@ function toMembership(row: unknown): MembershipRow | null {
     : null;
 }
 
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+// The signed-in user's membership in one project, looked up on the server,
+// or null when they have none.
+async function loadMembership(
+  supabase: SupabaseClient,
+  userId: string,
+  projectId: string,
+): Promise<MembershipRow | null> {
+  const { data } = await supabase
+    .from("memberships")
+    .select("project_id, role")
+    .eq("user_id", userId)
+    .eq("project_id", projectId)
+    .limit(1)
+    .maybeSingle();
+  return toMembership(data);
+}
+
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
@@ -110,14 +129,7 @@ export async function createEntry(
   // 2. The role comes from the user's membership in the requested project,
   //    looked up here. Nothing about the project or the role is read from
   //    the form. No membership, no entry.
-  const { data } = await supabase
-    .from("memberships")
-    .select("project_id, role")
-    .eq("user_id", user.id)
-    .eq("project_id", projectId)
-    .limit(1)
-    .maybeSingle();
-  const membership = toMembership(data);
+  const membership = await loadMembership(supabase, user.id, projectId);
   if (!membership || membership.role !== "contributor") {
     return failure("Only contributors on a project can add entries.");
   }
@@ -156,8 +168,6 @@ export async function createEntry(
   };
 }
 
-type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
-
 // The same answer for an entry that does not exist, one Row Level Security
 // hides, and one the user may read but not change.
 const CANNOT_CHANGE_ENTRY =
@@ -187,14 +197,7 @@ async function mayModifyEntry(
     return false;
   }
 
-  const { data: membershipData } = await supabase
-    .from("memberships")
-    .select("project_id, role")
-    .eq("user_id", userId)
-    .eq("project_id", project_id)
-    .limit(1)
-    .maybeSingle();
-  const membership = toMembership(membershipData);
+  const membership = await loadMembership(supabase, userId, project_id);
   const memberships: Membership[] =
     membership &&
     (membership.role === "contributor" || membership.role === "overseer")

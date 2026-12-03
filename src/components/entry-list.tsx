@@ -66,28 +66,27 @@ export function EntryList({
 
   return (
     <ul className="flex flex-col gap-3">
-      {entries.map((entry) => (
-        <li
-          key={entry.id}
-          className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
-        >
-          {editableEntryIds.has(entry.id) ? (
-            <EntryControls entry={entry}>
-              <EntryDetails
-                entry={entry}
-                currentUserId={currentUserId}
-                authorEmails={authorEmails}
-              />
-            </EntryControls>
-          ) : (
-            <EntryDetails
-              entry={entry}
-              currentUserId={currentUserId}
-              authorEmails={authorEmails}
-            />
-          )}
-        </li>
-      ))}
+      {entries.map((entry) => {
+        const details = (
+          <EntryDetails
+            entry={entry}
+            currentUserId={currentUserId}
+            authorEmails={authorEmails}
+          />
+        );
+        return (
+          <li
+            key={entry.id}
+            className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+          >
+            {editableEntryIds.has(entry.id) ? (
+              <EntryControls entry={entry}>{details}</EntryControls>
+            ) : (
+              details
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

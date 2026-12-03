@@ -1,7 +1,7 @@
 ---
 name: log
 description: Turn a pasted Slack thread into new entries at the end of docs/communication-log.md, and for a standup also write the per-person file in docs/sprints/sprint-N/standups/. Also corrects an existing entry's Type, fields and standup file when asked. Use when the user runs /log with a Slack thread pasted after it, or with "fix N" and the correction.
-argument-hint: <pasted Slack thread> | fix <entry number>: <what to change>
+argument-hint: "<pasted Slack thread> | fix <entry number>: <what to change>"
 disable-model-invocation: true
 allowed-tools: Read, Bash(gh pr view *), Bash(gh issue view *), Bash(ls *), Bash(git status), Bash(git fetch origin main), Bash(git show origin/main:docs/communication-log.md), Bash(git diff -- docs/communication-log.md docs/sprints/)
 ---

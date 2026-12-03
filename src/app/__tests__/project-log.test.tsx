@@ -24,7 +24,11 @@ vi.mock("next/navigation", () => ({
     throw new Error("NEXT_REDIRECT");
   }),
 }));
-vi.mock("@/app/actions", () => ({ createEntry: vi.fn() }));
+vi.mock("@/app/actions", () => ({
+  createEntry: vi.fn(),
+  updateEntry: vi.fn(),
+  deleteEntry: vi.fn(),
+}));
 vi.mock("@/app/auth-actions", () => ({ signOut: vi.fn() }));
 
 const USER = { id: "user-id", email: "bobbi@example.com" };
@@ -448,6 +452,39 @@ describe("ProjectLog, who logged each entry", () => {
     expect(shownEntries()).toEqual(NEWEST_FIRST);
     expect(entryItem("Newest work.").getByText("Teammate")).toBeTruthy();
     expect(screen.queryByText(/permission denied/)).toBeNull();
+  });
+});
+
+// Which entries get Edit and Delete is decided on the server, from the
+// membership and the visibility rules; the actions check it again.
+describe("ProjectLog, edit and delete controls", () => {
+  test("shows a contributor Edit and Delete on their own entry only", async () => {
+    fakeSupabase({ entries: LOG, members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    const own = entryItem("Oldest work.");
+    expect(own.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(own.getByRole("button", { name: "Delete" })).toBeTruthy();
+
+    const teammates = entryItem("Newest work.");
+    expect(teammates.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(teammates.queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+
+  test("shows the overseer no Edit or Delete on any entry", async () => {
+    fakeSupabase({
+      user: { id: OLIVIA.user_id, email: OLIVIA.email },
+      membership: { project_id: MEMBERSHIP.project_id, role: "overseer" },
+      entries: LOG,
+      members: MEMBERS,
+    });
+
+    render(await ProjectLog(onProject()));
+
+    const log = projectLog();
+    expect(log.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(log.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 });
 

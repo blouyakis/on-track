@@ -5,6 +5,10 @@
       "command": "npx",
       "args": ["-y", "@playwright/mcp@0.0.86", "--isolated"],
       "env": {}
+    },
+    "vercel": {
+      "type": "http",
+      "url": "https://mcp.vercel.com"
     }
   }
 }

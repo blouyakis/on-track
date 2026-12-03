@@ -3,11 +3,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // `.mcp.json` is committed and shared with every teammate, so it must
-// configure the Playwright MCP server reproducibly and must never hold a
-// secret.
+// configure the Playwright and Vercel MCP servers reproducibly and must never
+// hold a secret. The Vercel server signs in with OAuth, so its entry is only
+// a URL.
 
 type McpServer = {
   type?: string;
+  url?: string;
   command?: string;
   args?: string[];
   env?: Record<string, string>;
@@ -99,6 +101,14 @@ describe(".mcp.json", () => {
 
     expect(server).toBeDefined();
     expect(server.args).toContain("--isolated");
+  });
+
+  it("connects to Vercel's official MCP server over HTTP", () => {
+    const server = readMcpConfig().mcpServers.vercel;
+
+    expect(server).toBeDefined();
+    expect(server.type).toBe("http");
+    expect(server.url).toBe("https://mcp.vercel.com");
   });
 
   it("holds no environment variables, headers, or secret-looking values", () => {

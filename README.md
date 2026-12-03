@@ -4,11 +4,70 @@ A shared contribution log for teams. Overseers create projects and share an invi
 
 **Live app:** https://on-track-gamma-two.vercel.app
 
+**Who it is for:** any group that needs a shared record of its work, such as class project teams, workplace teams, clubs and volunteer groups. A project has two roles. **Contributors** log entries and read their project's log. The **Overseer** creates the project, shares its invite code and reads everything in it. Nobody sees a project they do not belong to.
+
 The product spec is in [`docs/PRD.md`](docs/PRD.md). Conventions and the testing strategy are in [`CLAUDE.md`](CLAUDE.md).
+
+**On this page:** [Architecture](#architecture) · [Getting started](#getting-started) · [Environment variables](#environment-variables) · [Commands](#commands) · [Testing](#testing) · [CI](#ci) · [Deployment](#deployment) · [Claude Code setup](#claude-code-setup) · [Database](#database) · [Security gates](#security-gates) · [Known issues](#known-issues)
 
 ## Tech stack
 
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Supabase (PostgreSQL and Auth), Vitest, Playwright.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph browser["Browser"]
+    ui["Pages and forms<br/>React, mostly rendered on the server"]
+  end
+
+  subgraph vercel["Vercel: the Next.js 16 server"]
+    proxy["proxy.ts<br/>refreshes the session, redirects signed-out visitors"]
+    pages["Server Components<br/>home, project log, sign-in, sign-up"]
+    actions["Server actions<br/>auth, projects, entries"]
+    lib["src/lib: pure rules<br/>visibility, validation, filters, summary"]
+  end
+
+  subgraph supabase["Supabase: the hosted project"]
+    auth["Auth<br/>accounts, sessions, email confirmation"]
+    db[("PostgreSQL<br/>projects, memberships, entries<br/>Row Level Security on every table")]
+  end
+
+  ui -->|"page requests and form posts"| proxy
+  proxy --> pages
+  proxy --> actions
+  proxy -->|"checks the session"| auth
+  pages -->|"1. ask the rules"| lib
+  actions -->|"1. ask the rules"| lib
+  pages -->|"2. read as the signed-in user"| db
+  actions -->|"2. write as the signed-in user"| db
+  actions -->|"sign up, sign in, sign out"| auth
+
+  subgraph cicd["GitHub: CI/CD"]
+    pr["Pull request"]
+    ci["GitHub Actions<br/>lint, type check, tests, end-to-end, npm audit, Gitleaks"]
+    review["AI review, then the partner's review"]
+    preview["Vercel preview deploy"]
+    main["Merge to main"]
+    prod["Vercel production deploy"]
+    pr --> ci
+    pr --> review
+    pr --> preview
+    ci --> main
+    review --> main
+    main --> prod
+  end
+
+  prod -.->|"deploys"| vercel
+  preview -.->|"deploys a copy"| vercel
+```
+
+- **Access is enforced twice.** Server code asks the rules in `src/lib/` before it reads or writes, and Row Level Security in the database enforces the same rules again. A page or an action that forgot its check would still get nothing from another project.
+- **The rules are pure functions.** Everything in `src/lib/` takes plain data and returns plain data, with no React, Next.js or Supabase in it, so each rule has unit tests that need no server.
+- **Every query runs as the signed-in user.** The server uses the user's own session with the publishable key. No secret or service-role key is in the app.
+- **The proxy is only a first filter.** It refreshes the session and redirects signed-out visitors. Pages and actions check the session again themselves.
+- **Vercel does the deploys.** GitHub Actions runs the checks; Vercel's GitHub integration builds a preview for each pull request and deploys `main` to production.
 
 ## Prerequisites
 
@@ -74,6 +133,18 @@ npm run format:check # check formatting without changing files (CI runs this)
 npm run typecheck    # type check
 ```
 
+## Testing
+
+| Layer       | Tool                  | What it covers                                                                   | Run it                                              |
+| ----------- | --------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Unit        | Vitest                | The pure rules in `src/lib/`, written test first                                 | `npm test`                                          |
+| Integration | Vitest                | Server actions and pages, with the database mocked at the boundary               | `npm test`                                          |
+| Component   | React Testing Library | Forms, and what each role sees                                                   | `npm test`                                          |
+| Database    | pgTAP                 | What the database enforces itself: Row Level Security and the database functions | `npx supabase test db` (local stack, not in CI yet) |
+| End-to-end  | Playwright            | Full paths through a production build                                            | `npm run test:e2e`                                  |
+
+`npm run test:coverage` prints a coverage table and writes an HTML report to `coverage/`. CI uploads the same report on every run.
+
 ## End-to-end tests
 
 The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved.
@@ -102,12 +173,29 @@ Each run adds one entry to "Demo Project" with details unique to that run, so en
 
 ## CI
 
-GitHub Actions runs two workflows. Vercel builds previews and production separately; see [Deployment](#deployment).
+Every pull request goes through eight stages. GitHub Actions runs the first six, and Vercel runs the two deploys.
 
-- **`ci.yml`** runs on every pull request and every push to `main`: lint and format check, type check, tests with coverage, build, `npm audit`, and the end-to-end tests (the `e2e` job, which starts the local Supabase stack in the runner).
+| Stage                         | What runs                                                          | Where                                                      |
+| ----------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| 1. Lint                       | ESLint, and the Prettier check                                     | `lint` job in `ci.yml`                                     |
+| 2. Type check                 | `next typegen`, then `tsc --noEmit`                                | `typecheck` job in `ci.yml`                                |
+| 3. Unit and integration tests | Vitest with coverage                                               | `test` job in `ci.yml`                                     |
+| 4. End-to-end tests           | Playwright against a production build and the local Supabase stack | `e2e` job in `ci.yml`                                      |
+| 5. Security scan              | `npm audit` at the high level, and Gitleaks over the whole history | `audit` and `gitleaks` jobs in `ci.yml`                    |
+| 6. AI review                  | Claude reviews the pull request with the C.L.E.A.R. framework      | `ai-review.yml`                                            |
+| 7. Preview deploy             | Vercel builds the pull request and comments its URL                | Vercel's GitHub integration, see [Deployment](#deployment) |
+| 8. Production deploy          | A merge to `main` deploys to production                            | Vercel's GitHub integration                                |
+
+`ci.yml` also has an `install` job and a `build` job. A pull request cannot merge until `install`, `lint`, `typecheck`, `test`, `build`, `audit` and `e2e` pass and the other partner has approved it.
+
+GitHub Actions runs two workflows.
+
+- **`ci.yml`** runs on every pull request and every push to `main`: lint and format check, type check, tests with coverage, build, `npm audit`, the end-to-end tests (the `e2e` job, which starts the local Supabase stack in the runner), and the Gitleaks secret scan.
 - **`ai-review.yml`** has Claude review the pull request and post its findings as PR comments (inline comments plus one summary). It reviews with the C.L.E.A.R. framework (Context, Logic, Evidence, Architecture, Risk), with the `CLAUDE.md` conventions filed under each letter, and labels each comment with [Conventional Comments](https://conventionalcomments.org/) plus its C.L.E.A.R. letter (for example `issue (blocking, Risk):`). It runs when a pull request is opened, reopened, or marked ready for review; drafts are skipped. To review again after new pushes, post a comment on the pull request that starts with `@claude review`. Only the repo owner, members, and collaborators can trigger it, and a new run cancels one still in progress for the same pull request. The comment trigger only works once the workflow is on `main`. Pull requests from forks are not reviewed, even on an `@claude review` comment, so open them from a branch in this repo.
 
-The `e2e` job needs no secrets: it uses the local stack's default URL and publishable key. To block merging when it fails, the repo owner marks it as a required check (Settings → Branches or Rules, required status checks); a check can only be picked there after it has run once.
+All eight `ci.yml` jobs (`install`, `lint`, `typecheck`, `test`, `build`, `audit`, `e2e` and `gitleaks`) are required checks in the `main` ruleset, so a pull request cannot merge until they pass. A new job becomes required only when the repo owner adds it to the ruleset (Settings → Rules → Rulesets), and a check can only be picked there after it has run once.
+
+The `e2e` job needs no secrets: it uses the local stack's default URL and publishable key.
 
 The AI review needs an `ANTHROPIC_API_KEY` repository secret (Settings → Secrets and variables → Actions), which the repo owner adds. The key is never stored in the repo.
 
@@ -134,7 +222,38 @@ npx supabase db push --remote
 
 Do not pass `--include-seed`. Until a merged migration is pushed, production runs new code against the old schema, so push it right after the merge. A preview of a pull request that adds a migration has the same problem until then.
 
-## MCP server
+## Claude Code setup
+
+The repo carries its own Claude Code configuration, so a session started in it works the way we do. Start `claude` inside the repo or one of its worktrees: the skills and hooks do not load from a folder above it.
+
+### CLAUDE.md
+
+[`CLAUDE.md`](CLAUDE.md) holds the conventions, the architecture decisions, the testing strategy, the security notes and what never to do. It pulls in [`AGENTS.md`](AGENTS.md) and [`docs/PRD.md`](docs/PRD.md) with `@` imports, so the product rules are always in context.
+
+### Skills
+
+Two custom skills are in `.claude/skills/`. Each is at version 2, with version 1 kept beside it in `versions/v1.md`.
+
+| Skill                  | What it does                                                                                                                                                                                                                         | Write-up and session logs                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `/add-feature <issue>` | Takes one GitHub issue to a pull request, test first: it reads the issue, writes a plan, waits for approval, commits a failing test before each piece of code, waits again before the push, and opens the PR with the AI disclosure. | [`docs/skills/add-feature/`](docs/skills/add-feature/) |
+| `/log`                 | Turns a pasted Slack thread into entries in [`docs/communication-log.md`](docs/communication-log.md) and standup files, and can correct an existing entry.                                                                           | [`docs/skills/log/`](docs/skills/log/)                 |
+
+### Hooks
+
+`.claude/settings.json` registers three hooks. Their scripts are in `.claude/hooks/`, and evidence of each one firing is in [`docs/hooks/`](docs/hooks/).
+
+| Hook           | When                               | What it does                                                                                                                  |
+| -------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Guard          | Before a tool runs (PreToolUse)    | Blocks reading env files, editing `AGENTS.md`, `package-lock.json` or `node_modules/`, pushing to `main`, and any force push. |
+| Format on edit | After an edit (PostToolUse)        | Runs Prettier on the file that was just changed.                                                                              |
+| Tests on stop  | When Claude finishes a turn (Stop) | Runs the unit tests if anything outside `docs/` changed, and sends a failure back to be fixed.                                |
+
+### Sub-agent
+
+`.claude/agents/security-reviewer.md` is a read-only reviewer for security problems: membership checks, Row Level Security, validation on the server, secrets, and the OWASP top 10 risks that apply here. `CLAUDE.md` says when to run it, and its runs are in [`docs/agents/`](docs/agents/).
+
+### MCP server
 
 `.mcp.json` shares one MCP server with everyone who opens the repo in Claude Code: [Playwright MCP](https://github.com/microsoft/playwright-mcp), pinned to `@playwright/mcp@0.0.86`. It lets Claude drive a real browser against the running app (navigate, fill in forms, click, read the page, take screenshots, read console messages). Claude Code asks you to approve it the first time it starts in the repo; `/mcp` shows whether it is connected. It needs no keys. Setup, what it enables, and how to turn it off are in [`docs/hw5/playwright-mcp-setup.md`](docs/hw5/playwright-mcp-setup.md).
 
@@ -150,7 +269,7 @@ Four gates check every change. `CLAUDE.md` has the OWASP top 10 notes for this a
 
 | Gate                  | What it does                                                                                                                                    | Where                                                                                          |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 1. Secrets            | Gitleaks refuses a commit that adds a key, a token or a password. The same scan runs over the whole history in CI.                              | `.githooks/pre-commit`, `.gitleaks.toml`, and the `gitleaks` job in `.github/workflows/ci.yml` |
+| 1. Secrets            | Gitleaks refuses a commit that adds a key, a token or a password. The same scan runs over the whole history in CI. It is a required check.      | `.githooks/pre-commit`, `.gitleaks.toml`, and the `gitleaks` job in `.github/workflows/ci.yml` |
 | 2. Dependencies       | `npm audit --audit-level=high` fails the build on a known vulnerability. It is a required check.                                                | The `audit` job in `ci.yml`                                                                    |
 | 3. Security review    | The `security-reviewer` sub-agent reads a pull request for access-control, database, validation and secrets problems before it is marked ready. | `.claude/agents/security-reviewer.md`, with its runs in `docs/agents/`                         |
 | 4. Definition of Done | Each issue carries security acceptance criteria, and a change is not done until they are met.                                                   | "Definition of done" in `docs/PRD.md`, and the issue template in `.github/ISSUE_TEMPLATE/`     |

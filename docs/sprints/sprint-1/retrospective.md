@@ -65,6 +65,39 @@ In numbers, on Nov 30:
 
 The roles swap in Sprint 2: Ziye develops (the dashboard #33 and the PDF reports #34), and Barbara owns tooling, security and docs.
 
+## Ziye's notes
+
+_Added by Ziye on Dec 2. Barbara's text above is unchanged. Times are Eastern, taken from GitHub._
+
+### Reviews
+
+- **I reviewed twelve of Barbara's pull requests:** #61, #62, #65, #66, #70, #77, #78, #79, #80, #82, #83 and #84.
+- **#61 was also our writer/reviewer pull request for #29.** An independent sub-agent reviewed it with C.L.E.A.R. I asked for three revisions before the review was posted with a heading for each part; the evidence is in `docs/writer-reviewer/`.
+- **Review lag went both ways.** #65 waited on me from Nov 25 to Nov 29. My #67 to #69, opened late on Nov 25, were approved early on Nov 29. So rule 1 applies to both of us.
+
+### `/log`
+
+- **v1 (#54) went through four versions in the pull request,** shaped by three real runs on the Nov 21 Slack thread.
+- **v2 (#75) came from entry 23 in #65,** which v1 could not correct. It was used for real with `/log fix 27` in #76, which also removed a standup file.
+
+### Parallel worktrees (#72 to #76)
+
+- **What went well:** I opened #72 to #75 together on Nov 29 from separate worktrees. They touched different files, so #72, #74 and #75 merged within two minutes of each other with no conflicts.
+- **What went wrong:** each session decided things alone, and #73 said "the team decided" that "today" is New York time, which we had never discussed; Barbara blocked on it. Five pull requests in one evening is a lot to review, and #76 needed `main` merged in before it could use `/log` v2 from #75.
+- **Next time:** I would list each session's decisions in the standup and open the pull requests in the order they should be reviewed.
+
+### The #14 trade-off
+
+- **The test as written was not possible.** With JavaScript off, a page under `cacheComponents` stays on "Loading…"; before hydration, Next.js 16.4 resumes the prerender without `formState`, so the error is not rendered.
+- **I did not build the cookie workaround.** A post-redirect-get with a flash cookie stores user input in a cookie and needs about three files, only for users whose JavaScript never loads.
+- **AC2 and AC3 were narrowed with Barbara's agreement.** I proposed the wording on Nov 29, Barbara confirmed it on Nov 30, and the limit is in the README.
+
+### The audit check
+
+- **A critical `cross-spawn` advisory made the required audit check fail on every pull request and on `main`.** I opened #88 and #89 at about 01:30 on Dec 1, a lockfile-only `npm audit fix` (7.0.6 to 7.1.2).
+- **Nothing could merge until #89 merged on Dec 2 at 10:41.** The six waiting pull requests merged within the hour.
+- **Lesson:** a required check can fail for a reason none of us caused, so its fix goes in a small pull request reviewed first.
+
 ## To finish on Dec 6
 
 - Update the two tables and the numbers.

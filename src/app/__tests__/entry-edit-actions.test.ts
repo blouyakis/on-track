@@ -237,3 +237,92 @@ describe("updateEntry, the author editing their own entry", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 });
+
+// Who may change an entry is decided on the server, from the entry as the
+// database returns it and the user's membership in that entry's project.
+describe("updateEntry, only the author may edit", () => {
+  const TEAMMATE_ID = "a-teammate";
+  const REFUSED = "This entry does not exist, or you cannot change it.";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  test("refuses another contributor's entry and saves nothing", async () => {
+    const { entriesTable } = fakeSupabase({
+      entry: { id: ENTRY_ID, project_id: PROJECT_ID, author_id: TEAMMATE_ID },
+    });
+
+    const state = await updateEntry(
+      ENTRY_ID,
+      initialEntryFormState,
+      form(workEdit),
+    );
+
+    expect(state.status).toBe("error");
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.update).not.toHaveBeenCalled();
+  });
+
+  test("refuses the overseer, who can read the entry but not edit it", async () => {
+    const { entriesTable } = fakeSupabase({
+      entry: { id: ENTRY_ID, project_id: PROJECT_ID, author_id: TEAMMATE_ID },
+      membership: { project_id: PROJECT_ID, role: "overseer" },
+    });
+
+    const state = await updateEntry(
+      ENTRY_ID,
+      initialEntryFormState,
+      form(workEdit),
+    );
+
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.update).not.toHaveBeenCalled();
+  });
+
+  test("refuses a user with no membership in the entry's project", async () => {
+    const { entriesTable } = fakeSupabase({ membership: null });
+
+    const state = await updateEntry(
+      ENTRY_ID,
+      initialEntryFormState,
+      form(workEdit),
+    );
+
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.update).not.toHaveBeenCalled();
+  });
+
+  test("gives the same answer for an entry that does not exist or is hidden", async () => {
+    const { entriesTable } = fakeSupabase({ entry: null });
+
+    const state = await updateEntry(
+      ENTRY_ID,
+      initialEntryFormState,
+      form(workEdit),
+    );
+
+    expect(state.message).toBe(REFUSED);
+    expect(entriesTable.update).not.toHaveBeenCalled();
+  });
+
+  test("looks up the entry by id and the membership in that entry's project", async () => {
+    const { entriesTable, membershipQuery } = fakeSupabase();
+
+    await updateEntry(ENTRY_ID, initialEntryFormState, form(workEdit));
+
+    expect(entriesTable.eq).toHaveBeenCalledWith("id", ENTRY_ID);
+    expect(membershipQuery.eq).toHaveBeenCalledWith("user_id", USER_ID);
+    expect(membershipQuery.eq).toHaveBeenCalledWith("project_id", PROJECT_ID);
+  });
+
+  test("limits the update to the signed-in author's row", async () => {
+    const { updateChain } = fakeSupabase();
+
+    await updateEntry(ENTRY_ID, initialEntryFormState, form(workEdit));
+
+    expect(updateChain.eq).toHaveBeenCalledWith("id", ENTRY_ID);
+    expect(updateChain.eq).toHaveBeenCalledWith("author_id", USER_ID);
+  });
+});

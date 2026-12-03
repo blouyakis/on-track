@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { refresh } from "next/cache";
-import { updateEntry } from "@/app/actions";
-import { initialEntryFormState } from "@/app/entry-form-state";
+import { deleteEntry, updateEntry } from "@/app/actions";
+import {
+  initialEntryDeleteState,
+  initialEntryFormState,
+} from "@/app/entry-form-state";
 import { createClient } from "@/utils/supabase/server";
 
 // The database layer is mocked at the boundary: the actions only ever see
@@ -324,5 +327,52 @@ describe("updateEntry, only the author may edit", () => {
 
     expect(updateChain.eq).toHaveBeenCalledWith("id", ENTRY_ID);
     expect(updateChain.eq).toHaveBeenCalledWith("author_id", USER_ID);
+  });
+});
+
+describe("deleteEntry, the author deleting their own entry", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  test("deletes the entry and refreshes the log", async () => {
+    const { entriesTable, deleteChain } = fakeSupabase();
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.status).toBe("success");
+    expect(entriesTable.delete).toHaveBeenCalledTimes(1);
+    expect(deleteChain.eq).toHaveBeenCalledWith("id", ENTRY_ID);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  test("returns an error and deletes nothing when nobody is signed in", async () => {
+    const { entriesTable } = fakeSupabase({ user: null });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.status).toBe("error");
+    expect(entriesTable.delete).not.toHaveBeenCalled();
+  });
+
+  test("returns a generic message when the database fails", async () => {
+    fakeSupabase({ writeError: { message: "permission denied for table" } });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.status).toBe("error");
+    expect(state.message).toBeTruthy();
+    expect(state.message).not.toContain("permission");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("returns an error when the database deleted no row", async () => {
+    fakeSupabase({ changedRows: [] });
+
+    const state = await deleteEntry(ENTRY_ID, initialEntryDeleteState);
+
+    expect(state.status).toBe("error");
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { createEntry } from "@/app/actions";
+import { useActionState, useEffect, useState } from "react";
+import { createEntry, updateEntry } from "@/app/actions";
 import {
   initialEntryFormState,
   type EntryFormState,
+  type EntryFormValues,
 } from "@/app/entry-form-state";
+import type { EntryRow } from "@/components/entry-list";
 import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
@@ -18,14 +20,46 @@ const fieldClass =
 const labelClass = "flex flex-col gap-1 text-sm font-medium";
 const errorClass = "text-sm font-normal text-red-700 dark:text-red-400";
 
-export function EntryForm({ projectId }: { projectId: string }) {
-  const [type, setType] = useState("");
+// Adding an entry to a project, or editing one entry.
+type EntryFormProps =
+  | { projectId: string; entry?: never; onSaved?: never; onCancel?: never }
+  | {
+      entry: EntryRow;
+      projectId?: never;
+      // Called once the server has saved the changes.
+      onSaved?: () => void;
+      // When given, the form shows a Cancel button that calls it.
+      onCancel?: () => void;
+    };
 
-  // The server action is passed through with only the project bound to it,
-  // so the form still posts before JavaScript has loaded. The action treats
-  // the project as a request and checks the membership itself.
+// What the edit form starts with: the entry as it is saved.
+function valuesOf(entry: EntryRow): EntryFormValues {
+  return {
+    date: entry.entry_date,
+    hours: String(entry.hours),
+    details: entry.details,
+    link: entry.link ?? "",
+    attendees: entry.attendees ?? "",
+    decisions: entry.decisions ?? "",
+    action_items: entry.action_items ?? "",
+  };
+}
+
+export function EntryForm({
+  projectId,
+  entry,
+  onSaved,
+  onCancel,
+}: EntryFormProps) {
+  const [type, setType] = useState(entry?.type ?? "");
+
+  // The server action is passed through with only the project, or the entry,
+  // bound to it, so the form still posts before JavaScript has loaded. The
+  // action treats either id as a request and checks the membership itself.
   const [state, formAction, pending] = useActionState(
-    createEntry.bind(null, projectId),
+    entry
+      ? updateEntry.bind(null, entry.id)
+      : createEntry.bind(null, projectId),
     initialEntryFormState,
   );
 
@@ -34,11 +68,19 @@ export function EntryForm({ projectId }: { projectId: string }) {
   const [handledState, setHandledState] = useState<EntryFormState>(state);
   if (state !== handledState) {
     setHandledState(state);
-    if (state.status === "success") setType("");
+    if (state.status === "success" && !entry) setType("");
   }
 
+  // Telling the caller changes its state, so it happens after rendering.
+  useEffect(() => {
+    if (state.status === "success") onSaved?.();
+  }, [state, onSaved]);
+
   const showMeetingFields = isEntryType(type) && isMeetingStyleType(type);
-  const { fieldErrors, values } = state;
+  // On an error the server sends back what was typed; before that, an edit
+  // form starts with the entry's saved values.
+  const { fieldErrors } = state;
+  const values = state.values ?? (entry ? valuesOf(entry) : null);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -62,7 +104,9 @@ export function EntryForm({ projectId }: { projectId: string }) {
           <input
             type="number"
             name="hours"
-            step="0.25"
+            step="0.01"
+            min="0.01"
+            max="24"
             required
             defaultValue={values?.hours}
             className={fieldClass}
@@ -162,8 +206,17 @@ export function EntryForm({ projectId }: { projectId: string }) {
           disabled={pending}
           className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
         >
-          Add entry
+          {entry ? "Save changes" : "Add entry"}
         </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
+          >
+            Cancel
+          </button>
+        )}
         <p aria-live="polite" className="text-sm">
           {pending ? "Saving…" : state.message}
         </p>

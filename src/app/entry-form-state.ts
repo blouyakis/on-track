@@ -27,3 +27,14 @@ export const initialEntryFormState: EntryFormState = {
   fieldErrors: {},
   values: null,
 };
+
+// What the delete action returns to the entry's delete control.
+export type EntryDeleteState = {
+  status: "idle" | "success" | "error";
+  message: string | null;
+};
+
+export const initialEntryDeleteState: EntryDeleteState = {
+  status: "idle",
+  message: null,
+};

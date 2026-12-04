@@ -14,6 +14,7 @@ import {
 import { projectPath } from "@/lib/project-path";
 import { sortNewestFirst } from "@/lib/sort-entries";
 import {
+  canModifyEntry,
   canReadProject,
   canSeeInviteCode,
   type Membership,
@@ -172,6 +173,19 @@ async function projectContent(
 
   const allEntries = sortNewestFirst(entriesResult.data);
   const entries = filterEntries(allEntries, filters);
+  // Edit and Delete go only on entries the rules let this user change. The
+  // entries were read for this project, so that is the project each is in.
+  const editableEntryIds = new Set(
+    entries
+      .filter((entry) =>
+        canModifyEntry(
+          userId,
+          { id: entry.id, projectId, authorId: entry.author_id },
+          memberships,
+        ),
+      )
+      .map((entry) => entry.id),
+  );
   const nothingMatches = allEntries.length > 0 && entries.length === 0;
 
   return (
@@ -228,6 +242,7 @@ async function projectContent(
             entries={entries}
             currentUserId={userId}
             authorEmails={authorEmails}
+            editableEntryIds={editableEntryIds}
           />
         )}
       </section>

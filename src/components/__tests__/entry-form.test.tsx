@@ -49,6 +49,17 @@ describe("EntryForm", () => {
     }
   });
 
+  // The PRD allows any hours above 0 and up to 24, so the browser must not
+  // refuse a value the server would accept, such as 0.1 or 1.1.
+  test("lets the hours field take any value above 0 and up to 24", () => {
+    render(<EntryForm projectId={PROJECT_ID} />);
+
+    const hours = screen.getByLabelText("Hours") as HTMLInputElement;
+    expect(hours.step).toBe("0.01");
+    expect(hours.min).toBe("0.01");
+    expect(hours.max).toBe("24");
+  });
+
   test("offers the eleven entry types, in PRD order", () => {
     render(<EntryForm projectId={PROJECT_ID} />);
 

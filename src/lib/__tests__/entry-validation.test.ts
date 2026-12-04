@@ -207,6 +207,9 @@ describe("validateEntry: link", () => {
     "http:/x.com",
     "https://exa\tmple.com",
     "https://example.com/a b",
+    // These look like web addresses, but the URL parser cannot read them.
+    "https://[::1",
+    "http://example.com:99999",
   ])("rejects %j as not a valid URL", (link) => {
     expect(errorsFor({ link })).toEqual([
       {

@@ -253,9 +253,16 @@ Two custom skills are in `.claude/skills/`. Each is at version 2, with version 1
 
 `.claude/agents/security-reviewer.md` is a read-only reviewer for security problems: membership checks, Row Level Security, validation on the server, secrets, and the OWASP top 10 risks that apply here. `CLAUDE.md` says when to run it, and its runs are in [`docs/agents/`](docs/agents/).
 
-### MCP server
+### MCP servers
 
-`.mcp.json` shares one MCP server with everyone who opens the repo in Claude Code: [Playwright MCP](https://github.com/microsoft/playwright-mcp), pinned to `@playwright/mcp@0.0.86`. It lets Claude drive a real browser against the running app (navigate, fill in forms, click, read the page, take screenshots, read console messages). Claude Code asks you to approve it the first time it starts in the repo; `/mcp` shows whether it is connected. It needs no keys. Setup, what it enables, and how to turn it off are in [`docs/hw5/playwright-mcp-setup.md`](docs/hw5/playwright-mcp-setup.md).
+`.mcp.json` shares two MCP servers with everyone who opens the repo in Claude Code. Claude Code asks you to approve each one the first time it starts in the repo, and `/mcp` shows whether each is connected. Neither stores a key in the repo.
+
+| Server       | What it does                                                                                                                                                                                                    | How it connects                                                                                                                                         | Setup guide                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `playwright` | [Playwright MCP](https://github.com/microsoft/playwright-mcp) lets Claude drive a real browser against the running app: navigate, fill in forms, click, read the page, take screenshots, read console messages. | Runs locally, pinned to `@playwright/mcp@0.0.86`, with `--isolated` so the browser profile stays in memory. It needs no keys.                           | [`docs/hw5/playwright-mcp-setup.md`](docs/hw5/playwright-mcp-setup.md)         |
+| `vercel`     | [Vercel MCP](https://vercel.com/docs/agent-resources/vercel-mcp) lets Claude read the app's deploys, their build output and production's runtime logs and errors.                                               | Remote, over HTTP at `https://mcp.vercel.com`. You sign in to Vercel with OAuth through `/mcp`, and Claude Code keeps the credentials outside the repo. | [`docs/hw5/barbara/vercel-mcp-setup.md`](docs/hw5/barbara/vercel-mcp-setup.md) |
+
+The Vercel server has the access of the Vercel account that signs in, and the `on-track` project is in the `blouyakis` account, so it is of use only from that account; anyone else can decline it. It also offers tools that deploy or change settings. None of its tools are in the allow list, so Claude Code asks before each call; approve read-only tools only. Each guide also says how to turn its server off.
 
 ## Database
 

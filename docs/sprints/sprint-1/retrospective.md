@@ -54,7 +54,7 @@ In numbers, on Nov 30:
 - **Some steps exist only in our heads.** Pushing a migration to the hosted database, making a new CI job a required check, and moving a card on the board are all done by hand, and nothing reminds us.
 - **Acceptance criteria were ticked late.** Nine closed issues still had empty boxes on Nov 30.
 - **One criterion could not be met as written.** The no-JavaScript test (#14) ran into a Next.js limitation and was narrowed, with the limit documented in the README.
-- **A required check failed for a reason none of us caused.** A critical `cross-spawn` advisory (dev-only, through ESLint) made `npm audit --audit-level=high` fail on every pull request and on `main`. Ziye opened #88 and #89, a lockfile-only `npm audit fix` (7.0.6 to 7.1.2), at about 01:30 on Dec 1. Nothing could merge until #89 merged on Dec 2 at 10:41, and the six waiting pull requests then merged within the hour.
+- **A required check failed for a reason neither of us caused.** A critical `cross-spawn` advisory (dev-only, through ESLint) made `npm audit --audit-level=high` fail on every pull request and on `main`. Ziye opened #88 and #89, a lockfile-only `npm audit fix` (7.0.6 to 7.1.2), at about 01:30 ET on Dec 1. Nothing could merge until #89 merged on Dec 2 at 10:41 ET, and the six waiting pull requests then merged within the hour.
 
 ## What we change in Sprint 2
 

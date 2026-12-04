@@ -20,7 +20,21 @@ export default defineConfig({
       reporter: ["text", "html", "lcov"],
       // Write the report even when a test fails, so CI can upload it.
       reportOnFailure: true,
-      // The 70% threshold is added in #39.
+      // `npm run test:coverage`, which CI runs, fails when coverage drops
+      // below these. Overall it must stay at 70% or more; the pure rules in
+      // src/lib/ are written test-first, so they are held close to 100%.
+      thresholds: {
+        lines: 70,
+        statements: 70,
+        branches: 70,
+        functions: 70,
+        "src/lib/**": {
+          lines: 95,
+          statements: 95,
+          branches: 95,
+          functions: 95,
+        },
+      },
     },
   },
 });

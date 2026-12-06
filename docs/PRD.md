@@ -39,6 +39,9 @@ Nobody can see a project they do not belong to.
 - An Overseer creates a project and gets an invite code.
 - A Contributor joins a project with the invite code.
 - A user sees only the projects they belong to.
+- The Overseer can replace a project's invite code. The old code stops working at once.
+- The Overseer can remove a Contributor from a project, after a confirmation. A removed Contributor's entries stay in the log, marked as from a removed member, and still count in the summary and the reports. They can rejoin only with the current invite code.
+- To keep a removed Contributor out, the Overseer also replaces the invite code.
 
 ### Entries
 - Fields: date, hours, type, details, optional link.
@@ -70,6 +73,10 @@ These are the candidates for test-driven development.
 - A Contributor can edit or delete only entries they created.
 - An Overseer can read every entry in their project but cannot edit a Contributor's entries.
 - A user with no membership in a project gets no data from it, including its name.
+- Only the Overseer of a project can replace its invite code or remove a member.
+- The Overseer can remove a Contributor, but not themselves.
+- A removed Contributor is treated as having no membership: they get no data from the project, including its name, and cannot add, edit or delete entries.
+- Replacing the invite code makes the old code join nothing, with the same answer as a code that never existed.
 
 ### Contribution summary
 - Logged hours per contributor equal the sum of that contributor's entry hours in the date range.

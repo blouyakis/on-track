@@ -58,6 +58,21 @@ export function canViewSummary(
   return roleIn(userId, projectId, memberships) === "overseer";
 }
 
+// The overseer sets planned hours, and only for the project's contributors:
+// the overseer logs no entries, so has no plan of their own. `memberships`
+// must include the target's membership, looked up on the server.
+export function canSetPlannedHours(
+  userId: string,
+  projectId: string,
+  targetUserId: string,
+  memberships: Membership[],
+): boolean {
+  return (
+    roleIn(userId, projectId, memberships) === "overseer" &&
+    roleIn(targetUserId, projectId, memberships) === "contributor"
+  );
+}
+
 export function canModifyEntry(
   userId: string,
   entry: Entry,

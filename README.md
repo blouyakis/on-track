@@ -145,6 +145,10 @@ npm run typecheck    # type check
 
 `npm run test:coverage` prints a coverage table and writes an HTML report to `coverage/`. CI uploads the same report on every run.
 
+**Coverage:** 96.66% of lines overall (96.59% statements, 94.29% branches, 93.1% functions), with 663 tests, on Dec 4. Every file in `src/lib/` is at 100%.
+
+`npm run test:coverage` fails, and so does the `test` job in CI, when coverage drops below 70% overall or below 95% in `src/lib/`, for any of lines, statements, branches or functions. Both are measured over all their files together, not file by file. The thresholds are in `vitest.config.mts`. `npm test` runs without coverage, so it does not check them.
+
 ## End-to-end tests
 
 The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved.
@@ -179,7 +183,7 @@ Every pull request goes through eight stages. GitHub Actions runs the first six,
 | ----------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------- |
 | 1. Lint                       | ESLint, and the Prettier check                                     | `lint` job in `ci.yml`                                     |
 | 2. Type check                 | `next typegen`, then `tsc --noEmit`                                | `typecheck` job in `ci.yml`                                |
-| 3. Unit and integration tests | Vitest with coverage                                               | `test` job in `ci.yml`                                     |
+| 3. Unit and integration tests | Vitest with coverage, failing below the [thresholds](#testing)     | `test` job in `ci.yml`                                     |
 | 4. End-to-end tests           | Playwright against a production build and the local Supabase stack | `e2e` job in `ci.yml`                                      |
 | 5. Security scan              | `npm audit` at the high level, and Gitleaks over the whole history | `audit` and `gitleaks` jobs in `ci.yml`                    |
 | 6. AI review                  | Claude reviews the pull request with the C.L.E.A.R. framework      | `ai-review.yml`                                            |

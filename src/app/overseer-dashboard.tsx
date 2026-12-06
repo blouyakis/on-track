@@ -84,6 +84,40 @@ function rowsOf<T>(data: unknown, convert: (row: unknown) => T | null): T[] {
   return data.map(convert).filter((row): row is T => row !== null);
 }
 
+// The API returns at most `max_rows` rows per request (1000 in
+// supabase/config.toml), so the entries are read page by page until a page
+// comes back empty. Every entry has to be summed, or the totals are wrong.
+// Pages are ordered by id so that no entry is skipped or read twice.
+const ENTRIES_PAGE_SIZE = 1000;
+
+type EntriesResult = {
+  data: unknown[] | null;
+  error: { message: string } | null;
+};
+
+async function loadAllEntries(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<EntriesResult> {
+  const rows: unknown[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("entries")
+      .select("id, author_id, entry_date, hours, type")
+      .eq("project_id", projectId)
+      .order("id")
+      .range(rows.length, rows.length + ENTRIES_PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    const page: unknown = data;
+    // Stopping on an empty page, not a short one, keeps every row even if
+    // the server's limit is lower than the page size.
+    if (!Array.isArray(page) || page.length === 0) {
+      return { data: rows, error: null };
+    }
+    rows.push(...page);
+  }
+}
+
 // "Work 3 · Meeting 2": only the types the contributor logged, in PRD order.
 function countsText(countsByType: ContributorSummary["countsByType"]): string {
   const parts = ENTRY_TYPES.filter((type) => countsByType[type] > 0).map(
@@ -191,10 +225,7 @@ async function dashboardContent(
         .from("memberships")
         .select("user_id, planned_hours")
         .eq("project_id", projectId),
-      supabase
-        .from("entries")
-        .select("author_id, entry_date, hours, type")
-        .eq("project_id", projectId),
+      loadAllEntries(supabase, projectId),
     ]);
 
   const failed = [membersResult, plannedResult, entriesResult].find(

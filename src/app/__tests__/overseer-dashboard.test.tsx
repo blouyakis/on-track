@@ -63,7 +63,29 @@ type FakeOptions = {
   members?: Result;
   planned?: Result;
   entries?: Result;
+  project?: Result;
 };
+
+// The API returns at most this many rows per request (max_rows in
+// supabase/config.toml).
+const MAX_ROWS = 1000;
+
+// The entries query, which the dashboard reads page by page with range().
+// Like PostgREST, each page holds at most MAX_ROWS rows.
+function entriesQueryFor(entries: Result) {
+  const chain: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order"]) {
+    chain[method] = vi.fn(() => chain);
+  }
+  chain.range = vi.fn((from: number, to: number) => {
+    if (entries.error || !Array.isArray(entries.data)) {
+      return Promise.resolve(entries);
+    }
+    const end = Math.min(to + 1, from + MAX_ROWS);
+    return Promise.resolve(ok(entries.data.slice(from, end)));
+  });
+  return chain;
+}
 
 // A query chain. Queries that end in overrideTypes resolve with `single`;
 // queries that are awaited as they are resolve with `list`.
@@ -86,14 +108,15 @@ function fakeSupabase({
   members = ok(MEMBERS),
   planned = ok(PLANNED),
   entries = ok(ENTRIES),
+  project = ok({ name: "Capstone" }),
 }: FakeOptions = {}) {
   // The user's own membership ends in overrideTypes; the planned hours are
   // read from the same table and awaited as they are.
   const memberships = query(ok(membership), planned);
-  const entriesQuery = query(entries);
+  const entriesQuery = entriesQueryFor(entries);
   const from = vi.fn((table: string) => {
     if (table === "memberships") return memberships;
-    if (table === "projects") return query(ok({ name: "Capstone" }));
+    if (table === "projects") return query(project);
     return entriesQuery;
   });
   const rpc = vi.fn(() => Promise.resolve(members));
@@ -107,7 +130,7 @@ function fakeSupabase({
   vi.mocked(createClient).mockResolvedValue(
     client as unknown as Awaited<ReturnType<typeof createClient>>,
   );
-  return { from, rpc, memberships };
+  return { from, rpc, memberships, entriesQuery };
 }
 
 const onProject = (projectId = PROJECT_ID) => ({
@@ -326,4 +349,92 @@ describe("OverseerDashboard, the summary", () => {
       );
     },
   );
+});
+
+describe("OverseerDashboard, reading every entry", () => {
+  // More entries than one request returns: every one must be summed, or the
+  // PRD rule "logged hours equal the sum of the entry hours" fails.
+  test("sums entries across more than one page", async () => {
+    const many: EntryRow[] = Array.from({ length: 2500 }, (_, i) => ({
+      author_id: i < 2000 ? "cara-id" : "carl-id",
+      entry_date: "2026-11-10",
+      hours: 1,
+      type: "work",
+    }));
+    const { entriesQuery } = fakeSupabase({ entries: ok(many) });
+
+    render(await OverseerDashboard(onProject()));
+
+    const cara = rowFor("cara@example.com")
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(cara.slice(1)).toEqual(["2000", "-1990", "80%", "Work 2000"]);
+    const carl = rowFor("carl@example.com")
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(carl.slice(1)).toEqual(["500", "Not set", "20%", "Work 500"]);
+
+    // Pages follow each other with no gap, in a stable order, until an
+    // empty page.
+    expect(entriesQuery.order).toHaveBeenCalledWith("id");
+    expect(vi.mocked(entriesQuery.range as () => unknown).mock.calls).toEqual([
+      [0, 999],
+      [1000, 1999],
+      [2000, 2999],
+      [2500, 3499],
+    ]);
+  });
+
+  test("keeps every row when the server returns fewer than a page", async () => {
+    // 1500 entries, but pages of 1000 come back as 1000 then 500: a short
+    // page is not taken as the end.
+    const many: EntryRow[] = Array.from({ length: 1500 }, () => ({
+      author_id: "cara-id",
+      entry_date: "2026-11-10",
+      hours: 0.5,
+      type: "work",
+    }));
+    fakeSupabase({ entries: ok(many) });
+
+    render(await OverseerDashboard(onProject()));
+
+    const cells = rowFor("cara@example.com")
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(cells[1]).toBe("750");
+  });
+
+  test("an error on a later page fails the whole dashboard", async () => {
+    const { entriesQuery } = fakeSupabase({
+      entries: ok(
+        Array.from({ length: 1000 }, () => ({
+          author_id: "cara-id",
+          entry_date: "2026-11-10",
+          hours: 1,
+          type: "work",
+        })),
+      ),
+    });
+    vi.mocked(entriesQuery.range as () => Promise<Result>)
+      .mockImplementationOnce(() =>
+        Promise.resolve(
+          ok(
+            Array.from({ length: 1000 }, () => ({
+              author_id: "cara-id",
+              entry_date: "2026-11-10",
+              hours: 1,
+              type: "work",
+            })),
+          ),
+        ),
+      )
+      .mockImplementationOnce(() =>
+        Promise.resolve({ data: null, error: { message: "boom" } }),
+      );
+
+    render(await OverseerDashboard(onProject()));
+
+    expect(screen.getByText("The dashboard could not be loaded.")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
 });

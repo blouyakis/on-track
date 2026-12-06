@@ -3,6 +3,7 @@ import {
   canModifyEntry,
   canReadProject,
   canSeeInviteCode,
+  canSetPlannedHours,
   canViewSummary,
   visibleEntries,
   visibleProject,
@@ -214,5 +215,53 @@ describe("canViewSummary", () => {
 
   test("a user with no memberships cannot view it", () => {
     expect(canViewSummary("stranger", "p1", memberships)).toBe(false);
+  });
+});
+
+// Only the overseer sets planned hours (PRD, Roles), and only for the
+// project's contributors: the overseer logs no entries, so has no plan.
+describe("canSetPlannedHours", () => {
+  test("the overseer can set a contributor's planned hours", () => {
+    expect(canSetPlannedHours("olivia", "p1", "alice", memberships)).toBe(true);
+  });
+
+  test("the overseer cannot set planned hours for themselves", () => {
+    expect(canSetPlannedHours("olivia", "p1", "olivia", memberships)).toBe(
+      false,
+    );
+  });
+
+  test("a contributor cannot set planned hours, not even their own", () => {
+    const team: Membership[] = [
+      ...memberships,
+      { userId: "carol", projectId: "p1", role: "contributor" },
+    ];
+
+    expect(canSetPlannedHours("alice", "p1", "carol", team)).toBe(false);
+    expect(canSetPlannedHours("alice", "p1", "alice", team)).toBe(false);
+  });
+
+  test("the overseer cannot set planned hours for someone not in the project", () => {
+    expect(canSetPlannedHours("olivia", "p1", "bob", memberships)).toBe(false);
+    expect(canSetPlannedHours("olivia", "p1", "stranger", memberships)).toBe(
+      false,
+    );
+  });
+
+  test("the overseer of a different project cannot set them", () => {
+    const otherOverseer: Membership[] = [
+      ...memberships,
+      { userId: "oscar", projectId: "p2", role: "overseer" },
+    ];
+
+    expect(canSetPlannedHours("oscar", "p1", "alice", otherOverseer)).toBe(
+      false,
+    );
+  });
+
+  test("a user with no memberships cannot set them", () => {
+    expect(canSetPlannedHours("stranger", "p1", "alice", memberships)).toBe(
+      false,
+    );
   });
 });

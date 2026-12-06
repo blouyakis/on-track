@@ -140,3 +140,7 @@ No finding needed a separate issue.
 ## End-to-end tests
 
 `npm run test:e2e` passed (2 of 2) on `d467b41` against the local Supabase stack. As in CI, the URL and publishable key were read from `supabase status -o json` in the same command. They were not printed or written to any file.
+
+## Session log
+
+`docs/worktrees/34-pdf-reports-session.txt` is the full record of this worker session, exported with Claude Code's `/export` command. The user name in paths was replaced with `/Users/<user>`. The export collapses command output, so long outputs appear shortened.

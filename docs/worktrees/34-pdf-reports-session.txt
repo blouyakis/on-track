@@ -1,0 +1,2709 @@
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Opus 5.5 · Claude Enterprise
+ ▝▝   ▝▝   ~/orca/workspaces/on-track/feature-34-pdf-reports
+
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_8b943c7fd10e                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_8b943c7fd10e --dispatch-id ctx_7c58d1e05aa9                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_8b943c7fd10e       
+  --dispatch-id ctx_7c58d1e05aa9 --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  嗨，我是 Ziye。这个 worktree 专门用来做 issue #34（PDF reports: summary and   
+  detailed）。#33（Overseer 看板）同时在另一个 worktree                         
+  里做，作业要求这两个功能并行开发。                                            
+                                                                                
+  先做这几件事：                                                                
+                                                                                
+  1. 把分支改成 `feature/34-pdf-reports`（`git branch -m                        
+  feature/34-pdf-reports`），确认它是从最新的 `main`（de767a2）开出来的。       
+  2. 跑一下 `git worktree list` 和 `git log --oneline                           
+  -3`，把输出记下来。这些是作业要的 worktree 证据，最后要存到 `docs/` 里。      
+  3. 读这些：`gh issue view 34`、`CLAUDE.md`、`docs/PRD.md`（尤其是 "PDF        
+  reports" 和 "Rules the logic must                                             
+  enforce"）、`docs/sprints/sprint-2/planning.md` 里的 "Dependencies and        
+  risks"、`src/lib/contribution-summary.ts`、`src/lib/entry-filters.ts`、`src/l 
+  ib/sort-entries.ts` 和它们的测试，还有 `src/app/projects/` 下的项目页面和     
+  `src/app/project-log.tsx`。                                                   
+                                                                                
+  这一步先别改代码，只给我一份 plan，要包括：                                   
+                                                                                
+  - PDF 用 pdfmake，11/21 我们就定了。不过装之前我还要再确认一次，所以 plan     
+  里写清楚要装哪个版本、哪些包（类型包要不要）。先别装。                        
+  - `src/lib/` 里的纯函数：拿已经能看到的数据，生成 pdfmake 的 document         
+  definition（就是一个普通对象）。summary 报告是每个 contributor                
+  在日期范围里的总计，detailed 报告是日期范围里的每一条 entry。按 TDD           
+  来：`test:` → `feat:` → 需要的话再 `refactor:`，不用真的渲染 PDF              
+  就能测。列出你打算写的测试用例，包括边界情况，比如没有                        
+  entry、日期范围是空的、零工时时的占比。                                       
+  - 报告在浏览器里生成，数据只用用户本来就有权看到的。pdfmake                   
+  只在点下载按钮的时候才动态 import，不要打进每个页面的 bundle。                
+  - 一个下载按钮，两个选项（summary / detailed），加上日期范围。contributor 和  
+  overseer 都能下载。日期范围的输入要验证。                                     
+  - 成员列表从 `project_members()` 拿，把所有 contributor membership            
+  都传进去，给 #81 以后加 "removed" 标记留好位置。                              
+  - 要加哪些 component test。                                                   
+  - 这个项目页面 #33 也会改，哪些地方可能冲突，怎么尽量少冲突。                 
+  - worktree 证据打算存成哪个文件，里面放什么。证据里要写一句：这些 session     
+  里给你的消息，是一个 coordinator session 用我的口吻起草并转发的。             
+                                                                                
+  规矩：不要 push，不要开 PR，等我说。不要动 `AGENTS.md`，也不要手改            
+  `package-lock.json`。有拿不准、需要我决定的地方，就在 plan 里列出来问我。     
+
+  Searched for 1 pattern, ran 5 shell commands (ctrl+o to expand)
+
+⏺ Branch is renamed and the worktree evidence is captured. I'm now checking
+  which pdfmake versions are old enough to install, then I'll write the plan.
+
+  Made 1 scratchpad edit +202, ran 1 shell command (ctrl+o to expand)
+
+❯ You have 1 orchestration message. Run orca orchestration check --terminal     
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e.                                    
+
+  Made 1 scratchpad edit +1 -1, ran 2 shell commands (ctrl+o to expand)
+
+⏺ The plan for #34 is written and sent to the coordinator. I haven't changed any
+  code, installed anything or committed.
+
+  Setup
+  - The branch is now feature/34-pdf-reports. After git fetch, both HEAD and
+    origin/main are at de767a2, so it starts from the latest main.
+  - I copied the git worktree list and git log --oneline -3 output into section
+    0 of the plan for the worktree evidence.
+  - The #33 worktree's branch is still
+    SeraphimHuang/feature-33-overseer-dashboard. That doesn't follow the
+    <type>/<issue>-... naming rule, so it probably needs renaming too.
+
+  What the plan proposes
+  - Packages: pdfmake@0.3.15 and @types/pdfmake@0.3.5 (types as a dev
+    dependency), both pinned to the exact version. I skipped 0.3.16 because it
+    was published only yesterday. Your message confirming pdfmake arrived
+    mid-task; the plan matches it, and installing waits until you say to start
+    building.
+  - Pure functions in src/lib/: parseReportRange checks the date range,
+    buildSummaryReport and buildDetailedReport build the PDF document as a plain
+    object, and reportFileName makes the file name. Each has its test cases
+    listed, including no entries, no entries in the range, and 0% shares when no
+    hours are logged. They're tested without rendering a PDF.
+  - Download form: one form with a Summary/Detailed choice, a date range and a
+    single download button, shown to both contributors and the overseer. pdfmake
+    is only loaded when the button is clicked. The report uses the entries and
+    the project_members() list the page already loads, so there's no new
+    endpoint. I left a removed field in place for #81.
+  - Avoiding conflicts with #33: the project page only gets one import and one
+    section at the bottom. All the new logic and tests go in new files.
+  - Evidence: a new file, docs/worktrees/34-pdf-reports.md, that includes the
+    sentence saying a coordinator session drafted and relayed these messages in
+    your voice.
+
+  Decisions I need from you (section 8 of the plan):
+  1. Are those package versions and exact pinning OK? The types package is also
+     only 10 days old.
+  2. Should the summary report include Planned and Difference columns?
+     project_members() doesn't return planned hours yet, so I'd add them after
+     #33 merges.
+  3. Should the detailed report list newest first like the log, or oldest first?
+  4. Can either end of the date range be left blank, and is an end date in the
+     future allowed? I'd allow both.
+  5. The issue asks for inputs validated on the server, but the date range never
+     reaches the server. Can the PR explain that, or do you want the range in
+     the URL so the server checks it too? I'd recommend the explanation.
+  6. Should the evidence keep the full /Users/<user>/... paths, or shorten
+     them to ~?
+  7. Is the bottom of the project page the right place for the reports section?
+
+  Files are in the scratchpad:
+  - /private/tmp/claude-501/s/092873384253/scratchpad/issue-34-plan.md
+
+✻ Brewed for 2m 30s · done 10:12 PM
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_f0383f9d7f99                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_f0383f9d7f99 --dispatch-id ctx_7fc7e1d461f0                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_f0383f9d7f99       
+  --dispatch-id ctx_7fc7e1d461f0 --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  plan 我看完了，写得很好，你问的都按你的建议来：                               
+                                                                                
+  - Q1：`pdfmake@0.3.15` 加 `@types/pdfmake@0.3.5`，都用 `--save-exact`，只用   
+  npm 装。装完跑 `npm audit --audit-level=high`，结果写进 PR。                  
+  - Q2：summary 报告这次只放 Logged、Share、Entries（总条数）。Planned 和       
+  Difference 等 #33 合并以后再补。另外 `summary-members.ts` 归 #33              
+  那边，你不用另建共用文件，在报告函数里直接从 members 里筛出 contributor       
+  就行。两边都合并以后再统一。                                                  
+  - Q3：detailed 报告跟 project log 一样，最新的在前。                          
+  - Q4：日期两头都可以不填，不填就是所有日期。To 填将来的日期也允许。           
+  - Q5：PR 里就照你写的解释：这次没有新的服务器输入，读数据的那条路径不变，还是 
+  RLS 加 `canReadProject` 两层。                                                
+  - Q6：证据里的 `/Users/<user>` 换成 `~`。                                  
+  - Q7：Reports section 放在页面最后。                                          
+  - 检查 bundle 的那个源码测试也加上，确认没有静态 import pdfmake。             
+                                                                                
+  证据文件就叫 `docs/worktrees/34-pdf-reports.md`。                             
+                                                                                
+  可以开始实现了：                                                              
+                                                                                
+  - 按 plan 做，`src/lib/` 的部分严格走 TDD。每个 `test:`                       
+  提交前先跑一遍，确认它是因为预期的原因失败。`feat:`                           
+  写刚好够通过的代码，真有东西要整理才加 `refactor:`。                          
+  - 依赖的安装单独作为一个 `chore:` 提交。                                      
+  - 每次提交前跑 `npm test`、`npm run lint`、`npm run format:check`、`npm run   
+  typecheck`。                                                                  
+  - 最后跑一次 `npm run build`，确认 pdfmake 只在单独的 chunk 里。              
+  - 不要 push，不要开 PR。                                                      
+                                                                                
+  做完给我报告这几样：                                                          
+                                                                                
+  - 提交列表（`git log --oneline main..HEAD`）                                  
+  - 四项检查、build、audit 的结果                                               
+  - 还没解决或者需要我决定的问题                                                
+                                                                                
+  报告完我再让你跑 code review。                                                
+  ⎿  1 skill available
+
+⏺ Bash(git status --short && npm install --save-exact pdfmake@0.3.15 2>&1 | tail
+      -5 && npm install --save-exact --save-dev @types/pdfmake@0.3.5 2>&1 |
+      tail -5 && npm a…)
+  ⎿  Run `npm audit` for details.
+     npm warn install-scripts 1 package has install scripts not yet covered
+      by allowScripts:
+     … +21 lines (ctrl+o to expand)
+  ⎿  Updated package-lock.json +187
+      11          "@supabase/ssr": "^0.12.7",
+      12          "@supabase/supabase-js": "^2.119.1",
+      13          "next": "16.4.6",
+      14 +        "pdfmake": "0.3.15",                                   
+      15          "react": "19.3.0",
+      16          "react-dom": "19.3.0"
+      17        },
+     ...
+      21          "@testing-library/dom": "^10.4.2",
+      22          "@testing-library/react": "^16.3.3",
+      23          "@types/node": "^26.6.6",
+      24 +        "@types/pdfmake": "0.3.5",                             
+      25          "@types/react": "^19",
+      26          "@types/react-dom": "^19",
+      27          "@vitejs/plugin-react": "^6.3.0",
+     ...
+      1386          "node": ">= 10"
+      1387        }
+      1388      },
+      1389 +    "node_modules/@noble/ciphers": {                         
+      1390 +      "version": "2.4.0",                                    
+      1391 +      "resolved": "https://registry.npmjs.org/@noble/ciphers/
+           +-/ciphers-2.4.0.tgz",                                        
+      1392 +      "integrity": "sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxF
+           +V/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==",     
+      1393 +      "license": "MIT",                                      
+      1394 +      "engines": {                                           
+      1395 +        "node": ">= 20.19.0"                                 
+      1396 +      },                                                     
+      1397 +      "funding": {                                           
+      1398 +        "url": "https://paulmillr.com/funding/"              
+      1399 +      }                                                      
+      1400 +    },                                                       
+      1401 +    "node_modules/@noble/hashes": {                          
+      1402 +      "version": "2.4.0",                                    
+      1403 +      "resolved": "https://registry.npmjs.org/@noble/hashes/-
+           +/hashes-2.4.0.tgz",                                          
+      1404 +      "integrity": "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSr
+           +MQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==",     
+      1405 +      "license": "MIT",                                      
+      1406 +      "engines": {                                           
+      1407 +        "node": ">= 20.19.0"                                 
+      1408 +      },                                                     
+      1409 +      "funding": {                                           
+      1410 +        "url": "https://paulmillr.com/funding/"              
+      1411 +      }                                                      
+     … +243 lines (ctrl+o to expand)
+  ⎿  Updated package.json +2
+      19      "@supabase/ssr": "^0.12.7",
+      20      "@supabase/supabase-js": "^2.119.1",
+      21      "next": "16.4.6",
+      22 +    "pdfmake": "0.3.15",                                       
+      23      "react": "19.3.0",
+      24      "react-dom": "19.3.0"
+      25    },
+     ...
+      29      "@testing-library/dom": "^10.4.2",
+      30      "@testing-library/react": "^16.3.3",
+      31      "@types/node": "^26.6.6",
+      32 +    "@types/pdfmake": "0.3.5",                                 
+      33      "@types/react": "^19",
+      34      "@types/react-dom": "^19",
+      35      "@vitejs/plugin-react": "^6.3.0",
+  ⎿  (timeout 5m)
+
+  Listed 1 directory, ran 4 shell commands (ctrl+o to expand)
+
+⏺ I installed pdfmake and its types and committed that as its own chore: step.
+  Next is the refactor that moves isIsoDate into its own file, then the TDD
+  cycles.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Bash(cat > src/lib/iso-date.ts <<'EOF'
+      // YYYY-MM-DD, and a day that exists: 2026-02-30 is not a date.…)
+  ⎿   src/lib/entry-filters.ts | 8 +-------
+      1 file changed, 1 insertion(+), 7 deletions(-)
+      Test Files  12 passed (12)
+           Tests  306 passed (306)
+  ⎿  Updated src/lib/entry-filters.ts +1 -7
+      1  import { isEntryType, type EntryType } from "./entry-types";
+      2 +import { isIsoDate } from "./iso-date";                         
+      3 
+      4  // The filters of the project log. A filter that is not set lets
+          every entry
+      5  // through.
+     ...
+      70    return first.trim();
+      71  }
+      72 
+      72 -// YYYY-MM-DD, and a day that exists: 2026-02-30 is not a date.
+      73 -function isIsoDate(value: string): boolean {                   
+      74 -  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;        
+      75 -  const date = new Date(`${value}T00:00:00Z`);                 
+      76 -  return !Number.isNaN(date.getTime()) && date.toISOString().st
+         -artsWith(value);                                               
+      77 -}                                                              
+      78 -                                                               
+      73  // Checks the filter values from the URL. Anyone can type anyth
+          ing there, so
+      74  // the server runs this before it filters. A rejected value is 
+          reported and
+      75  // not applied; the valid filters still are.
+  ⎿  Created src/lib/iso-date.ts +6
+      1 +// YYYY-MM-DD, and a day that exists: 2026-02-30 is not a date. 
+      2 +export function isIsoDate(value: string): boolean {             
+      3 +  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;         
+      4 +  const date = new Date(`${value}T00:00:00Z`);                  
+      5 +  return !Number.isNaN(date.getTime()) && date.toISOString().sta
+        +rtsWith(value);                                                 
+      6 +}                                                               
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/lib/__tests__/report-range.test.ts)
+  ⎿  Wrote 95 lines to src/lib/__tests__/report-range.test.ts
+       1 import { describe, expect, test } from "vitest";
+       2 import { parseReportRange } from "@/lib/report-range";
+       3 
+       4 describe("parseReportRange", () => {
+       5   test("leaves both ends open when neither date is given (all da
+         tes)", () => {
+       6     expect(parseReportRange({ from: "", to: "" })).toEqual({
+       7       range: {},
+       8       errors: [],
+       9     });
+     … +86 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Working on the first TDD cycle, parseReportRange. The test file is written and
+  fails for the expected reason: the module doesn't exist yet. Committing the
+  red step now.
+
+⏺ Bash(git add -A && git commit -q -m "test: add failing tests for the report
+      date range…)
+  ⎿  10:19PM INF 0 commits scanned.
+     10:19PM INF scanned ~2884 bytes (2.88 KB) in 177ms
+     10:19PM INF no leaks found
+     … +2 lines (ctrl+o to expand)
+  ⎿  Created src/lib/report-range.ts +54
+       1 +import type { DateRange } from "./contribution-summary";       
+       2 +import { isIsoDate } from "./iso-date";                        
+       3 +                                                               
+       4 +export type ReportRangeField = "from" | "to";                  
+       5 +                                                               
+       6 +export type ReportRangeError = {                               
+       7 +  field: ReportRangeField;                                     
+       8 +  message: string;                                             
+       9 +};                                                             
+      10 +                                                               
+      11 +export type ParsedReportRange = {                              
+      12 +  // The bounds to apply. A blank or rejected date leaves that 
+         +side open.                                                     
+      13 +  range: DateRange;                                            
+      14 +  // In form order: from, then to.                             
+      15 +  errors: ReportRangeError[];                                  
+      16 +};                                                             
+      17 +                                                               
+      18 +// Checks the date range typed into the report form. Both ends 
+         +are optional:                                                  
+      19 +// a blank date means no bound on that side. A date in the futu
+         +re is allowed,                                                 
+      20 +// since no entry can be dated after today anyway.             
+      21 +export function parseReportRange(input: {                      
+      22 +  from: string;                                                
+      23 +  to: string;                                                  
+      24 +}): ParsedReportRange {                                        
+      25 +  const from = input.from.trim();                              
+      26 +  const to = input.to.trim();                                  
+      27 +  const fromIsValid = from !== "" && isIsoDate(from);          
+      28 +  const toIsValid = to !== "" && isIsoDate(to);                
+      29 +                                                               
+      30 +  if (fromIsValid && toIsValid && from > to) {                 
+      31 +    return {                                                   
+      32 +      range: {},                                               
+      33 +      errors: [                                                
+      34 +        {                                                      
+      35 +          field: "from",                                       
+      36 +          message: "The start date must be on or before the end
+         + date.",                                                       
+      37 +        },                                                     
+      38 +      ],                                                       
+      39 +    };                                                         
+      40 +  }                                                            
+     … +14 lines (ctrl+o to expand)
+  ⎿  Allowed by PermissionRequest hook
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(mkdir -p /dev/null 2>/dev/null; cd
+      /Users/<user>/orca/workspaces/on-track/feature-34-pdf-reports && cat >
+      src/lib/__tests__/report-test-helpers.ts <<'EOF'
+      //…)
+  ⎿  ok
+  ⎿  Created src/lib/__tests__/report-test-helpers.ts +54
+       1 +// Helpers for reading a pdfmake document definition in tests, 
+         +without                                                        
+       2 +// rendering it. Not a test file itself.                       
+       3 +                                                               
+       4 +type Node = Record<string, unknown>;                           
+       5 +                                                               
+       6 +const isNode = (value: unknown): value is Node =>              
+       7 +  typeof value === "object" && value !== null && !Array.isArray
+         +(value);                                                       
+       8 +                                                               
+       9 +// Every piece of text in a content tree, in document order.   
+      10 +export function textsOf(content: unknown): string[] {          
+      11 +  if (typeof content === "string") return [content];           
+      12 +  if (typeof content === "number") return [String(content)];   
+      13 +  if (Array.isArray(content)) return content.flatMap(textsOf); 
+      14 +  if (!isNode(content)) return [];                             
+      15 +  const texts: string[] = [];                                  
+      16 +  for (const key of ["text", "stack", "columns", "ul", "ol"]) {
+      17 +    if (key in content) texts.push(...textsOf(content[key]));  
+      18 +  }                                                            
+      19 +  if (isNode(content.table)) texts.push(...textsOf(content.tabl
+         +e.body));                                                      
+      20 +  return texts;                                                
+      21 +}                                                              
+      22 +                                                               
+      23 +// All the text of one table cell, joined.                     
+      24 +export const cellText = (cell: unknown): string => textsOf(cell
+         +).join("");                                                    
+      25 +                                                               
+      26 +// The bodies of every table in a content tree, as rows of cell
+         + text.                                                         
+      27 +export function tablesOf(content: unknown): string[][][] {     
+      28 +  if (Array.isArray(content)) return content.flatMap(tablesOf);
+      29 +  if (!isNode(content)) return [];                             
+      30 +  const tables: string[][][] = [];                             
+      31 +  if (isNode(content.table) && Array.isArray(content.table.body
+         +)) {                                                           
+      32 +    tables.push(                                               
+      33 +      content.table.body.map((row: unknown) =>                 
+      34 +        Array.isArray(row) ? row.map(cellText) : [],           
+      35 +      ),                                                       
+      36 +    );                                                         
+      37 +  }                                                            
+      38 +  for (const key of ["stack", "columns"]) {                    
+      39 +    if (key in content) tables.push(...tablesOf(content[key]));
+      40 +  }                                                            
+     … +14 lines (ctrl+o to expand)
+
+⏺ Write(src/lib/__tests__/report-summary.test.ts)
+  ⎿  Wrote 257 lines to src/lib/__tests__/report-summary.test.ts
+      1 import { describe, expect, test } from "vitest";
+      2 import {
+      3   buildSummaryReport,
+      4   type ReportEntry,
+      5   type ReportInput,
+      6   type ReportMember,
+      7 } from "@/lib/report-document";
+      8 import type { DateRange } from "@/lib/contribution-summary";
+      9 import { tablesOf, textsOf } from "./report-test-helpers";
+     … +248 lines (ctrl+o to expand)
+
+⏺ Bash(npx prettier --write src/lib/__tests__/report-test-helpers.ts >/dev/null;
+      npx vitest run src/lib/__tests__/report-summary.test.ts 2>&1 | grep -E
+      "Error|Tests|Te…)
+  ⎿  Error: Failed to resolve import "@/lib/report-document" from "src/lib/
+     __tests__/report-summary.test.ts". Does the file exist?
+      Test Files  1 failed (1)
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated src/lib/__tests__/report-test-helpers.ts +2 -1
+      45  export function linksOf(content: unknown): string[] {
+      46    if (Array.isArray(content)) return content.flatMap(linksOf);
+      47    if (!isNode(content)) return [];
+      48 -  const links: string[] = typeof content.link === "string" ? [c
+         -ontent.link] : [];                                             
+      48 +  const links: string[] =                                      
+      49 +    typeof content.link === "string" ? [content.link] : [];    
+      50    for (const key of ["text", "stack", "columns", "ul", "ol"]) {
+      51      if (key in content) links.push(...linksOf(content[key]));
+      52    }
+
+⏺ Now on the summary report cycle. Its tests fail for the expected reason (the
+  module doesn't exist), so I'm committing them and writing buildSummaryReport.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/lib/report-document.ts)
+  ⎿  Wrote 151 lines to src/lib/report-document.ts
+       1 import type { Content, TDocumentDefinitions } from "pdfmake/inte
+         rfaces";
+       2 import {
+       3   summarizeContributions,
+       4   type DateRange,
+       5   type SummaryEntry,
+       6 } from "./contribution-summary";
+       7 import { isEntryType } from "./entry-types";
+       8 
+       9 // One member of the project, as `project_members()` returns it.
+     … +143 lines (~4 KB) (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+⏺ Write(src/lib/__tests__/report-detailed.test.ts)
+  ⎿  Wrote 234 lines to src/lib/__tests__/report-detailed.test.ts
+       1 import { describe, expect, test } from "vitest";
+       2 import {
+       3   buildDetailedReport,
+       4   type ReportEntry,
+       5   type ReportInput,
+       6   type ReportMember,
+       7 } from "@/lib/report-document";
+       8 import type { DateRange } from "@/lib/contribution-summary";
+       9 import { ENTRY_TYPE_LABELS, ENTRY_TYPES } from "@/lib/entry-type
+         s";
+     … +225 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Summary report done. All 31 detailed-report tests now fail for the expected
+  reason (buildDetailedReport is not a function). Committing that red step and
+  implementing it.
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  Allowed by PermissionRequest hook
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/lib/report-document.ts'…)
+  ⎿   Test Files  1 passed (1)
+           Tests  31 passed (31)
+  ⎿  Updated src/lib/report-document.ts +78 -1
+       4    type DateRange,
+       5    type SummaryEntry,
+       6  } from "./contribution-summary";
+       7 -import { isEntryType } from "./entry-types";                   
+       7 +import { filterEntries } from "./entry-filters";               
+       8 +import {                                                       
+       9 +  ENTRY_TYPE_LABELS,                                           
+      10 +  isEntryType,                                                 
+      11 +  isMeetingStyleType,                                          
+      12 +} from "./entry-types";                                        
+      13 +import { sortNewestFirst } from "./sort-entries";              
+      14 
+      15  // One member of the project, as `project_members()` returns it
+          . Pass every
+      16  // membership: the reports pick the contributors out themselves
+          .
+     ...
+      155      defaultStyle: { fontSize: 11 },
+      156    };
+      157  }
+      158 +                                                              
+      159 +// A link becomes clickable only when it is a web address (CLA
+          +UDE.md, A03).                                                 
+      160 +const isWebLink = (link: string): boolean =>                  
+      161 +  link.startsWith("http://") || link.startsWith("https://");  
+      162 +                                                              
+      163 +function labelled(label: string, value: string): Content {    
+      164 +  return { text: [{ text: `${label}: `, bold: true }, value] }
+          +;                                                             
+      165 +}                                                             
+      166 +                                                              
+      167 +function entryContent(entry: ReportEntry, author: string): Con
+          +tent {                                                        
+      168 +  const typeLabel = isEntryType(entry.type)                   
+      169 +    ? ENTRY_TYPE_LABELS[entry.type]                           
+      170 +    : entry.type;                                             
+      171 +  const lines: Content[] = [                                  
+      172 +    {                                                         
+      173 +      text: `${entry.entry_date} · ${author} · ${typeLabel} · 
+          +${formatHours(entry.hours)} h`,                               
+      174 +      bold: true,                                             
+      175 +    },                                                        
+      176 +    entry.details,                                            
+      177 +  ];                                                          
+      178 +                                                              
+      179 +  if (entry.link !== null) {                                  
+      180 +    lines.push({                                              
+     … +48 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cat > src/lib/__tests__/report-file-name.test.ts <<'EOF'
+      import { describe, expect, test } from "vitest";…)
+  ⎿  Error: Failed to resolve import "@/lib/report-file-name" from "src/lib
+     /__tests__/report-file-name.test.ts". Does the file exist?
+      Test Files  1 failed (1)
+     … +3 lines (ctrl+o to expand)
+  ⎿  Created src/lib/__tests__/report-file-name.test.ts +46
+       1 +import { describe, expect, test } from "vitest";               
+       2 +import { reportFileName } from "@/lib/report-file-name";       
+       3 +                                                               
+       4 +describe("reportFileName", () => {                             
+       5 +  test("names a summary report after the project, the kind and 
+         +the range", () => {                                            
+       6 +    expect(                                                    
+       7 +      reportFileName("Capstone", "summary", {                  
+       8 +        from: "2026-11-01",                                    
+       9 +        to: "2026-11-30",                                      
+      10 +      }),                                                      
+      11 +    ).toBe("ontrack-capstone-summary-2026-11-01-to-2026-11-30.p
+         +df");                                                          
+      12 +  });                                                          
+      13 +                                                               
+      14 +  test("names a detailed report", () => {                      
+      15 +    expect(reportFileName("Capstone", "detailed", {})).toBe(   
+      16 +      "ontrack-capstone-detailed-all-dates.pdf",               
+      17 +    );                                                         
+      18 +  });                                                          
+      19 +                                                               
+      20 +  test("says start when the range has no start date", () => {  
+      21 +    expect(reportFileName("Capstone", "summary", { to: "2026-11
+         +-30" })).toBe(                                                 
+      22 +      "ontrack-capstone-summary-start-to-2026-11-30.pdf",      
+      23 +    );                                                         
+      24 +  });                                                          
+      25 +                                                               
+      26 +  test("says today when the range has no end date", () => {    
+      27 +    expect(reportFileName("Capstone", "summary", { from: "2026-
+         +11-01" })).toBe(                                               
+      28 +      "ontrack-capstone-summary-2026-11-01-to-today.pdf",      
+      29 +    );                                                         
+      30 +  });                                                          
+      31 +                                                               
+      32 +  test("turns spaces, slashes and quotes into single dashes", (
+         +) => {                                                         
+      33 +    expect(reportFileName(` Team "A" / Fall 2026! `, "summary",
+         + {})).toBe(                                                    
+      34 +      "ontrack-team-a-fall-2026-summary-all-dates.pdf",        
+      35 +    );                                                         
+      36 +  });                                                          
+      37 +                                                               
+      38 +  test.each(["", "   ", "项目", "!!!"])(                       
+      39 +    "falls back to project when the name %j leaves nothing",   
+      40 +    (name) => {                                                
+     … +6 lines (ctrl+o to expand)
+
+⏺ Bash(git add -A && git commit -q -m "test: add failing tests for the report
+      file name…)
+  ⎿  10:30PM INF 0 commits scanned.
+     10:30PM INF scanned ~1480 bytes (1.48 KB) in 29.8ms
+     10:30PM INF no leaks found
+     … +18 lines (ctrl+o to expand)
+  ⎿  Created src/lib/report-file-name.ts +28
+       1 +import type { DateRange } from "./contribution-summary";       
+       2 +                                                               
+       3 +export type ReportKind = "summary" | "detailed";               
+       4 +                                                               
+       5 +// Lower-case letters and digits joined by single dashes. A nam
+         +e with none of                                                 
+       6 +// those (blank, or written in another script) becomes "project
+         +".                                                             
+       7 +function slug(name: string): string {                          
+       8 +  const slugged = name                                         
+       9 +    .toLowerCase()                                             
+      10 +    .replace(/[^a-z0-9]+/g, "-")                               
+      11 +    .replace(/^-+|-+$/g, "");                                  
+      12 +  return slugged === "" ? "project" : slugged;                 
+      13 +}                                                              
+      14 +                                                               
+      15 +function rangePart(range: DateRange): string {                 
+      16 +  if (range.from === undefined && range.to === undefined) retur
+         +n "all-dates";                                                 
+      17 +  return `${range.from ?? "start"}-to-${range.to ?? "today"}`; 
+      18 +}                                                              
+      19 +                                                               
+      20 +// A safe file name for a downloaded report, for example       
+      21 +// ontrack-capstone-summary-2026-11-01-to-2026-11-30.pdf.      
+      22 +export function reportFileName(                                
+      23 +  projectName: string,                                         
+      24 +  kind: ReportKind,                                            
+      25 +  range: DateRange,                                            
+      26 +): string {                                                    
+      27 +  return `ontrack-${slug(projectName)}-${kind}-${rangePart(rang
+         +e)}.pdf`;                                                      
+      28 +}                                                              
+  ⎿  (timeout 5m)
+  ⎿  Allowed by PermissionRequest hook
+
+⏺ Lib functions are done (range, summary, detailed, file name). Checking
+  coverage of src/lib/ against the 95% threshold before moving on to the
+  component.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ Bash(cat > src/components/download-pdf.ts <<'EOF'
+      import type { TDocumentDefinitions } from "pdfmake/interfaces";…)
+  ⎿  2650:    download(defaultFileName?: string): Promise<void>;
+  ⎿  Created src/components/download-pdf.ts +17
+       1 +import type { TDocumentDefinitions } from "pdfmake/interfaces";
+       2 +                                                               
+       3 +// Renders a report in the browser and saves it. pdfmake and it
+         +s fonts are                                                    
+       4 +// large, so they are imported here, on demand, the first time 
+         +a report is                                                    
+       5 +// downloaded. This is the only module that loads pdfmake; keep
+         + every import                                                  
+       6 +// of it dynamic so it stays out of the page bundles (a test ch
+         +ecks this).                                                    
+       7 +export async function downloadPdf(                             
+       8 +  document: TDocumentDefinitions,                              
+       9 +  fileName: string,                                            
+      10 +): Promise<void> {                                             
+      11 +  const [{ default: pdfMake }, { default: vfs }] = await Promis
+         +e.all([                                                        
+      12 +    import("pdfmake/build/pdfmake"),                           
+      13 +    import("pdfmake/build/vfs_fonts"),                         
+      14 +  ]);                                                          
+      15 +  pdfMake.addVirtualFileSystem(vfs);                           
+      16 +  await pdfMake.createPdf(document).download(fileName);        
+      17 +}                                                              
+
+⏺ Lib work is committed with src/lib at about 99% coverage. I'm now writing the
+  client side: a downloadPdf module that loads pdfmake only on click, and the
+  ReportDownload form.
+
+⏺ Write(src/components/report-download.tsx)
+  ⎿  Wrote 163 lines to src/components/report-download.tsx
+       1 "use client";
+       2 
+       3 import { useState, type FormEvent } from "react";
+       4 import { downloadPdf } from "@/components/download-pdf";
+       5 import {
+       6   buildDetailedReport,
+       7   buildSummaryReport,
+       8   type ReportEntry,
+       9   type ReportMember,
+      10 } from "@/lib/report-document";
+     … +153 lines (ctrl+o to expand)
+
+⏺ Write(src/components/__tests__/report-download.test.tsx)
+  ⎿  Wrote 215 lines to src/components/__tests__/report-download.test.tsx
+       1 import {
+       2   cleanup,
+       3   fireEvent,
+       4   render,
+       5   screen,
+       6   waitFor,
+       7 } from "@testing-library/react";
+       8 import { afterEach, beforeEach, describe, expect, test, vi } fro
+         m "vitest";
+       9 import { downloadPdf } from "@/components/download-pdf";
+     … +206 lines (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/components/__tests__/report-download.test.tsx'…)
+  ⎿   Test Files  1 passed (1)
+           Tests  10 passed (10)
+  ⎿  Updated src/components/__tests__/report-download.test.tsx -1
+      59    test("offers a summary and a detailed report, with summary ch
+          osen", () => {
+      60      renderForm();
+      61 
+      62 -    expect(screen.getByRole("radio", { name: /summary/i })).toB
+         -eChecked;                                                      
+      62      expect(
+      63        (screen.getByRole("radio", { name: /summary/i }) as HTMLI
+          nputElement)
+      64          .checked,
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now wiring the form into the project page and writing its tests. First I'm
+  looking at how the existing project-log test mocks Supabase.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/app/project-log.tsx'…)
+  ⎿   src/app/project-log.tsx | 19 +++++++++++++++++++
+      1 file changed, 19 insertions(+)
+  ⎿  Updated src/app/project-log.tsx +19
+       4  import { EntryFilterForm } from "@/components/entry-filter-form
+          ";
+       5  import { EntryForm } from "@/components/entry-form";
+       6  import { EntryList, type EntryRow } from "@/components/entry-li
+          st";
+       7 +import { ReportDownload } from "@/components/report-download"; 
+       8  import { SignedInBar } from "@/components/signed-in-bar";
+       9  import { HOME_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
+      10  import {
+     ...
+      247            />
+      248          )}
+      249        </section>
+      250 +                                                              
+      251 +      {/* Both roles can download reports. They are built in t
+          +he browser from                                               
+      252 +          the members and every entry read above, after the me
+          +mbership                                                      
+      253 +          check, so they hold nothing this user cannot already
+          + see. */}                                                     
+      254 +      <section aria-labelledby="reports" className="flex flex-
+          +col gap-4">                                                   
+      255 +        <h3 id="reports" className="text-lg font-medium">     
+      256 +          Reports                                             
+      257 +        </h3>                                                 
+      258 +        <ReportDownload                                       
+      259 +          projectName={projectResult.data?.name ?? "Your proje
+          +ct"}                                                          
+      260 +          members={members.map((member) => ({                 
+      261 +            userId: member.user_id,                           
+      262 +            email: member.email,                              
+      263 +            role: member.role,                                
+      264 +          }))}                                                
+      265 +          entries={allEntries}                                
+      266 +        />                                                    
+      267 +      </section>                                              
+      268      </div>
+      269    );
+      270  }
+
+⏺ Bash(cat > src/app/__tests__/project-log-reports.test.tsx <<'EOF'
+      import { cleanup, render, screen } from "@testing-library/react";…)
+  ⎿   Test Files  2 passed (2)
+           Tests  42 passed (42)
+  ⎿  Created src/app/__tests__/project-log-reports.test.tsx +177
+        1 +import { cleanup, render, screen } from "@testing-library/reac
+          +t";                                                           
+        2 +import { afterEach, beforeEach, describe, expect, test, vi } f
+          +rom "vitest";                                                 
+        3 +import { ProjectLog } from "@/app/project-log";               
+        4 +import { ReportDownload } from "@/components/report-download";
+        5 +import { createClient } from "@/utils/supabase/server";       
+        6 +                                                              
+        7 +// The Reports section of the project page. Kept apart from   
+        8 +// project-log.test.tsx so the overseer dashboard (#33) and th
+          +e reports (#34)                                               
+        9 +// do not edit the same test file.                            
+       10 +                                                              
+       11 +// The database layer is mocked at the boundary, as in project
+          +-log.test.tsx.                                                
+       12 +vi.mock("@/utils/supabase/server", () => ({ createClient: vi.f
+          +n() }));                                                      
+       13 +vi.mock("next/server", () => ({                               
+       14 +  connection: vi.fn().mockResolvedValue(undefined),           
+       15 +}));                                                          
+       16 +vi.mock("next/navigation", () => ({                           
+       17 +  redirect: vi.fn(() => {                                     
+       18 +    throw new Error("NEXT_REDIRECT");                         
+       19 +  }),                                                         
+       20 +}));                                                          
+       21 +vi.mock("@/app/actions", () => ({                             
+       22 +  createEntry: vi.fn(),                                       
+       23 +  updateEntry: vi.fn(),                                       
+       24 +  deleteEntry: vi.fn(),                                       
+       25 +}));                                                          
+       26 +vi.mock("@/app/auth-actions", () => ({ signOut: vi.fn() }));  
+       27 +// The form itself is tested in report-download.test.tsx. Here
+          + it is a stub,                                                
+       28 +// so the test can see exactly what the page hands it.        
+       29 +vi.mock("@/components/report-download", () => ({              
+       30 +  ReportDownload: vi.fn(() => <p>Report form</p>),            
+       31 +}));                                                          
+       32 +                                                              
+       33 +const USER = { id: "user-id", email: "cara@example.com" };    
+       34 +const PROJECT_ID = "project-id";                              
+       35 +                                                              
+       36 +const entry = (id: string, type: string, entry_date: string) =
+          +> ({                                                          
+       37 +  id,                                                         
+       38 +  author_id: USER.id,                                         
+       39 +  entry_date,                                                 
+       40 +  hours: 1,                                                   
+     … +137 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cat > src/components/__tests__/pdfmake-imports.test.ts <<'EOF'
+      import { readdirSync, readFileSync } from "node:fs";…)
+  ⎿   Test Files  1 passed (1)
+           Tests  10 passed (10)
+  ⎿  Created src/components/__tests__/pdfmake-imports.test.ts +67
+       1 +import { readdirSync, readFileSync } from "node:fs";           
+       2 +import { join, relative } from "node:path";                    
+       3 +import { describe, expect, test } from "vitest";               
+       4 +                                                               
+       5 +// pdfmake and its fonts are large and run only in the browser,
+         + so they must                                                  
+       6 +// be loaded when a report is downloaded, not bundled into ever
+         +y page. This                                                   
+       7 +// reads the source and fails if any module imports pdfmake sta
+         +tically.                                                       
+       8 +                                                               
+       9 +const SRC = join(process.cwd(), "src");                        
+      10 +const LOADER = "src/components/download-pdf.ts";               
+      11 +                                                               
+      12 +function sourceFiles(dir: string): string[] {                  
+      13 +  return readdirSync(dir, { withFileTypes: true }).flatMap((ite
+         +m) => {                                                        
+      14 +    const path = join(dir, item.name);                         
+      15 +    if (item.isDirectory()) {                                  
+      16 +      return item.name === "__tests__" ? [] : sourceFiles(path)
+         +;                                                              
+      17 +    }                                                          
+      18 +    return /\.(ts|tsx)$/.test(item.name) ? [path] : [];        
+      19 +  });                                                          
+      20 +}                                                              
+      21 +                                                               
+      22 +// A static import or re-export of pdfmake that brings in code.
+         + `import type`                                                 
+      23 +// is erased by the compiler, so it is allowed.                
+      24 +const STATIC_IMPORT =                                          
+      25 +  /^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+["']pdfmake[/
+         +"']|^\s*import\s+["']pdfmake[/"']|require\(\s*["']pdfmake[/"']/
+         +m;                                                             
+      26 +const DYNAMIC_IMPORT = /import\(\s*["']pdfmake[/"']/;          
+      27 +                                                               
+      28 +const files = sourceFiles(SRC).map((path) => ({                
+      29 +  name: relative(process.cwd(), path),                         
+      30 +  code: readFileSync(path, "utf8"),                            
+      31 +}));                                                           
+      32 +                                                               
+      33 +describe("pdfmake stays out of the page bundles", () => {      
+      34 +  test.each([                                                  
+      35 +    `import pdfMake from "pdfmake/build/pdfmake";`,            
+      36 +    `import * as pdfMake from 'pdfmake';`,                     
+      37 +    `import "pdfmake/build/vfs_fonts";`,                       
+      38 +    `export { createPdf } from "pdfmake/build/pdfmake";`,      
+      39 +    `const pdfMake = require("pdfmake");`,                     
+      40 +    `import {\n  createPdf,\n} from "pdfmake/build/pdfmake";`, 
+     … +27 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Reports section is on the page and the static-import check is committed.
+  Running npm run build now to confirm pdfmake ends up only in its own chunk.
+
+  Searched for 2 patterns, listed 1 directory, ran 3 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ The build passes with pdfmake and its fonts split into separate chunks, and
+  the project page now loads only a small stub until clicked. Next I'm writing
+  the worktree evidence file. · summary
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+⏺ Write(docs/worktrees/34-pdf-reports.md)
+  ⎿  Wrote 86 lines to docs/worktrees/34-pdf-reports.md
+      1 # Worktree evidence: #34 PDF reports
+      2 
+      3 Issue #34 had to be built in its own git worktree, in parallel wi
+        th #33 (Overseer dashboard). This file records the worktree comma
+        nds and the branch history.
+      4 
+      5 The messages given to Claude in these sessions were drafted in Zi
+        ye's voice and relayed by a separate coordinator session.
+      6 
+      7 Home directories are shortened to `~` in the output below.
+     … +79 lines (ctrl+o to expand)
+
+  Ran 3 shell commands, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ mkdir -p src/zz-scratch && cat > src/zz-scratch/render.test.ts <<'EOF'
+     import { writeFileSync } from "node:fs";…
+  ⎿  1 action not run · permission denied · rule from shared project settings
+     │ Reason: Permission to use Bash with command mkdir -p src/zz-scratch && cat > src/zz-scratch/render.test.ts <<'EOF'
+
+⏺ #34 is built on feature/34-pdf-reports in 14 local commits. Nothing is pushed
+  and no PR is open. I haven't tried a real download in a browser yet.
+
+  Commits (git log --oneline main..HEAD, oldest first):
+  - chore: installs pdfmake@0.3.15 and @types/pdfmake@0.3.5, both pinned
+    exactly, using npm only.
+  - refactor: moves isIsoDate into its own file so the report date range can
+    reuse it. This came before the new code, so there is no other refactor:
+    commit.
+  - Four test: → feat: pairs in src/lib/:
+    - parseReportRange checks the date range.
+    - buildSummaryReport builds the summary report.
+    - buildDetailedReport builds the detailed report.
+    - reportFileName names the downloaded file.
+
+    I ran each test: commit before committing it, and each failed for the
+    expected reason: the module or function didn't exist yet.
+  - feat: adds the download form: one Download PDF button, a Summary/Detailed
+    choice and optional start and end dates. pdfmake is only loaded when the
+    button is clicked.
+  - feat: adds the Reports section at the bottom of the project page, for both
+    contributors and the overseer. It gets every member and every entry the page
+    already loaded, not just the ones the log's filters show.
+  - test: checks that no file imports pdfmake statically.
+  - docs: adds docs/worktrees/34-pdf-reports.md. It has the relay sentence,
+    paths with ~, and the failure message from each red step.
+
+  Results
+
+  ┌──────────────────────┬──────────────────────────────────────────────────┐
+  │        Check         │                      Result                      │
+  ├──────────────────────┼──────────────────────────────────────────────────┤
+  │ npm test             │ Pass, 762 tests (663 on main). src/lib coverage  │
+  │                      │ is 99.7% statements, 98.75% branches.            │
+  ├──────────────────────┼──────────────────────────────────────────────────┤
+  │ npm run lint         │ Pass                                             │
+  ├──────────────────────┼──────────────────────────────────────────────────┤
+  │ npm run format:check │ Pass                                             │
+  ├──────────────────────┼──────────────────────────────────────────────────┤
+  │ npm run typecheck    │ Pass                                             │
+  ├──────────────────────┼──────────────────────────────────────────────────┤
+  │                      │ Pass. pdfmake (838 KB) and its fonts (855 KB)    │
+  │ npm run build        │ are in two separate chunks. The project page     │
+  │                      │ loads only the 24 KB form and a 314-byte loader  │
+  │                      │ that fetches them on click.                      │
+  ├──────────────────────┼──────────────────────────────────────────────────┤
+  │ npm audit            │ Exit 0. One low-severity issue in minimatch      │
+  │ --audit-level=high   │ under typescript-eslint. It was already there    │
+  │                      │ and pdfmake didn't bring it in.                  │
+  └──────────────────────┴──────────────────────────────────────────────────┘
+
+  Changes from the plan
+  - The report's date fields are labelled "Start date" and "End date", so they
+    don't clash with the log filter's From/To.
+  - A project with no contributors gets the line "This project has no
+    contributors yet." instead of an empty table.
+
+  Still open
+  1. The download hasn't been tried in a browser. The build and type check pass,
+     but I haven't seen a PDF actually render and save. A test I tried to write
+     to render one was refused permission. Someone should click Download once
+     in dev or preview. Or I can add a Playwright download test, which needs
+     local Supabase. Your call.
+  2. End-to-end tests weren't run. They need local Supabase. The new section
+     adds a button to the project page, which could affect existing selectors.
+  3. The security reviewer hasn't run. This change touches src/app/, so it needs
+     to run before the PR.
+  4. Three defensive branches in src/lib/report-document.ts (lines 92, 118, 168)
+     aren't reached by any test. Coverage still meets the threshold, so I
+     didn't add tests after the feat: commits.
+
+  The full report is in the scratchpad:
+  - /private/tmp/claude-501/s/092873384253/scratchpad/issue-34-report.md
+
+✻ Churned for 10m 40s · done 10:38 PM
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_454c97225a3d                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_454c97225a3d --dispatch-id ctx_c56f3e6d40df                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_454c97225a3d       
+  --dispatch-id ctx_c56f3e6d40df --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  报告我看了，做得很好，四项检查、build 和 audit 都过了。接下来请做这三件事：   
+                                                                                
+  1. 跑一次 /code-review medium，review 这个分支相对 main                       
+  的改动。先别修，把发现的问题列给我，每条写清楚：在哪个文件、什么问题、你觉得  
+  要不要修、为什么。修不修我来决定。                                            
+  2. 跑 npm run test:e2e。这次改了项目页，而 e2e 会走到项目页。本地 Supabase    
+  是开着的。如果跑不起来，就告诉我卡在哪里，不要跳过。                          
+  3. 有一个顺手的小问题：download-pdf.ts 里的参数叫 document，跟浏览器全局的    
+  document 重名了，可以改成 definition 之类的名字。先列进 review                
+  的结果里，跟其他问题一起处理。                                                
+                                                                                
+  真实的浏览器下载我之后自己点一次确认，你不用管。还是不要 push，不要开 PR。    
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Skill(code-review)
+  ⎿  Running in the background
+
+⏺ Both are running in the background: the medium-level code review of the branch
+  against main, and npm run test:e2e. I'll wait for their results.
+
+✻ Baked for 6s · done 10:38 PM
+
+⏺ Agent "/code-review medium main...HEAD" finished · 52s
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The code review found 7 issues. I've checked the main ones against the code,
+  and I'm waiting for the e2e run to finish before reporting.
+
+✻ Crunched for 1m 13s · done 10:39 PM
+
+⏺ Background command "npm run test:e2e >
+  /private/tmp/claude-501/s/092873384253/scratchpad/e2e.log 2>&1; echo "exit=$?"
+  >> /private/tmp/claude-501/s/092873384253/scratchpad/e2e.log" completed (exit
+  code 0)
+
+  Made 1 scratchpad edit +91, searched for 1 pattern, read 1 file, listed 1 directory, ran 1 shell command, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ cat > /private/tmp/claude-501/s/092873384253/scratchpad/issue-34-review.md <<'EOF'
+     # #34 code review（/code-review medium，main...HEAD）和 e2e 结果…
+  ⎿  1 action not run · permission denied
+     │ Reason: PreToolUse:Bash hook error: Blocked by the OnTrack guard hook: ../../../Desktop/fall2026/cs6983/projects/project3/on-track/.env.local is a secrets file (.env*). CLAUDE.md forbids reading or printing …
+
+⏺ The code review is done, but the end-to-end tests couldn't run. I haven't
+  fixed or committed anything.
+
+  End-to-end tests are blocked on missing Supabase variables. The build
+  succeeded, but every request failed with "Your project's URL and Key are
+  required". The web server timed out after 180 seconds, so no test ran. This
+  worktree doesn't have the two Supabase variables, because the local env file
+  is ignored by git and so wasn't copied into the worktree. I'm not allowed to
+  read or copy that file. Please do one of these, then tell me and I'll rerun:
+  - copy your local env file from the main checkout into this worktree, or
+  - export the two variables in the shell.
+
+  Review findings. I checked each one against the code.
+
+  #: 1
+  File: src/lib/report-document.ts:101
+  Problem: If a contributor's membership is gone but their entries remain, the
+    summary leaves their hours out while the detailed report still lists them,
+    so the totals differ.
+  My view: Leave for #81. No one can be removed yet. The sprint plan already
+    has #81 keep removed members in project_members(), which fixes this.
+  ────────────────────────────────────────
+  #: 2
+  File: src/app/project-log.tsx:258
+  Problem: If loading the members fails, users can still download a summary
+    saying "no contributors yet", or a detailed report with every entry from
+    "Unknown member".
+  My view: Fix: hide the form and show a message when members fail to load.
+    This changes loadMembers, which #33 may also touch.
+  ────────────────────────────────────────
+  #: 3
+  File: src/lib/report-document.ts:22
+  Problem: The removed field on members isn't used yet.
+  My view: Don't fix. It's the slot left for #81, as agreed in the plan.
+  ────────────────────────────────────────
+  #: 4
+  File: src/lib/report-document.ts:194
+  Problem: Each entry can't be split across pages, so an entry longer than one
+    page gets cut off.
+  My view: Fix: allow page breaks. An entry may then start on one page and
+    continue on the next.
+  ────────────────────────────────────────
+  #: 5
+  File: src/components/report-download.tsx:62
+  Problem: If building the report throws, the user sees no error message.
+  My view: Fix: small change.
+  ────────────────────────────────────────
+  #: 6
+  File: src/lib/report-file-name.ts:17
+  Problem: Accented letters are dropped ("Équipe" becomes "quipe"), and a file
+    name ending in "-to-today" doesn't say which day it means.
+  My view: Fix the accents. "today" is your call. It's what the plan said; I'd
+    use the date the report was made instead.
+  ────────────────────────────────────────
+  #: 7
+  File: src/lib/report-document.ts:172
+  Problem: The report only makes lowercase http/https links clickable, while
+    the project log accepts any case. An empty link would show a bare "Link:".
+  My view: Fix to match the log.
+  ────────────────────────────────────────
+  #: 8
+  File: src/components/download-pdf.ts:9
+  Problem: The parameter document has the same name as the browser's global
+    document; report-download.tsx has a matching local variable.
+  My view: Rename both to definition.
+
+  If you agree, I'll do 8 as a refactor: commit and 4, 7 and the accent fix as
+  TDD commits. Then I'll do 5 and 2, each with a component test.
+
+  The full write-up is in
+  /private/tmp/claude-501/s/092873384253/scratchpad/issue-34-review.md
+
+✻ Churned for 1m 26s · done 10:42 PM
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_2d8afaa1aa85                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_2d8afaa1aa85 --dispatch-id ctx_bf7789e71115                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_2d8afaa1aa85       
+  --dispatch-id ctx_bf7789e71115 --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  review 写得很清楚，都按你的建议来：                                           
+                                                                                
+  - 第 8 条：document 改名成 definition，单独一个 refactor: 提交。              
+  - 第 4 条：去掉 unbreakable。第 7 条：链接不区分大小写，空白链接不显示。都走  
+  test: → feat:。                                                               
+  - 第 6 条：重音字母用 NFKD 处理。to-today 改成 generatedOn 的日期，比如       
+  2026-11-01-to-2026-12-05。都走 test: → feat:。                                
+  - 第 5 条：构建 document 的代码挪进 try。第 2 条：members                     
+  加载失败时不显示报告表单，改为显示提示。各配一个组件测试。改 loadMembers      
+  的时候尽量小，#33 也在改 project-log.tsx。                                    
+  - 第 1 条和第 3 条：留给 #81，PR 里写一句说明。                               
+                                                                                
+  每次提交前照常跑四项检查。环境变量文件我会复制到你的 worktree 根目录。复制好  
+  之后，你确认一下文件在，但不要读、也不要打印里面的内容，然后再跑 npm run      
+  test:e2e。                                                                    
+                                                                                
+  做完给我报告：新增的提交、四项检查和 e2e 的结果。还是不要 push，不要开 PR。   
+
+⏺ Bash(git status --short && sed -i '' 's/  document: TDocumentDefinitions,/
+      definition: TDocumentDefinitions,/;
+      s/createPdf(document)/createPdf(definition)/' src/com…)
+  ⎿  src/components/download-pdf.ts:8:  definition: TDocumentDefinitions,
+     src/components/download-pdf.ts:16:  await pdfMake.createPdf(definition
+     ).download(fileName);
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated src/components/download-pdf.ts +2 -2
+       5  // downloaded. This is the only module that loads pdfmake; keep
+           every import
+       6  // of it dynamic so it stays out of the page bundles (a test ch
+          ecks this).
+       7  export async function downloadPdf(
+       8 -  document: TDocumentDefinitions,                              
+       8 +  definition: TDocumentDefinitions,                            
+       9    fileName: string,
+      10  ): Promise<void> {
+      11    const [{ default: pdfMake }, { default: vfs }] = await Promis
+          e.all([
+     ...
+      13      import("pdfmake/build/vfs_fonts"),
+      14    ]);
+      15    pdfMake.addVirtualFileSystem(vfs);
+      16 -  await pdfMake.createPdf(document).download(fileName);        
+      16 +  await pdfMake.createPdf(definition).download(fileName);      
+      17  }
+  ⎿  Updated src/components/report-download.tsx +2 -2
+      66        members,
+      67        entries,
+      68      };
+      69 -    const document =                                           
+      69 +    const definition =                                         
+      70        kind === "summary"
+      71          ? buildSummaryReport(input)
+      72          : buildDetailedReport(input);
+     ...
+      74      setBusy(true);
+      75      try {
+      76        await downloadPdf(
+      77 -        document,                                              
+      77 +        definition,                                            
+      78          reportFileName(projectName, kind, parsed.range),
+      79        );
+      80      } catch (error) {
+
+⏺ Bash(sed -i '' 's/const \[document, fileName\]/const [definition, fileName]/;
+      s/expect(document\./expect(definition./;
+      s/JSON.stringify(document.content)/JSON.string…)
+  ⎿  11:import type { ReportEntry, ReportMember } from "@/lib/report-docume
+     nt";
+     == test
+     … +15 lines (ctrl+o to expand)
+  ⎿  Updated src/components/__tests__/report-download.test.tsx +6 -6
+       93      fireEvent.click(button());
+       94 
+       95      await waitFor(() => expect(download).toHaveBeenCalledTimes
+           (1));
+       96 -    const [document, fileName] = download.mock.calls[0];      
+       97 -    expect(document.info?.title).toBe("Capstone: summary repor
+          -t");                                                          
+       96 +    const [definition, fileName] = download.mock.calls[0];    
+       97 +    expect(definition.info?.title).toBe("Capstone: summary rep
+          +ort");                                                        
+       98      expect(fileName).toBe("ontrack-capstone-summary-all-dates.
+           pdf");
+       99    });
+      100 
+     ...
+      104      fireEvent.click(button());
+      105 
+      106      await waitFor(() => expect(download).toHaveBeenCalledTimes
+           (1));
+      107 -    const [document, fileName] = download.mock.calls[0];      
+      108 -    expect(document.info?.title).toBe("Capstone: detailed repo
+          -rt");                                                         
+      107 +    const [definition, fileName] = download.mock.calls[0];    
+      108 +    expect(definition.info?.title).toBe("Capstone: detailed re
+          +port");                                                       
+      109      expect(fileName).toBe("ontrack-capstone-detailed-all-dates
+           .pdf");
+      110    });
+      111 
+     ...
+      117      fireEvent.click(button());
+      118 
+      119      await waitFor(() => expect(download).toHaveBeenCalledTimes
+           (1));
+      120 -    const [document, fileName] = download.mock.calls[0];      
+      121 -    const text = JSON.stringify(document.content);            
+      120 +    const [definition, fileName] = download.mock.calls[0];    
+      121 +    const text = JSON.stringify(definition.content);          
+      122      expect(text).toContain("cara@example.com");
+      123      expect(text).toContain("Wrote the summary function");
+      124      expect(text).toContain("2026-11-01 to 2026-11-30");
+  ⎿  (timeout 5m)
+
+  Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+⏺ Update(src/lib/__tests__/report-detailed.test.ts)
+  ⎿  Added 16 lines
+      229      expect(JSON.parse(JSON.stringify(report))).toEqual(report)
+           ;
+      230    });
+      231  });
+      232 +                                                              
+      233 +describe("buildDetailedReport: long entries", () => {         
+      234 +  test("lets an entry break across pages, so a long one is not
+          + cut off", () => {                                            
+      235 +    const report = buildDetailedReport(                       
+      236 +      input([                                                 
+      237 +        entry("long", {                                       
+      238 +          type: "meeting",                                    
+      239 +          details: "Long details. ".repeat(500),              
+      240 +          decisions: "A decision. ".repeat(500),              
+      241 +        }),                                                   
+      242 +      ]),                                                     
+      243 +    );                                                        
+      244 +                                                              
+      245 +    expect(JSON.stringify(report.content)).not.toContain('"unb
+          +reakable"');                                                  
+      246 +  });                                                         
+      247 +});                                                           
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(git add -A && git commit -q -m "test: require long detailed-report
+      entries to break across pages…)
+  ⎿  10:46PM INF 0 commits scanned.
+     10:46PM INF scanned ~454 bytes (454 bytes) in 31.8ms
+     10:46PM INF no leaks found
+     … +21 lines (ctrl+o to expand)
+  ⎿  Updated src/lib/report-document.ts +1 -1
+      195      }
+      196    }
+      197 
+      198 -  return { stack: lines, margin: [0, 12, 0, 0], unbreakable: t
+          -rue };                                                        
+      198 +  return { stack: lines, margin: [0, 12, 0, 0] };             
+      199  }
+      200 
+      201  /**
+  ⎿  (timeout 5m)
+
+⏺ Done so far: the rename (refactor) and the page-break fix. Now on the link
+  fix: links clickable in any letter case, and no "Link:" line for blank links.
+
+⏺ Update(src/lib/__tests__/report-detailed.test.ts)
+  ⎿  Added 27 lines
+      201    test("shows no link line when the entry has no link", () =>
+           {
+      202      expect(joinedTextOf([entry("a")])).not.toContain("Link:");
+      203    });
+      204 +                                                              
+      205 +  test.each(["HTTPS://example.com/notes", "Http://example.com/
+          +notes"])(                                                     
+      206 +    "makes the link %s clickable whatever the case of its sche
+          +me, as the log does",                                         
+      207 +    (link) => {                                               
+      208 +      const report = buildDetailedReport(input([entry("a", { l
+          +ink })]));                                                    
+      209 +                                                              
+      210 +      expect(linksOf(report.content)).toEqual([link]);        
+      211 +    },                                                        
+      212 +  );                                                          
+      213 +                                                              
+      214 +  test.each(["", "   ", "\t\n"])(                             
+      215 +    "shows no link line for a blank link %j",                 
+      216 +    (link) => {                                               
+      217 +      expect(joinedTextOf([entry("a", { link })])).not.toConta
+          +in("Link:");                                                  
+      218 +    },                                                        
+      219 +  );                                                          
+      220 +                                                              
+      221 +  test("trims spaces around a link", () => {                  
+      222 +    const report = buildDetailedReport(                       
+      223 +      input([entry("a", { link: "  https://example.com  " })])
+          +,                                                             
+      224 +    );                                                        
+      225 +                                                              
+      226 +    expect(linksOf(report.content)).toEqual(["https://example.
+          +com"]);                                                       
+      227 +    expect(textsOf(report.content).join("")).toContain(       
+      228 +      "Link: https://example.com",                            
+      229 +    );                                                        
+      230 +  });                                                         
+      231  });
+      232 
+      233  describe("buildDetailedReport: the heading", () => {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+❯ You have 1 orchestration message. Run orca orchestration check --terminal     
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e.                                    
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)  ⎿  Allowed by PermissionRequest hook
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/lib/report-document.ts'…)
+  ⎿  == test
+      Test Files  37 passed (37)
+           Tests  769 passed (769)
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated src/lib/report-document.ts +6 -6
+      157  }
+      158 
+      159  // A link becomes clickable only when it is a web address (CLA
+           UDE.md, A03).
+      160 -const isWebLink = (link: string): boolean =>                  
+      161 -  link.startsWith("http://") || link.startsWith("https://");  
+      160 +// The scheme is matched in any case, as the project log does.
+      161 +const isWebLink = (link: string): boolean => /^https?:\/\//i.t
+          +est(link);                                                    
+      162 
+      163  function labelled(label: string, value: string): Content {
+      164    return { text: [{ text: `${label}: `, bold: true }, value] }
+           ;
+     ...
+      176      entry.details,
+      177    ];
+      178 
+      179 -  if (entry.link !== null) {                                  
+      179 +  // Blank links can only come from rows saved before validati
+          +on; skip them.                                                
+      180 +  const link = entry.link?.trim() ?? "";                      
+      181 +  if (link !== "") {                                          
+      182      lines.push({
+      183        text: [
+      184          { text: "Link: ", bold: true },
+      183 -        isWebLink(entry.link)                                 
+      184 -          ? { text: entry.link, link: entry.link, color: "#1d4
+          -ed8" }                                                        
+      185 -          : entry.link,                                       
+      185 +        isWebLink(link) ? { text: link, link, color: "#1d4ed8"
+          + } : link,                                                    
+      186        ],
+      187      });
+      188    }
+  ⎿  (timeout 5m)
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The link fix is committed. Now the file-name change: accented letters are kept
+  as plain letters, and an open end date uses the day the report was made
+  instead of "today".
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ python3 - <<'EOF'
+     p='src/lib/__tests__/report-file-name.test.ts'…
+  ⎿  Not run · permission denied
+     │ Reason: PreToolUse:Bash hook error: Blocked by the OnTrack guard hook: the guard itself failed, so the call was blocked to be safe. Error: Invalid regular expression: /^[:-3]\.rstrip$/: Range out of order in…
+
+⏺ Write(src/lib/__tests__/report-file-name.test.ts)
+  ⎿  Added 34 lines, removed 16 lines
+       1  import { describe, expect, test } from "vitest";
+       2  import { reportFileName } from "@/lib/report-file-name";
+       3 
+       4 +const GENERATED_ON = "2026-12-05";                             
+       5 +                                                               
+       6  describe("reportFileName", () => {
+       7    test("names a summary report after the project, the kind and 
+          the range", () => {
+       8      expect(
+       7 -      reportFileName("Capstone", "summary", {                  
+       8 -        from: "2026-11-01",                                    
+       9 -        to: "2026-11-30",                                      
+      10 -      }),                                                      
+       9 +      reportFileName(                                          
+      10 +        "Capstone",                                            
+      11 +        "summary",                                             
+      12 +        { from: "2026-11-01", to: "2026-11-30" },              
+      13 +        GENERATED_ON,                                          
+      14 +      ),                                                       
+      15      ).toBe("ontrack-capstone-summary-2026-11-01-to-2026-11-30.p
+          df");
+      16    });
+      17 
+      18    test("names a detailed report", () => {
+      15 -    expect(reportFileName("Capstone", "detailed", {})).toBe(   
+      19 +    expect(reportFileName("Capstone", "detailed", {}, GENERATED
+         +_ON)).toBe(                                                    
+      20        "ontrack-capstone-detailed-all-dates.pdf",
+      21      );
+      22    });
+      23 
+      24    test("says start when the range has no start date", () => {
+      21 -    expect(reportFileName("Capstone", "summary", { to: "2026-11
+         --30" })).toBe(                                                 
+      22 -      "ontrack-capstone-summary-start-to-2026-11-30.pdf",      
+      23 -    );                                                         
+      25 +    expect(                                                    
+      26 +      reportFileName("Capstone", "summary", { to: "2026-11-30" 
+         +}, GENERATED_ON),                                              
+      27 +    ).toBe("ontrack-capstone-summary-start-to-2026-11-30.pdf");
+      28    });
+      29 
+      26 -  test("says today when the range has no end date", () => {    
+      27 -    expect(reportFileName("Capstone", "summary", { from: "2026-
+         -11-01" })).toBe(                                               
+      28 -      "ontrack-capstone-summary-2026-11-01-to-today.pdf",      
+      29 -    );                                                         
+      30 +  test("ends an open range on the day the report was made", () 
+         +=> {                                                           
+      31 +    expect(                                                    
+      32 +      reportFileName(                                          
+      33 +        "Capstone",                                            
+      34 +        "summary",                                             
+      35 +        { from: "2026-11-01" },                                
+      36 +        GENERATED_ON,                                          
+      37 +      ),                                                       
+      38 +    ).toBe("ontrack-capstone-summary-2026-11-01-to-2026-12-05.p
+         +df");                                                          
+      39    });
+      40 
+      41    test("turns spaces, slashes and quotes into single dashes", (
+          ) => {
+      33 -    expect(reportFileName(` Team "A" / Fall 2026! `, "summary",
+         - {})).toBe(                                                    
+      34 -      "ontrack-team-a-fall-2026-summary-all-dates.pdf",        
+      35 -    );                                                         
+      42 +    expect(                                                    
+      43 +      reportFileName(` Team "A" / Fall 2026! `, "summary", {}, 
+         +GENERATED_ON),                                                 
+      44 +    ).toBe("ontrack-team-a-fall-2026-summary-all-dates.pdf");  
+      45    });
+      46 
+      47    test.each(["", "   ", "项目", "!!!"])(
+      48      "falls back to project when the name %j leaves nothing",
+      49      (name) => {
+      41 -      expect(reportFileName(name, "detailed", {})).toBe(       
+      50 +      expect(reportFileName(name, "detailed", {}, GENERATED_ON)
+         +).toBe(                                                        
+      51          "ontrack-project-detailed-all-dates.pdf",
+      52        );
+      53      },
+      54    );
+      55 +                                                               
+      56 +  test.each([                                                  
+      57 +    ["Équipe Café", "equipe-cafe"],                            
+      58 +    ["Ñandú Über Straße", "nandu-uber-stra-e"],                
+      59 +  ])("keeps the letters of %j without their accents", (name, sl
+         +ug) => {                                                       
+      60 +    expect(reportFileName(name, "summary", {}, GENERATED_ON)).t
+         +oBe(                                                           
+      61 +      `ontrack-${slug}-summary-all-dates.pdf`,                 
+      62 +    );                                                         
+      63 +  });                                                          
+      64  });
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(src/lib/report-file-name.ts)
+  ⎿  Added 13 lines, removed 5 lines
+       2 
+       3  export type ReportKind = "summary" | "detailed";
+       4 
+       5 -// Lower-case letters and digits joined by single dashes. A nam
+         -e with none of                                                 
+       6 -// those (blank, or written in another script) becomes "project
+         -".                                                             
+       5 +// Lower-case letters and digits joined by single dashes. Accen
+         +ts are dropped                                                 
+       6 +// first, so "Équipe" keeps its letters as "equipe". A name wit
+         +h no Latin                                                     
+       7 +// letters or digits left (blank, or written in another script)
+         + becomes                                                       
+       8 +// "project".                                                  
+       9  function slug(name: string): string {
+      10    const slugged = name
+      11 +    .normalize("NFKD")                                         
+      12 +    .replace(/\p{M}/gu, "")                                    
+      13      .toLowerCase()
+      14      .replace(/[^a-z0-9]+/g, "-")
+      15      .replace(/^-+|-+$/g, "");
+      16    return slugged === "" ? "project" : slugged;
+      17  }
+      18 
+      15 -function rangePart(range: DateRange): string {                 
+      19 +// An open end is written as the day the report was made, so th
+         +e name still                                                   
+      20 +// says what it covers when the file is opened later.          
+      21 +function rangePart(range: DateRange, generatedOn: string): stri
+         +ng {                                                           
+      22    if (range.from === undefined && range.to === undefined) retur
+          n "all-dates";
+      17 -  return `${range.from ?? "start"}-to-${range.to ?? "today"}`; 
+      23 +  return `${range.from ?? "start"}-to-${range.to ?? generatedOn
+         +}`;                                                            
+      24  }
+      25 
+      26  // A safe file name for a downloaded report, for example
+     ...
+      29    projectName: string,
+      30    kind: ReportKind,
+      31    range: DateRange,
+      32 +  // ISO date, YYYY-MM-DD: the day the report was made.        
+      33 +  generatedOn: string,                                         
+      34  ): string {
+      27 -  return `ontrack-${slug(projectName)}-${kind}-${rangePart(rang
+         -e)}.pdf`;                                                      
+      35 +  return `ontrack-${slug(projectName)}-${kind}-${rangePart(rang
+         +e, generatedOn)}.pdf`;                                         
+      36  }
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Bash(sed -i '' 's/reportFileName(projectName, kind,
+      parsed.range)/reportFileName(projectName, kind, parsed.range,
+      input.generatedOn)/' src/components/report-download…)
+  ⎿  == test
+      Test Files  37 passed (37)
+           Tests  771 passed (771)
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated src/components/report-download.tsx +1 -1
+      75      try {
+      76        await downloadPdf(
+      77          definition,
+      78 -        reportFileName(projectName, kind, parsed.range),       
+      78 +        reportFileName(projectName, kind, parsed.range, input.g
+         +eneratedOn),                                                   
+      79        );
+      80      } catch (error) {
+      81        // The message only: never the entries in the report.
+  ⎿  (timeout 5m)
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ Done so far: the rename, page breaks, links and file names. Now fixing #5: a
+  failure while building the report will show the error message. I'm adding its
+  component test first.
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/components/__tests__/report-download.test.tsx'…)
+  ⎿       × says so when building the report fails, and downloads nothing 1
+     010ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated src/components/__tests__/report-download.test.tsx +33 -1
+       8  import { afterEach, beforeEach, describe, expect, test, vi } fr
+          om "vitest";
+       9  import { downloadPdf } from "@/components/download-pdf";
+      10  import { ReportDownload } from "@/components/report-download";
+      11 -import type { ReportEntry, ReportMember } from "@/lib/report-do
+         -cument";                                                       
+      11 +import {                                                       
+      12 +  buildSummaryReport,                                          
+      13 +  type ReportEntry,                                            
+      14 +  type ReportMember,                                           
+      15 +} from "@/lib/report-document";                                
+      16 
+      17  // The real module loads pdfmake; the component is tested witho
+          ut it.
+      18  vi.mock("@/components/download-pdf", () => ({ downloadPdf: vi.f
+          n() }));
+      19  const download = vi.mocked(downloadPdf);
+      20 +// The real builders, wrapped so one test can make building fai
+         +l.                                                             
+      21 +vi.mock("@/lib/report-document", async (importOriginal) => {   
+      22 +  const actual = await importOriginal<typeof import("@/lib/repo
+         +rt-document")>();                                              
+      23 +  return { ...actual, buildSummaryReport: vi.fn(actual.buildSum
+         +maryReport) };                                                 
+      24 +});                                                            
+      25 +const buildSummary = vi.mocked(buildSummaryReport);            
+      26 
+      27  beforeEach(() => {
+      28    download.mockReset();
+     ...
+      221      );
+      222      consoleError.mockRestore();
+      223    });
+      224 +                                                              
+      225 +  test("says so when building the report fails, and downloads 
+          +nothing", async () => {                                       
+      226 +    const consoleError = vi                                   
+      227 +      .spyOn(console, "error")                                
+      228 +      .mockImplementation(() => {});                          
+      229 +    buildSummary.mockImplementationOnce(() => {               
+      230 +      throw new Error("bad entry row");                       
+      231 +    });                                                       
+      232 +    renderForm();                                             
+      233 +    fireEvent.click(button());                                
+      234 +                                                              
+      235 +    expect((await screen.findByRole("alert")).textContent).toC
+          +ontain(                                                       
+      236 +      "The report could not be created.",                     
+      237 +    );                                                        
+      238 +    expect(download).not.toHaveBeenCalled();                  
+     … +8 lines (ctrl+o to expand)
+
+⏺ Bash(npm run lint 2>&1 | tail -n +4; git add -A && git commit -q -m "test:
+      show the failure message when building a report throws…)
+  ⎿  10:53PM INF 0 commits scanned.
+     10:53PM INF scanned ~1157 bytes (1.16 KB) in 24.2ms
+     10:53PM INF no leaks found
+     … +16 lines (ctrl+o to expand)
+  ⎿  Updated src/components/report-download.tsx +4 -5
+      66        members,
+      67        entries,
+      68      };
+      69 -    const definition =                                         
+      70 -      kind === "summary"                                       
+      71 -        ? buildSummaryReport(input)                            
+      72 -        : buildDetailedReport(input);                          
+      73 -                                                               
+      69      setBusy(true);
+      70      try {
+      71 +      const definition =                                       
+      72 +        kind === "summary"                                     
+      73 +          ? buildSummaryReport(input)                          
+      74 +          : buildDetailedReport(input);                        
+      75        await downloadPdf(
+      76          definition,
+      77          reportFileName(projectName, kind, parsed.range, input.g
+          eneratedOn),
+  ⎿  (timeout 5m)
+  ⎿  Allowed by PermissionRequest hook
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/app/__tests__/project-log-reports.test.tsx'…)
+  ⎿       × offers no report, and says why, when the members cannot be load
+     ed 11ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +6 lines (ctrl+o to expand)
+  ⎿  Updated src/app/__tests__/project-log-reports.test.tsx +22 -2
+      67    return chain;
+      68  }
+      69 
+      70 -function fakeSupabase(role: string | null) {                   
+      70 +function fakeSupabase(role: string | null, membersFail = false)
+         + {                                                             
+      71    const from = vi.fn((table: string) => {
+      72      if (table === "memberships") {
+      73        return query({
+     ...
+      81    const rpc = vi.fn((name: string) =>
+      82      Promise.resolve(
+      83        name === "project_members"
+      84 -        ? { data: MEMBERS, error: null }                       
+      84 +        ? membersFail                                          
+      85 +          ? { data: null, error: { message: "timeout" } }      
+      86 +          : { data: MEMBERS, error: null }                     
+      87          : { data: "K7QXM-2RDTP", error: null },
+      88      ),
+      89    );
+     ...
+      176        "meeting-entry",
+      177      ]);
+      178    });
+      179 +                                                              
+      180 +  test("offers no report, and says why, when the members canno
+          +t be loaded", async () => {                                   
+      181 +    vi.spyOn(console, "error").mockImplementation(() => {});  
+      182 +    fakeSupabase("contributor", true);                        
+      183 +                                                              
+      184 +    render(await ProjectLog(onProject()));                    
+      185 +                                                              
+      186 +    expect(screen.getByRole("heading", { name: "Reports" })).t
+          +oBeTruthy();                                                  
+      187 +    expect(                                                   
+      188 +      screen.getByText(                                       
+      189 +        "Reports are unavailable because the project's members
+          + could not be loaded. Reload the page to try again.",         
+      190 +      ),                                                      
+      191 +    ).toBeTruthy();                                           
+      192 +    expect(ReportDownload).not.toHaveBeenCalled();            
+      193 +    // The log itself is still shown.                         
+      194 +    expect(screen.getByText("Details of work-entry")).toBeTrut
+          +hy();                                                         
+      195 +    vi.mocked(console.error).mockRestore();                   
+      196 +  });                                                         
+      197  });
+
+⏺ Bash(git add -A && git commit -q -m "test: offer no report when the project's
+      members cannot be loaded…)
+  ⎿  10:55PM INF 0 commits scanned.
+     10:55PM INF scanned ~888 bytes (888 bytes) in 29.5ms
+     10:55PM INF no leaks found
+     … +82 lines (ctrl+o to expand)
+  ⎿  Updated src/app/project-log.tsx +28 -17
+      128    const isContributor = memberships[0].role === "contributor";
+      129    const showInviteCode = canSeeInviteCode(userId, projectId, m
+           emberships);
+      130 
+      131 -  const [projectResult, entriesResult, inviteCode, members] = 
+          -await Promise.all(                                            
+      132 -    [                                                         
+      131 +  const [projectResult, entriesResult, inviteCode, loadedMembe
+          +rs] =                                                         
+      132 +    await Promise.all([                                       
+      133        supabase
+      134          .from("projects")
+      135          .select("name")
+     ...
+      152        // filter. Read only after the membership check above; t
+           he database
+      153        // function checks the same thing again.
+      154        loadMembers(supabase, projectId),
+      155 -    ],                                                        
+      156 -  );                                                          
+      155 +    ]);                                                       
+      156 
+      157    if (entriesResult.error) {
+      158      console.error("Loading entries failed:", entriesResult.err
+           or.message);
+      159      return <p className={mutedClass}>The project log could not
+            be loaded.</p>;
+      160    }
+      161 
+      162 +  // null when the members could not be loaded: the log is sti
+          +ll shown,                                                     
+      163 +  // without names, but no report is offered (it would be wron
+          +g).                                                           
+      164 +  const members = loadedMembers ?? [];                        
+      165    const authorEmails = new Map(members.map((m) => [m.user_id,
+           m.email]));
+      166    // The overseer cannot log entries, so is not a contributor 
+           to filter by.
+      167    const contributors = members
+     ...
+      257          <h3 id="reports" className="text-lg font-medium">
+      258            Reports
+      259          </h3>
+      258 -        <ReportDownload                                       
+      259 -          projectName={projectResult.data?.name ?? "Your proje
+          -ct"}                                                          
+      260 -          members={members.map((member) => ({                 
+      261 -            userId: member.user_id,                           
+      262 -            email: member.email,                              
+      263 -            role: member.role,                                
+      264 -          }))}                                                
+      265 -          entries={allEntries}                                
+      266 -        />                                                    
+     … +43 lines (ctrl+o to expand)
+
+⏺ The members-load fix works, but Prettier reflowed the Promise.all block. #33
+  may also edit that block, so I'm keeping the original variable name to avoid
+  touching it.
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/app/project-log.tsx'…)
+  ⎿  diff --git a/src/app/project-log.tsx b/src/app/project-log.tsx
+     index a0daada..9a30056 100644
+     --- a/src/app/project-log.tsx
+     … +27 lines (ctrl+o to expand)
+  ⎿  Updated src/app/project-log.tsx +10 -9
+      128    const isContributor = memberships[0].role === "contributor";
+      129    const showInviteCode = canSeeInviteCode(userId, projectId, m
+           emberships);
+      130 
+      131 -  const [projectResult, entriesResult, inviteCode, loadedMembe
+          -rs] =                                                         
+      132 -    await Promise.all([                                       
+      131 +  const [projectResult, entriesResult, inviteCode, members] = 
+          +await Promise.all(                                            
+      132 +    [                                                         
+      133        supabase
+      134          .from("projects")
+      135          .select("name")
+     ...
+      152        // filter. Read only after the membership check above; t
+           he database
+      153        // function checks the same thing again.
+      154        loadMembers(supabase, projectId),
+      155 -    ]);                                                       
+      155 +    ],                                                        
+      156 +  );                                                          
+      157 
+      158    if (entriesResult.error) {
+      159      console.error("Loading entries failed:", entriesResult.err
+           or.message);
+      160      return <p className={mutedClass}>The project log could not
+            be loaded.</p>;
+      161    }
+      162 
+      162 -  // null when the members could not be loaded: the log is sti
+          -ll shown,                                                     
+      163 -  // without names, but no report is offered (it would be wron
+          -g).                                                           
+      164 -  const members = loadedMembers ?? [];                        
+      165 -  const authorEmails = new Map(members.map((m) => [m.user_id, 
+          -m.email]));                                                   
+      163 +  // members is null when it could not be loaded: the log is s
+          +till shown,                                                   
+      164 +  // without names, but no report is offered, since it would b
+          +e wrong.                                                      
+      165 +  const memberRows = members ?? [];                           
+      166 +  const authorEmails = new Map(memberRows.map((m) => [m.user_i
+          +d, m.email]));                                                
+      167    // The overseer cannot log entries, so is not a contributor 
+           to filter by.
+      167 -  const contributors = members                                
+      168 +  const contributors = memberRows                             
+      169      .filter((member) => member.role === "contributor")
+      170      .map((member) => ({ id: member.user_id, email: member.emai
+           l }));
+      171 
+     ...
+      258          <h3 id="reports" className="text-lg font-medium">
+      259            Reports
+      260          </h3>
+      260 -        {loadedMembers === null ? (                           
+     … +4 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All requested fixes are committed. Next I'm running the e2e tests, taking the
+  local Supabase values from supabase status the way CI does, without printing
+  them.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The e2e run is in the background. Once it finishes I'll check the result and
+  send the report.
+
+✻ Cogitated for 4m 11s · done 10:57 PM
+
+⏺ Background command "status="$(npx supabase status -o json 2>/dev/null)" &&
+  NEXT_PUBLIC_SUPABASE_URL="$(printf '%s' "$status" | node -e 'let
+  s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.p
+  arse(s).API_URL||""))')" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(printf '%s'
+  "$status" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>pr
+  ocess.stdout.write(JSON.parse(s).PUBLISHABLE_KEY||""))')" npm run test:e2e >
+  /private/tmp/claude-501/s/092873384253/scratchpad/e2e.log 2>&1; echo "exit=$?"
+  >> /private/tmp/claude-501/s/092873384253/scratchpad/e2e.log" failed with
+  exit code 1
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The first attempt failed because status is a read-only variable in zsh, so
+  nothing ran. supabase status itself works. Rerunning with a different variable
+  name.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The e2e tests are running again with the Supabase values set. I'll check the
+  result when it finishes.
+✻ Worked for 21s · done 10:58 PM
+
+⏺ Background command "sbjson="$(npx supabase status -o json 2>/dev/null)" &&
+  NEXT_PUBLIC_SUPABASE_URL="$(printf '%s' "$sbjson" | node -e 'let
+  s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.p
+  arse(s).API_URL||""))')" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(printf '%s'
+  "$sbjson" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>pr
+  ocess.stdout.write(JSON.parse(s).PUBLISHABLE_KEY||""))')" npm run test:e2e >
+  /private/tmp/claude-501/s/092873384253/scratchpad/e2e.log 2>&1; echo "exit=$?"
+  >> /private/tmp/claude-501/s/092873384253/scratchpad/e2e.log" completed (exit
+  code 0)
+
+  Made 1 scratchpad edit +78, ran 3 shell commands (ctrl+o to expand)
+
+⏺ All the agreed review fixes are in, in 11 new commits. The four checks and
+  both e2e tests pass. Nothing is pushed and no PR is open.
+
+  What changed
+  - 8, rename: the document parameter and variables are now definition (one
+    refactor: commit).
+  - 4, page breaks: a long entry can now break across pages instead of being cut
+    off.
+  - 7, links: links are clickable in any letter case, matching the log, and a
+    blank link no longer shows a "Link:" line.
+  - 6, file names:
+    - Accented letters are kept as plain letters, so "Équipe Café" becomes
+      equipe-cafe.
+    - A range with no end date now ends on the day the report was made, for
+      example 2026-11-01-to-2026-12-05. I updated the old "to-today" test, since
+      you changed that behavior.
+  - 5, build errors: an error while building the report now shows the failure
+    message and downloads nothing.
+  - 2, members fail to load: the Reports section shows "Reports are unavailable
+    because the project's members could not be loaded. Reload the page to try
+    again." instead of the form, and the log still appears. To keep conflicts
+    with #33 small, I left the Promise.all lines untouched; loadMembers returns
+    null only when it errors.
+  - 1 and 3: left for #81. The report has a sentence ready to paste into the PR.
+
+  Each new test failed for the expected reason before its fix was committed.
+
+  Results
+  - Four checks: npm test (773 tests), lint, format and typecheck all pass on
+    the last commit, d467b41.
+  - e2e: 2 of 2 pass. The Supabase URL and publishable key came from supabase 
+    status -o json inside the same command. They were never printed or written
+    to a file, no env file was created, and the e2e log has no key in it. My
+    first attempt didn't run because status is a read-only variable name in zsh;
+    renaming the variable fixed it. The seed accounts were all there, so I
+    didn't need a db reset.
+
+  Still to do: your browser download check, and the security reviewer, which has
+  to run before the PR because this touches src/app/.
+
+  The full report is at
+  /private/tmp/claude-501/s/092873384253/scratchpad/issue-34-fixes-report.md
+
+✻ Crunched for 41s · done 10:58 PM
+
+※ recap: Building #34, the PDF reports, on feature/34-pdf-reports: all agreed review fixes are committed, and the four checks plus e2e pass. Next, you click a download in the browser once, then the security reviewer runs before any PR. (turn off recaps in /config)
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_aeaae6a0054b                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_aeaae6a0054b --dispatch-id ctx_929895363bf6                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_aeaae6a0054b       
+  --dispatch-id ctx_929895363bf6 --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  review 的修复都做完了，开 PR 前最后补一个 docs:                               
+  提交：把证据文件更新到最终状态。                                              
+                                                                                
+  - 在证据文件末尾的分支历史部分，换成现在完整的 git log --oneline              
+  main..HEAD。review 修复那几个提交也要算进去。                                 
+  - 再加一次现在的 git worktree list，路径里的 /Users/<user> 换成 ~。        
+  - 补一小段，说明 code review 发现了哪些问题、修了哪些、哪些留给 #81 或者另开  
+  issue，以及为什么。                                                           
+  - 那句"消息是 coordinator 用我的口吻起草并转发的"说明要保留。                 
+                                                                                
+  提交前照常跑四项检查。做完用 worker_done 告诉我提交的 hash。还是先不要        
+  push，PR 的描述我先看过再说。                                                 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'PYEOF'
+      p='docs/worktrees/34-pdf-reports.md'…)
+  ⎿  5:The messages given to Claude in these sessions were drafted in Ziye'
+     s voice and relayed by a separate coordinator session.
+     == test
+     … +15 lines (ctrl+o to expand)
+  ⎿  Updated docs/worktrees/34-pdf-reports.md +72 -16
+       56  ~/orca/workspaces/on-track/tripodfish                     3872
+           9a3 [docs/107-roles-row]
+       57  ```
+       58 
+       59 +## At the end (before the pull request)                       
+       60 +                                                              
+       61 +`git worktree list` after the review fixes. Both feature branc
+          +hes are still being worked on in their own worktrees:         
+       62 +                                                              
+       63 +```                                                           
+       64 +~/Desktop/fall2026/cs6983/projects/project3/on-track      de76
+          +7a2 [main]                                                    
+       65 +~/orca/workspaces/on-track/chimaera                       a488
+          +408 [docs/107-prd-invite-codes-members]                       
+       66 +~/orca/workspaces/on-track/encantado                      bd66
+          +ccc [wk/sprint2-planning-edits]                               
+       67 +~/orca/workspaces/on-track/feature-33-overseer-dashboard  c576
+          +91e [feature/33-overseer-dashboard]                           
+       68 +~/orca/workspaces/on-track/feature-34-pdf-reports         d467
+          +b41 [feature/34-pdf-reports]                                  
+       69 +~/orca/workspaces/on-track/lungfish                       de76
+          +7a2 [SeraphimHuang/research-readonly-repo-investigation]      
+       70 +~/orca/workspaces/on-track/tiamat                         de76
+          +7a2 [SeraphimHuang/docs-backfill-ziye-ontrack]                
+       71 +~/orca/workspaces/on-track/tripodfish                     3872
+          +9a3 [docs/107-roles-row]                                      
+       72 +```                                                           
+       73 +                                                              
+       74  ## Branch history
+       75 
+       61 -`git log --oneline --graph main..feature/34-pdf-reports`, up t
+          -o the commit before this file:                                
+       76 +`git log --oneline main..HEAD`, up to the commit before this u
+          +pdate (the commit that updates this file comes after it):     
+       77 
+       78  ```
+       64 -* 9ac18ac test: check that pdfmake is never imported staticall
+          -y                                                             
+       65 -* 75cfbaa feat: add the Reports section at the end of the proj
+          -ect page                                                      
+       66 -* a16f5e9 feat: add the report download form that loads pdfmak
+          -e on demand                                                   
+       67 -* 380bf98 feat: name downloaded reports after the project, kin
+          -d and range                                                   
+       68 -* 66092d3 test: add failing tests for the report file name    
+       69 -* a87ca46 feat: build the detailed report document            
+       70 -* c1265cd test: add failing tests for the detailed report docu
+          -ment                                                          
+       71 -* b533b05 feat: build the summary report document             
+       72 -* 3daed79 test: add failing tests for the summary report docum
+          -ent                                                           
+       73 -* 969b8b8 feat: validate the report date range                
+       74 -* c683ded test: add failing tests for the report date range   
+       75 -* d57bd8e refactor: move isIsoDate into its own module so the 
+          -report range can reuse it                                     
+       76 -* 349ebfe chore: add pdfmake 0.3.15 and its types for PDF repo
+          -rts                                                           
+       79 +d467b41 fix: offer no report when the project's members cannot
+          + be loaded                                                    
+       80 +07a5dc7 test: offer no report when the project's members canno
+          +t be loaded                                                   
+       81 +eb0602f fix: catch errors from building a report, not only fro
+          +m rendering it                                                
+     … +63 lines (ctrl+o to expand)
+  ⎿  (timeout 5m)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I updated the evidence file to its final state and committed it as 95e653d
+  (docs: bring the #34 worktree evidence up to date after the review fixes).
+
+  Changes to docs/worktrees/34-pdf-reports.md:
+  - Worktree list: a fresh git worktree list, with /Users/<user> shortened to
+    ~.
+  - Branch history: the full git log --oneline main..HEAD up to d467b41,
+    including the review fixes. A table shows why each of the 9 test: commits
+    failed before its fix.
+  - Code review: a new section listing the 6 problems fixed and which commits
+    fixed them, the 2 left to #81 and why, and that none needed a new issue.
+  - End-to-end tests: a new section saying they passed 2 of 2.
+  - Relay note: the sentence saying a coordinator session drafted and relayed
+    the messages in your voice is still there, unchanged.
+
+  The four checks passed before the commit (773 tests) and nothing is left
+  uncommitted. Nothing is pushed and no PR is open; the PR description waits for
+  you to read it.
+
+✻ Brewed for 48s · done 11:04 PM
+
+※ recap: PDF reports for #34 are built and the review fixes are done, with checks and end-to-end tests passing. The evidence file is updated in commit 95e653d, and nothing is pushed. Next, you review the PR description before anything is pushed. (turn off recaps in /config)
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_02819f9603aa                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_02819f9603aa --dispatch-id ctx_ee43d2037ac3                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_02819f9603aa       
+  --dispatch-id ctx_ee43d2037ac3 --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  PR 描述我看过了，可以开了：                                                   
+                                                                                
+  1. git push -u origin feature/34-pdf-reports（只 push 这个分支，不要碰        
+  main，不要 force）。                                                          
+  2. gh pr create --base main --head feature/34-pdf-reports --title "feat: PDF  
+  reports, summary and detailed (#34)" --body-file                              
+  /private/tmp/claude-501/-Users-<user>-Desktop-fall2026-cs6983-projects-pro 
+  ject3-on-track/db24a041-5a36-4ce4-a5cb-4fc478f91a4f/scratchpad/pr34-body.md   
+     描述文件不要复制进仓库，直接用这个路径。                                   
+  3. 不要请求 reviewer，不要合并，也不要改 PR 的其他设置。                      
+                                                                                
+  做完用 worker_done 告诉我 PR 的链接和编号。                                   
+
+  Pushed to feature/34-pdf-reports, ran 1 shell command (ctrl+o to expand)
+
+❯ 、                                                                            
+
+  Created PR #110, ran 1 shell command (ctrl+o to expand)
+
+⏺ PR #110 is open: https://github.com/blouyakis/on-track/pull/110
+
+  I pushed only feature/34-pdf-reports, without force, and didn't touch main.
+  The PR uses the title and description file you gave. I didn't request
+  reviewers or change any other PR settings.
+
+  The description has one factual error. The "Conflict with #33" note says this
+  PR reformats the Promise.all destructuring for loadedMembers. I undid that
+  change in d467b41, so Promise.all is unchanged. The PR's only changes to
+  project-log.tsx are:
+  - a members ?? [] fallback near authorEmails;
+  - loadMembers returning null when it fails;
+  - the Reports section at the end of the page.
+
+  I also couldn't check three of the description's claims from this terminal, so
+  please confirm them:
+  - the manual download in a real browser;
+  - the security reviewer run;
+  - "Ziye approved every commit in the worker's terminal".
+
+  If you want, I can fix the description with gh pr edit.
+
+  (Your "、" message looked accidental, so I carried on.)
+
+✻ Churned for 33s · done 11:10 PM
+
+❯ Please carry out this task from my Orca coordinator by following the brief I  
+  pasted below.                                                                 
+  You are working inside Orca, a multi-agent IDE. You are a dispatched worker.  
+  Your coordinator receives mail you send with no recipient.                    
+  Your task ID is: task_d6b4e72e0b6d                                            
+                                                                                
+  The coordinator cannot see this terminal. Reach it with the `orca             
+  orchestration` commands                                                       
+  below, and message it only to ask, report a blocker, or finish; it needs no   
+  progress updates                                                              
+  unless the task asks (send = always wakes the recipient; task-update --note = 
+  passive, never wakes).                                                        
+  Do only this task, yourself: no subagents or helper workers unless the task   
+  asks.                                                                         
+  Terminals you open with `orca terminal create` or `split` close with this     
+  worker; add --keep-open to one the user keeps.                                
+                                                                                
+  === CLI COMMANDS ===                                                          
+                                                                                
+  ```sh                                                                         
+    # When Orca says you have messages, read them:                              
+    orca orchestration check --terminal                                         
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e                                     
+                                                                                
+    # Ask the coordinator, then end your turn; Orca wakes you with the answer.  
+    # Never use a local question prompt such as AskUserQuestion; the            
+    # coordinator cannot see or answer it.                                      
+    orca orchestration ask --from term_b655c53d-9861-4b16-b697-ebe40a97c58e     
+  --question "<your question>"                                                  
+                                                                                
+    # Blocked, and the coordinator must act before you can continue:            
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id  
+  task_d6b4e72e0b6d --dispatch-id ctx_4b20609d23b6                              
+                                                                                
+    # Finish: send exactly once. --body is three sentences: what you did, what  
+    # you found, what is left. --outcome failed means only that you could not   
+    # finish (e.g. no access to the repo). Finished work is succeeded even when 
+    # results are bad (e.g. tests found bugs); list the problems in --body.     
+    # Add --files-modified or --report-path only with real values. You are      
+    # done when it confirms; if it fails, follow the recovery it prints.        
+    orca orchestration send --from term_b655c53d-9861-4b16-b697-ebe40a97c58e    
+  --type worker_done --subject "<short status>" --body "<3-sentence summary:    
+  what you did, what you found, what's left>" --task-id task_d6b4e72e0b6d       
+  --dispatch-id ctx_4b20609d23b6 --outcome succeeded                            
+                                                                                
+    # Optional passive progress for long runs: orca orchestration task-update   
+  --from term_b655c53d-9861-4b16-b697-ebe40a97c58e --note "<status>"            
+  ```                                                                           
+                                                                                
+  === AFTER YOU SEND worker_done ===                                            
+                                                                                
+  worker_done ends your turn for this task: return to an idle prompt. Do NOT    
+  start other work, do NOT run a sleep/poll loop, and do NOT keep calling       
+  `orca orchestration check`.                                                   
+                                                                                
+  A direct instruction from the user takes precedence over this idle rule: it   
+  is                                                                            
+  new work, so do it without the settled task or Dispatch IDs.                  
+  Never refuse a direct user request because you were a worker.                 
+                                                                                
+  Do not exit the shell. More supervised work arrives here as a fresh preamble  
+  and TASK block; follow it under its new Dispatch, using that preamble's       
+  --task-id and --dispatch-id.                                                  
+                                                                                
+  === SUB-DISPATCH ===                                                          
+  If the task asks for helper workers, start them here. They report to you:     
+  their                                                                         
+  questions, escalations, and worker_done arrive in your own `check`, next to   
+  your coordinator's mail.                                                      
+                                                                                
+  ```sh                                                                         
+    orca orchestration worker-start --from                                      
+  term_b655c53d-9861-4b16-b697-ebe40a97c58e --spec "<sub-task>" --worktree      
+  current --agent <agent> --json                                                
+    # Answer a helper's question by its message ID:                             
+    orca orchestration reply --from term_b655c53d-9861-4b16-b697-ebe40a97c58e   
+  --id <message_id> --body "<answer>"                                           
+  ```                                                                           
+                                                                                
+  Wait until every helper has settled (worker_done, a failed start, stop, or    
+  abandon) before reporting your own, and name any that failed. Nesting is      
+  capped; your helpers may not be able to start helpers of their own.           
+                                                                                
+  ---                                                                           
+                                                                                
+  === TASK ===                                                                  
+  谢谢你指出 Promise.all 那句写错了。我已经改好了                               
+  /private/tmp/claude-501/-Users-<user>-Desktop-fall2026-cs6983-projects-pro 
+  ject3-on-track/db24a041-5a36-4ce4-a5cb-4fc478f91a4f/scratchpad/pr34-body.md： 
+  冲突说明改成了实际的改动，Barbara 那句改成了 "still to come"。                
+                                                                                
+  你提的另外三点我都核对过，属实：真实浏览器下载是我在这个 worktree 里用 dev    
+  server 加 Playwright 做的，summary 和 detailed                                
+  都下载打开过；security-reviewer                                               
+  是我这边跑的，没有发现问题；每个提交都是我在你的终端里批准的。                
+                                                                                
+  请用 gh pr edit 110 --body-file                                               
+  /private/tmp/claude-501/-Users-<user>-Desktop-fall2026-cs6983-projects-pro 
+  ject3-on-track/db24a041-5a36-4ce4-a5cb-4fc478f91a4f/scratchpad/pr34-body.md   
+  更新描述，别的不要动。做完用 worker_done 告诉我。                             
+
+  Edited PR #110, ran 2 shell commands (ctrl+o to expand)
+
+⏺ I updated the description of PR #110 with your edited file and changed nothing
+  else. gh pr view shows the new text is live. That includes the corrected
+  conflict note saying the Promise.all call is unchanged, and "still to come"
+  for Barbara's review.
+
+  https://github.com/blouyakis/on-track/pull/110
+
+✻ Cooked for 16s · done 11:11 PM

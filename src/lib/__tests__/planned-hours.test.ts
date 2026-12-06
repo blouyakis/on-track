@@ -30,3 +30,45 @@ describe("parsePlannedHours: accepted input", () => {
     expect(parsePlannedHours("   ")).toEqual({ ok: true, value: null });
   });
 });
+
+describe("parsePlannedHours: rejected input", () => {
+  test("text that is not a number is rejected", () => {
+    for (const raw of [
+      "ten",
+      "1e3",
+      "12,5",
+      "Infinity",
+      "NaN",
+      "0x10",
+      "1.",
+      ".",
+    ]) {
+      expect(parsePlannedHours(raw)).toEqual({
+        ok: false,
+        message: "Planned hours must be a number.",
+      });
+    }
+  });
+
+  test("negative hours are rejected", () => {
+    expect(parsePlannedHours("-1")).toEqual({
+      ok: false,
+      message: "Planned hours cannot be negative.",
+    });
+  });
+
+  // The planned_hours column is numeric(7, 2); the database would round more.
+  test("more than two decimal places are rejected", () => {
+    expect(parsePlannedHours("1.255")).toEqual({
+      ok: false,
+      message: "Planned hours can have at most two decimal places.",
+    });
+  });
+
+  test("more than 10000 hours are rejected", () => {
+    expect(parsePlannedHours("10000.01")).toEqual({
+      ok: false,
+      message: "Planned hours cannot be more than 10000.",
+    });
+  });
+});

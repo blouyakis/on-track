@@ -151,7 +151,7 @@ npm run typecheck    # type check
 
 ## End-to-end tests
 
-The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved.
+The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved. The third covers the overseer path: the seeded overseer signs in, opens the dashboard of "Overseen Demo Project", checks the contributor's logged hours, share and entry counts, and sets their planned hours.
 
 One-time setup:
 
@@ -161,7 +161,7 @@ npx playwright install chromium   # downloads the browser Playwright drives
 
 Each run:
 
-1. Start the local Supabase stack and load the seed, as in [Getting started](#getting-started) (`npx supabase start`, then `npx supabase db reset` if the seeded contributor is missing).
+1. Start the local Supabase stack and load the seed, as in [Getting started](#getting-started) (`npx supabase start`, then `npx supabase db reset` if the seeded contributor or overseer is missing).
 2. Set the two variables from [Environment variables](#environment-variables). The build reads them, so they must be set before it starts.
 3. Run the tests:
 
@@ -173,7 +173,7 @@ CI starts the stack with Supabase CLI 3.4.0 (pinned in the `e2e` job of `.github
 
 Playwright runs `npm run build`, then `npm start` on port 3100, so a dev server on port 3000 can keep running. If something is already listening on port 3100, Playwright reuses it instead of building, so stop any old `npm start -- -p 3100` first if you want a fresh build. When a test fails, Playwright prints the failing step and writes a snapshot of the page to `test-results/`. In CI it also uploads an HTML report as the `playwright-report` artifact.
 
-Each run adds one entry to "Demo Project" with details unique to that run, so entries build up in your local database. `npx supabase db reset` clears them.
+Each run adds one entry to "Demo Project" with details unique to that run, so entries build up in your local database, and sets the contributor's planned hours on "Overseen Demo Project" to a new value. `npx supabase db reset` clears both.
 
 ## CI
 

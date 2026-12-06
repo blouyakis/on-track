@@ -93,8 +93,8 @@ describe("ReportDownload, downloading", () => {
     fireEvent.click(button());
 
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
-    const [document, fileName] = download.mock.calls[0];
-    expect(document.info?.title).toBe("Capstone: summary report");
+    const [definition, fileName] = download.mock.calls[0];
+    expect(definition.info?.title).toBe("Capstone: summary report");
     expect(fileName).toBe("ontrack-capstone-summary-all-dates.pdf");
   });
 
@@ -104,8 +104,8 @@ describe("ReportDownload, downloading", () => {
     fireEvent.click(button());
 
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
-    const [document, fileName] = download.mock.calls[0];
-    expect(document.info?.title).toBe("Capstone: detailed report");
+    const [definition, fileName] = download.mock.calls[0];
+    expect(definition.info?.title).toBe("Capstone: detailed report");
     expect(fileName).toBe("ontrack-capstone-detailed-all-dates.pdf");
   });
 
@@ -117,8 +117,8 @@ describe("ReportDownload, downloading", () => {
     fireEvent.click(button());
 
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
-    const [document, fileName] = download.mock.calls[0];
-    const text = JSON.stringify(document.content);
+    const [definition, fileName] = download.mock.calls[0];
+    const text = JSON.stringify(definition.content);
     expect(text).toContain("cara@example.com");
     expect(text).toContain("Wrote the summary function");
     expect(text).toContain("2026-11-01 to 2026-11-30");

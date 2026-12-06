@@ -66,7 +66,7 @@ export function ReportDownload({
       members,
       entries,
     };
-    const document =
+    const definition =
       kind === "summary"
         ? buildSummaryReport(input)
         : buildDetailedReport(input);
@@ -74,7 +74,7 @@ export function ReportDownload({
     setBusy(true);
     try {
       await downloadPdf(
-        document,
+        definition,
         reportFileName(projectName, kind, parsed.range),
       );
     } catch (error) {

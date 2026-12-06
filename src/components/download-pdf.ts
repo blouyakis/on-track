@@ -5,7 +5,7 @@ import type { TDocumentDefinitions } from "pdfmake/interfaces";
 // downloaded. This is the only module that loads pdfmake; keep every import
 // of it dynamic so it stays out of the page bundles (a test checks this).
 export async function downloadPdf(
-  document: TDocumentDefinitions,
+  definition: TDocumentDefinitions,
   fileName: string,
 ): Promise<void> {
   const [{ default: pdfMake }, { default: vfs }] = await Promise.all([
@@ -13,5 +13,5 @@ export async function downloadPdf(
     import("pdfmake/build/vfs_fonts"),
   ]);
   pdfMake.addVirtualFileSystem(vfs);
-  await pdfMake.createPdf(document).download(fileName);
+  await pdfMake.createPdf(definition).download(fileName);
 }

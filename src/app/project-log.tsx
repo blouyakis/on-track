@@ -11,12 +11,13 @@ import {
   parseEntryFilters,
   type FilterParams,
 } from "@/lib/entry-filters";
-import { projectPath } from "@/lib/project-path";
+import { dashboardPath, projectPath } from "@/lib/project-path";
 import { sortNewestFirst } from "@/lib/sort-entries";
 import {
   canModifyEntry,
   canReadProject,
   canSeeInviteCode,
+  canViewSummary,
   type Membership,
 } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
@@ -126,6 +127,7 @@ async function projectContent(
 
   const isContributor = memberships[0].role === "contributor";
   const showInviteCode = canSeeInviteCode(userId, projectId, memberships);
+  const showDashboardLink = canViewSummary(userId, projectId, memberships);
 
   const [projectResult, entriesResult, inviteCode, members] = await Promise.all(
     [
@@ -193,6 +195,17 @@ async function projectContent(
       <h2 className="text-xl font-semibold">
         {projectResult.data?.name ?? "Your project"}
       </h2>
+
+      {showDashboardLink && (
+        <p>
+          <Link
+            href={dashboardPath(projectId)}
+            className="text-sm font-medium underline"
+          >
+            Dashboard: planned and logged hours
+          </Link>
+        </p>
+      )}
 
       {showInviteCode && (
         <section aria-labelledby="invite-code" className="flex flex-col gap-2">

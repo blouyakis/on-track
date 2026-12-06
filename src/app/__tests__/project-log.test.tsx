@@ -635,3 +635,31 @@ describe("ProjectLog, filters on a project the user is not a member of", () => {
     expect(screen.queryByText("Newest work.")).toBeNull();
   });
 });
+
+// The overseer dashboard (#33) is linked only for the project's overseer.
+describe("ProjectLog, the dashboard link", () => {
+  test("the overseer gets a link to the project's dashboard", async () => {
+    fakeSupabase({
+      membership: { project_id: "project-id", role: "overseer" },
+    });
+
+    render(await ProjectLog(onProject()));
+
+    const link = screen.getByRole("link", {
+      name: "Dashboard: planned and logged hours",
+    });
+    expect(link.getAttribute("href")).toBe("/projects/project-id/dashboard");
+  });
+
+  test("a contributor gets no dashboard link", async () => {
+    fakeSupabase({});
+
+    render(await ProjectLog(onProject()));
+
+    expect(
+      screen.queryByRole("link", {
+        name: "Dashboard: planned and logged hours",
+      }),
+    ).toBeNull();
+  });
+});

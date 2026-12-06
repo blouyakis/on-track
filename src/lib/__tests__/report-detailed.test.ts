@@ -229,3 +229,19 @@ describe("buildDetailedReport: the heading", () => {
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
   });
 });
+
+describe("buildDetailedReport: long entries", () => {
+  test("lets an entry break across pages, so a long one is not cut off", () => {
+    const report = buildDetailedReport(
+      input([
+        entry("long", {
+          type: "meeting",
+          details: "Long details. ".repeat(500),
+          decisions: "A decision. ".repeat(500),
+        }),
+      ]),
+    );
+
+    expect(JSON.stringify(report.content)).not.toContain('"unbreakable"');
+  });
+});

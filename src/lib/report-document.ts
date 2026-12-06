@@ -195,7 +195,7 @@ function entryContent(entry: ReportEntry, author: string): Content {
     }
   }
 
-  return { stack: lines, margin: [0, 12, 0, 0], unbreakable: true };
+  return { stack: lines, margin: [0, 12, 0, 0] };
 }
 
 /**

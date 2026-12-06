@@ -20,7 +20,7 @@ Roles are assigned per project. One person can be a Contributor on one project a
 | Role | Who it is | What they can do |
 | --- | --- | --- |
 | Contributor | A member of the project team | Log entries, edit their own entries, view all entries in their project, download reports for their project |
-| Overseer | The instructor, manager, or coordinator | Create a project, share its invite code, set planned hours, view all entries and the summary, download reports |
+| Overseer | The instructor, manager, or coordinator | Create a project, share its invite code, replace the invite code, remove a Contributor, set planned hours, view all entries and the summary, download reports |
 
 Nobody can see a project they do not belong to.
 

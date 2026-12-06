@@ -25,10 +25,12 @@ export function parsePlannedHours(raw: string): PlannedHoursResult {
   if (!HOURS_PATTERN.test(text)) {
     return failure("Planned hours must be a number.");
   }
-  const value = Number(text);
+  // `+ 0` turns -0 into 0, so a minus sign on zero is just zero.
+  const value = Number(text) + 0;
   if (value < 0) return failure("Planned hours cannot be negative.");
   // The planned_hours column is numeric(7, 2); the database would round more.
-  if (/\.\d{3,}$/.test(text)) {
+  // Trailing zeros add no precision, so 1.500 is 1.5 and is accepted.
+  if (/\.\d{2}\d*[1-9]$/.test(text)) {
     return failure("Planned hours can have at most two decimal places.");
   }
   if (value > MAX_PLANNED_HOURS) {

@@ -118,3 +118,7 @@ This file is updated in the commit after `c57691e`.
 ## How the sessions were run
 
 The messages to Claude in these sessions were drafted in Ziye's voice by a coordinator session and relayed to the worker session that did the work.
+
+## Session log
+
+`docs/worktrees/33-overseer-dashboard-session.txt` is the full record of this worker session, exported with `/export`. The user name in paths is replaced with `/Users/<user>`. The export collapses the output of commands, so it shows each command but not always everything it printed.

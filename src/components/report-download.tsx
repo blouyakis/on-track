@@ -75,7 +75,7 @@ export function ReportDownload({
     try {
       await downloadPdf(
         definition,
-        reportFileName(projectName, kind, parsed.range),
+        reportFileName(projectName, kind, parsed.range, input.generatedOn),
       );
     } catch (error) {
       // The message only: never the entries in the report.

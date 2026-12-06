@@ -157,8 +157,8 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
 }
 
 // A link becomes clickable only when it is a web address (CLAUDE.md, A03).
-const isWebLink = (link: string): boolean =>
-  link.startsWith("http://") || link.startsWith("https://");
+// The scheme is matched in any case, as the project log does.
+const isWebLink = (link: string): boolean => /^https?:\/\//i.test(link);
 
 function labelled(label: string, value: string): Content {
   return { text: [{ text: `${label}: `, bold: true }, value] };
@@ -176,13 +176,13 @@ function entryContent(entry: ReportEntry, author: string): Content {
     entry.details,
   ];
 
-  if (entry.link !== null) {
+  // Blank links can only come from rows saved before validation; skip them.
+  const link = entry.link?.trim() ?? "";
+  if (link !== "") {
     lines.push({
       text: [
         { text: "Link: ", bold: true },
-        isWebLink(entry.link)
-          ? { text: entry.link, link: entry.link, color: "#1d4ed8" }
-          : entry.link,
+        isWebLink(link) ? { text: link, link, color: "#1d4ed8" } : link,
       ],
     });
   }

@@ -3,3 +3,8 @@
 export function projectPath(projectId: string): string {
   return `/projects/${encodeURIComponent(projectId)}`;
 }
+
+// Where a project's overseer dashboard lives.
+export function dashboardPath(projectId: string): string {
+  return `${projectPath(projectId)}/dashboard`;
+}

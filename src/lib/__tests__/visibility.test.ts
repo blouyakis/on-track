@@ -3,6 +3,7 @@ import {
   canModifyEntry,
   canReadProject,
   canSeeInviteCode,
+  canViewSummary,
   visibleEntries,
   visibleProject,
   type Entry,
@@ -189,5 +190,29 @@ describe("canSeeInviteCode", () => {
 
   test("a user with no memberships cannot see it", () => {
     expect(canSeeInviteCode("stranger", "p1", memberships)).toBe(false);
+  });
+});
+
+// The per-contributor summary is the overseer's view (PRD, Overseer dashboard).
+describe("canViewSummary", () => {
+  test("the overseer of the project can view its summary", () => {
+    expect(canViewSummary("olivia", "p1", memberships)).toBe(true);
+  });
+
+  test("a contributor of the project cannot view its summary", () => {
+    expect(canViewSummary("alice", "p1", memberships)).toBe(false);
+  });
+
+  test("the overseer of a different project cannot view it", () => {
+    const otherOverseer: Membership[] = [
+      ...memberships,
+      { userId: "oscar", projectId: "p2", role: "overseer" },
+    ];
+
+    expect(canViewSummary("oscar", "p1", otherOverseer)).toBe(false);
+  });
+
+  test("a user with no memberships cannot view it", () => {
+    expect(canViewSummary("stranger", "p1", memberships)).toBe(false);
   });
 });

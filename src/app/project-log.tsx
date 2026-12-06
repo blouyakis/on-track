@@ -160,9 +160,12 @@ async function projectContent(
     return <p className={mutedClass}>The project log could not be loaded.</p>;
   }
 
-  const authorEmails = new Map(members.map((m) => [m.user_id, m.email]));
+  // members is null when it could not be loaded: the log is still shown,
+  // without names, but no report is offered, since it would be wrong.
+  const memberRows = members ?? [];
+  const authorEmails = new Map(memberRows.map((m) => [m.user_id, m.email]));
   // The overseer cannot log entries, so is not a contributor to filter by.
-  const contributors = members
+  const contributors = memberRows
     .filter((member) => member.role === "contributor")
     .map((member) => ({ id: member.user_id, email: member.email }));
 
@@ -255,15 +258,22 @@ async function projectContent(
         <h3 id="reports" className="text-lg font-medium">
           Reports
         </h3>
-        <ReportDownload
-          projectName={projectResult.data?.name ?? "Your project"}
-          members={members.map((member) => ({
-            userId: member.user_id,
-            email: member.email,
-            role: member.role,
-          }))}
-          entries={allEntries}
-        />
+        {members === null ? (
+          <p className={mutedClass}>
+            Reports are unavailable because the project&apos;s members could not
+            be loaded. Reload the page to try again.
+          </p>
+        ) : (
+          <ReportDownload
+            projectName={projectResult.data?.name ?? "Your project"}
+            members={members.map((member) => ({
+              userId: member.user_id,
+              email: member.email,
+              role: member.role,
+            }))}
+            entries={allEntries}
+          />
+        )}
       </section>
     </div>
   );
@@ -282,18 +292,20 @@ async function loadInviteCode(
   return typeof inviteCode === "string" ? inviteCode : null;
 }
 
-// The members of the project, or none when they cannot be loaded: the log is
-// still shown, without names.
+// The members of the project, or null when they cannot be loaded.
 async function loadMembers(
   supabase: SupabaseClient,
   projectId: string,
-): Promise<MemberRow[]> {
+): Promise<MemberRow[] | null> {
   const { data, error } = await supabase.rpc("project_members", {
     p_project_id: projectId,
   });
   const rows: unknown = data;
 
-  if (error) console.error("Loading the members failed:", error.message);
+  if (error) {
+    console.error("Loading the members failed:", error.message);
+    return null;
+  }
   if (!Array.isArray(rows)) return [];
   return rows
     .map(toMember)

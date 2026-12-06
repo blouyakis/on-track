@@ -1,0 +1,177 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { ProjectLog } from "@/app/project-log";
+import { ReportDownload } from "@/components/report-download";
+import { createClient } from "@/utils/supabase/server";
+
+// The Reports section of the project page. Kept apart from
+// project-log.test.tsx so the overseer dashboard (#33) and the reports (#34)
+// do not edit the same test file.
+
+// The database layer is mocked at the boundary, as in project-log.test.tsx.
+vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("next/server", () => ({
+  connection: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(() => {
+    throw new Error("NEXT_REDIRECT");
+  }),
+}));
+vi.mock("@/app/actions", () => ({
+  createEntry: vi.fn(),
+  updateEntry: vi.fn(),
+  deleteEntry: vi.fn(),
+}));
+vi.mock("@/app/auth-actions", () => ({ signOut: vi.fn() }));
+// The form itself is tested in report-download.test.tsx. Here it is a stub,
+// so the test can see exactly what the page hands it.
+vi.mock("@/components/report-download", () => ({
+  ReportDownload: vi.fn(() => <p>Report form</p>),
+}));
+
+const USER = { id: "user-id", email: "cara@example.com" };
+const PROJECT_ID = "project-id";
+
+const entry = (id: string, type: string, entry_date: string) => ({
+  id,
+  author_id: USER.id,
+  entry_date,
+  hours: 1,
+  type,
+  details: `Details of ${id}`,
+  link: null,
+  attendees: null,
+  decisions: null,
+  action_items: null,
+  created_at: `${entry_date}T12:00:00Z`,
+});
+
+const ENTRIES = [
+  entry("work-entry", "work", "2026-11-14"),
+  entry("meeting-entry", "meeting", "2026-11-12"),
+];
+
+const MEMBERS = [
+  { user_id: USER.id, email: USER.email, role: "contributor" },
+  { user_id: "olga-id", email: "olga@example.com", role: "overseer" },
+  { user_id: "dan-id", email: "dan@example.com", role: "contributor" },
+];
+
+function query(result: unknown) {
+  const chain: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "limit", "order", "maybeSingle"]) {
+    chain[method] = vi.fn(() => chain);
+  }
+  chain.overrideTypes = vi.fn(() => Promise.resolve(result));
+  return chain;
+}
+
+function fakeSupabase(role: string | null) {
+  const from = vi.fn((table: string) => {
+    if (table === "memberships") {
+      return query({
+        data: role ? { project_id: PROJECT_ID, role } : null,
+        error: null,
+      });
+    }
+    if (table === "projects") return query({ data: { name: "Capstone" } });
+    return query({ data: ENTRIES, error: null });
+  });
+  const rpc = vi.fn((name: string) =>
+    Promise.resolve(
+      name === "project_members"
+        ? { data: MEMBERS, error: null }
+        : { data: "K7QXM-2RDTP", error: null },
+    ),
+  );
+  vi.mocked(createClient).mockResolvedValue({
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user: USER }, error: null }),
+    },
+    from,
+    rpc,
+  } as unknown as Awaited<ReturnType<typeof createClient>>);
+  return { from, rpc };
+}
+
+function onProject(searchParams: Record<string, string> = {}) {
+  return {
+    params: Promise.resolve({ projectId: PROJECT_ID }),
+    searchParams: Promise.resolve(searchParams),
+  };
+}
+
+// The props of the last render of the report form.
+function reportProps() {
+  const calls = vi.mocked(ReportDownload).mock.calls;
+  expect(calls.length).toBeGreaterThan(0);
+  return calls[calls.length - 1][0];
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+afterEach(cleanup);
+
+describe("ProjectLog, the Reports section", () => {
+  test.each(["contributor", "overseer"])(
+    "is shown to the project's %s",
+    async (role) => {
+      fakeSupabase(role);
+
+      render(await ProjectLog(onProject()));
+
+      expect(screen.getByRole("heading", { name: "Reports" })).toBeTruthy();
+      expect(screen.getByText("Report form")).toBeTruthy();
+    },
+  );
+
+  test("is not shown to a user with no membership, and nothing else is either", async () => {
+    const { rpc } = fakeSupabase(null);
+
+    render(await ProjectLog(onProject()));
+
+    expect(screen.queryByRole("heading", { name: "Reports" })).toBeNull();
+    expect(screen.queryByText("Capstone")).toBeNull();
+    expect(screen.queryByText("Details of work-entry")).toBeNull();
+    expect(ReportDownload).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith("project_members", expect.anything());
+  });
+
+  test("is the last section of the page", async () => {
+    fakeSupabase("contributor");
+
+    render(await ProjectLog(onProject()));
+
+    const headings = screen.getAllByRole("heading", { level: 3 });
+    expect(headings[headings.length - 1].textContent).toBe("Reports");
+  });
+
+  test("hands the form the project's name and every member, overseer included", async () => {
+    fakeSupabase("overseer");
+
+    render(await ProjectLog(onProject()));
+
+    expect(reportProps().projectName).toBe("Capstone");
+    expect(reportProps().members).toEqual([
+      { userId: USER.id, email: USER.email, role: "contributor" },
+      { userId: "olga-id", email: "olga@example.com", role: "overseer" },
+      { userId: "dan-id", email: "dan@example.com", role: "contributor" },
+    ]);
+  });
+
+  test("hands the form every entry, not only the ones the log's filters show", async () => {
+    fakeSupabase("contributor");
+
+    render(await ProjectLog(onProject({ type: "work" })));
+
+    // The log itself is filtered...
+    expect(screen.queryByText("Details of meeting-entry")).toBeNull();
+    // ...but the report gets both entries, newest first.
+    expect(reportProps().entries.map((e) => e.id)).toEqual([
+      "work-entry",
+      "meeting-entry",
+    ]);
+  });
+});

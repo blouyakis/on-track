@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { EntryFilterForm } from "@/components/entry-filter-form";
 import { EntryForm } from "@/components/entry-form";
 import { EntryList, type EntryRow } from "@/components/entry-list";
+import { ReportDownload } from "@/components/report-download";
 import { SignedInBar } from "@/components/signed-in-bar";
 import { HOME_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
 import {
@@ -245,6 +246,24 @@ async function projectContent(
             editableEntryIds={editableEntryIds}
           />
         )}
+      </section>
+
+      {/* Both roles can download reports. They are built in the browser from
+          the members and every entry read above, after the membership
+          check, so they hold nothing this user cannot already see. */}
+      <section aria-labelledby="reports" className="flex flex-col gap-4">
+        <h3 id="reports" className="text-lg font-medium">
+          Reports
+        </h3>
+        <ReportDownload
+          projectName={projectResult.data?.name ?? "Your project"}
+          members={members.map((member) => ({
+            userId: member.user_id,
+            email: member.email,
+            role: member.role,
+          }))}
+          entries={allEntries}
+        />
       </section>
     </div>
   );

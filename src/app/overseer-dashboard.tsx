@@ -228,6 +228,14 @@ async function dashboardContent(
       loadAllEntries(supabase, projectId),
     ]);
 
+  // The name is only the heading, so the dashboard is still shown without it.
+  if (projectResult.error) {
+    console.error(
+      "Loading the project name failed:",
+      projectResult.error.message,
+    );
+  }
+
   const failed = [membersResult, plannedResult, entriesResult].find(
     (result) => result.error,
   );

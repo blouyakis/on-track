@@ -438,3 +438,22 @@ describe("OverseerDashboard, reading every entry", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 });
+
+describe("OverseerDashboard, the project name", () => {
+  test("a failed name load is logged, and the dashboard is still shown", async () => {
+    fakeSupabase({
+      project: { data: null, error: { message: "name query failed" } },
+    });
+
+    render(await OverseerDashboard(onProject()));
+
+    expect(
+      screen.getByRole("heading", { name: "Your project: dashboard" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(console.error).toHaveBeenCalledWith(
+      "Loading the project name failed:",
+      "name query failed",
+    );
+  });
+});

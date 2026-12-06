@@ -67,7 +67,7 @@ function query(result: unknown) {
   return chain;
 }
 
-function fakeSupabase(role: string | null) {
+function fakeSupabase(role: string | null, membersFail = false) {
   const from = vi.fn((table: string) => {
     if (table === "memberships") {
       return query({
@@ -81,7 +81,9 @@ function fakeSupabase(role: string | null) {
   const rpc = vi.fn((name: string) =>
     Promise.resolve(
       name === "project_members"
-        ? { data: MEMBERS, error: null }
+        ? membersFail
+          ? { data: null, error: { message: "timeout" } }
+          : { data: MEMBERS, error: null }
         : { data: "K7QXM-2RDTP", error: null },
     ),
   );
@@ -173,5 +175,23 @@ describe("ProjectLog, the Reports section", () => {
       "work-entry",
       "meeting-entry",
     ]);
+  });
+
+  test("offers no report, and says why, when the members cannot be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fakeSupabase("contributor", true);
+
+    render(await ProjectLog(onProject()));
+
+    expect(screen.getByRole("heading", { name: "Reports" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Reports are unavailable because the project's members could not be loaded. Reload the page to try again.",
+      ),
+    ).toBeTruthy();
+    expect(ReportDownload).not.toHaveBeenCalled();
+    // The log itself is still shown.
+    expect(screen.getByText("Details of work-entry")).toBeTruthy();
+    vi.mocked(console.error).mockRestore();
   });
 });

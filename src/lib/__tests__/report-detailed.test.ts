@@ -201,6 +201,33 @@ describe("buildDetailedReport: each entry", () => {
   test("shows no link line when the entry has no link", () => {
     expect(joinedTextOf([entry("a")])).not.toContain("Link:");
   });
+
+  test.each(["HTTPS://example.com/notes", "Http://example.com/notes"])(
+    "makes the link %s clickable whatever the case of its scheme, as the log does",
+    (link) => {
+      const report = buildDetailedReport(input([entry("a", { link })]));
+
+      expect(linksOf(report.content)).toEqual([link]);
+    },
+  );
+
+  test.each(["", "   ", "\t\n"])(
+    "shows no link line for a blank link %j",
+    (link) => {
+      expect(joinedTextOf([entry("a", { link })])).not.toContain("Link:");
+    },
+  );
+
+  test("trims spaces around a link", () => {
+    const report = buildDetailedReport(
+      input([entry("a", { link: "  https://example.com  " })]),
+    );
+
+    expect(linksOf(report.content)).toEqual(["https://example.com"]);
+    expect(textsOf(report.content).join("")).toContain(
+      "Link: https://example.com",
+    );
+  });
 });
 
 describe("buildDetailedReport: the heading", () => {

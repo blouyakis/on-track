@@ -48,6 +48,16 @@ export function canSeeInviteCode(
   return roleIn(userId, projectId, memberships) === "overseer";
 }
 
+// The per-contributor summary (planned and logged hours) is the overseer's
+// view, so only they can open the dashboard.
+export function canViewSummary(
+  userId: string,
+  projectId: string,
+  memberships: Membership[],
+): boolean {
+  return roleIn(userId, projectId, memberships) === "overseer";
+}
+
 export function canModifyEntry(
   userId: string,
   entry: Entry,

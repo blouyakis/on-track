@@ -4,7 +4,13 @@ import {
   type DateRange,
   type SummaryEntry,
 } from "./contribution-summary";
-import { isEntryType } from "./entry-types";
+import { filterEntries } from "./entry-filters";
+import {
+  ENTRY_TYPE_LABELS,
+  isEntryType,
+  isMeetingStyleType,
+} from "./entry-types";
+import { sortNewestFirst } from "./sort-entries";
 
 // One member of the project, as `project_members()` returns it. Pass every
 // membership: the reports pick the contributors out themselves.
@@ -144,6 +150,77 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
 
   return {
     info: { title: `${input.projectName}: summary report` },
+    content,
+    styles,
+    defaultStyle: { fontSize: 11 },
+  };
+}
+
+// A link becomes clickable only when it is a web address (CLAUDE.md, A03).
+const isWebLink = (link: string): boolean =>
+  link.startsWith("http://") || link.startsWith("https://");
+
+function labelled(label: string, value: string): Content {
+  return { text: [{ text: `${label}: `, bold: true }, value] };
+}
+
+function entryContent(entry: ReportEntry, author: string): Content {
+  const typeLabel = isEntryType(entry.type)
+    ? ENTRY_TYPE_LABELS[entry.type]
+    : entry.type;
+  const lines: Content[] = [
+    {
+      text: `${entry.entry_date} · ${author} · ${typeLabel} · ${formatHours(entry.hours)} h`,
+      bold: true,
+    },
+    entry.details,
+  ];
+
+  if (entry.link !== null) {
+    lines.push({
+      text: [
+        { text: "Link: ", bold: true },
+        isWebLink(entry.link)
+          ? { text: entry.link, link: entry.link, color: "#1d4ed8" }
+          : entry.link,
+      ],
+    });
+  }
+
+  if (isEntryType(entry.type) && isMeetingStyleType(entry.type)) {
+    if (entry.attendees) lines.push(labelled("Attendees", entry.attendees));
+    if (entry.decisions) lines.push(labelled("Decisions", entry.decisions));
+    if (entry.action_items) {
+      lines.push(labelled("Action items", entry.action_items));
+    }
+  }
+
+  return { stack: lines, margin: [0, 12, 0, 0], unbreakable: true };
+}
+
+/**
+ * Every entry in the date range (bounds inclusive, each optional), newest
+ * first like the project log. An entry whose author is not in `members` is
+ * still listed, as an unknown member.
+ */
+export function buildDetailedReport(input: ReportInput): TDocumentDefinitions {
+  const emails = new Map(input.members.map((m) => [m.userId, m.email]));
+  const entries = sortNewestFirst(filterEntries(input.entries, input.range));
+
+  const content: Content[] = heading("Detailed report", input);
+
+  if (entries.length === 0) {
+    content.push({ text: "No entries in this date range.", style: "empty" });
+  } else {
+    for (const entry of entries) {
+      content.push(
+        entryContent(entry, emails.get(entry.author_id) ?? "Unknown member"),
+      );
+    }
+  }
+
+  return {
+    info: { title: `${input.projectName}: detailed report` },
     content,
     styles,
     defaultStyle: { fontSize: 11 },

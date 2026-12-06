@@ -8,11 +8,21 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { downloadPdf } from "@/components/download-pdf";
 import { ReportDownload } from "@/components/report-download";
-import type { ReportEntry, ReportMember } from "@/lib/report-document";
+import {
+  buildSummaryReport,
+  type ReportEntry,
+  type ReportMember,
+} from "@/lib/report-document";
 
 // The real module loads pdfmake; the component is tested without it.
 vi.mock("@/components/download-pdf", () => ({ downloadPdf: vi.fn() }));
 const download = vi.mocked(downloadPdf);
+// The real builders, wrapped so one test can make building fail.
+vi.mock("@/lib/report-document", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/report-document")>();
+  return { ...actual, buildSummaryReport: vi.fn(actual.buildSummaryReport) };
+});
+const buildSummary = vi.mocked(buildSummaryReport);
 
 beforeEach(() => {
   download.mockReset();
@@ -208,6 +218,28 @@ describe("ReportDownload, downloading", () => {
     );
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
       "Wrote the summary function",
+    );
+    consoleError.mockRestore();
+  });
+
+  test("says so when building the report fails, and downloads nothing", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    buildSummary.mockImplementationOnce(() => {
+      throw new Error("bad entry row");
+    });
+    renderForm();
+    fireEvent.click(button());
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The report could not be created.",
+    );
+    expect(download).not.toHaveBeenCalled();
+    expect((button() as HTMLButtonElement).disabled).toBe(false);
+    expect(consoleError).toHaveBeenCalledWith(
+      "Creating the report failed:",
+      "bad entry row",
     );
     consoleError.mockRestore();
   });

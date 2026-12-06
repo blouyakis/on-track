@@ -17,7 +17,7 @@ By Dec 15, OnTrack has every feature in the PRD: the overseer dashboard and the 
 
 Work pulled forward from Sprint 2 and already done in Sprint 1: the contribution summary rules (#31), the entry validation rules (#32), the security reviewer sub-agent (#35), the security gates (#36), the README (#41) and `/log` v2 (#71).
 
-Sprint 1 closes out alongside the start of this sprint: its retrospective is merged, and what is left is the OnTrack export and the HW5 submissions (#90, #99), all due Dec 6.
+Sprint 1 closes out alongside the start of this sprint: its retrospective is merged, and what is left is all due Dec 6. From #19: back-filling the communication log entries and the merged PRs into OnTrack, the retrospective's two tables and its numbers, each partner's own notes in the retrospective, and the OnTrack export. Outside #19: the HW5 submissions (#90, #99).
 
 ## Issues pulled in
 
@@ -48,28 +48,28 @@ Sprint 1 closes out alongside the start of this sprint: its retrospective is mer
 | --- | --- | --- | --- |
 | #40 | CLAUDE.md kept up to date, with auto-memory evidence | medium | none |
 | #43 | UI polish and production readiness | medium | #33, #34, #81 |
-| #44 | Video demonstration, 5 to 10 minutes | medium | #43 |
+| #44 | Video demonstration, 5 to 10 minutes | medium | #43, the feature freeze (Dec 11) |
 | #45 | Individual reflections, showcase form and final submission | high | #42, #44 |
 | #30 | This planning note, async standups and the retrospective | medium | none |
 
 ### Stretch: the bonus items, only if there is time
 
-These start only when the committed work above is on track. Anything not started by Dec 13 is cut, with a note on the issue saying why.
+This changes the Nov 21 decision (communication log, entry 11), when we committed to #46 and #47 with #48 the first to cut. Now all three bonus items are stretch. They start only when the committed work above is on track. #48 must start before the feature freeze on Dec 11, or it is cut at the freeze. #46 and #47 are cut if they have not started by Dec 13. Each cut gets a note on the issue saying why.
 
 | Issue | What | Who | Before starting |
 | --- | --- | --- | --- |
 | #46 | Bonus: property-based tests with fast-check (+3) | Ziye | Ask before adding fast-check as a dev dependency |
 | #47 | Bonus: mutation testing with Stryker (+3) | Barbara | After #39 and #46, so it measures the final tests |
-| #48 | Bonus: Agent SDK project digest (+4) | both, whoever has room | Added to the PRD first; a model and a limit on how often it runs agreed first. It changes the app, so it merges before the feature freeze or not at all. The first item to cut |
+| #48 | Bonus: Agent SDK project digest (+4) | both, whoever has room | Added to the PRD first; a model and a limit on how often it runs agreed first. It changes the app, so it starts before the feature freeze (Dec 11) and merges by then, or it is cut at the freeze. The first item to cut |
 
 ## Order of work
 
 1. This planning note, then #39. Both are small and merge first.
 2. #33 and #34, each in its own worktree, built in parallel, with the worktree commands and branch history saved in `docs/` as their acceptance criteria ask. One of the two PRs, which Barbara picks, is the #38 writer/reviewer PR. Meanwhile we agree on #81's scope, and its PRD change goes in as a small PR of its own.
 3. #81, once #33 and #34 are merged and its PRD change is in.
-4. #43, ending with both roles walked through on the production URL. #40 runs alongside. The stretch items start here if the committed work is on track: #48 has to merge before the feature freeze, while #46 and #47 can carry on after it.
-5. Feature freeze, so the video shows what we submit. After it, only fixes merge to the app.
-6. The video (#44), the blog post (#42) and both reflections (#45).
+4. #43, ending with both roles walked through on the production URL. #40 runs alongside. The stretch items start here if the committed work is on track: #48 has to start and merge before the feature freeze on Dec 11, while #46 and #47 can start up to Dec 13 and carry on after the freeze.
+5. Feature freeze on Dec 11, so the video shows what we submit. After it, only fixes merge to the app, and #48 is cut if it has not merged.
+6. After the freeze: the video (#44), the blog post (#42) and both reflections (#45).
 7. Retrospective, the OnTrack export, the showcase form and the Canvas submission.
 
 ## Dependencies and risks
@@ -79,7 +79,7 @@ These start only when the committed work above is on track. Anything not started
 - **#33 and #81 add migrations.** No policy or function lets an overseer write `memberships.planned_hours` yet, so #33 adds a `security definer` function that checks the caller is the project's overseer. #81 adds `replace_invite_code`, `remove_member` and `memberships.removed_at`. Each comes with database tests that show a contributor, a non-member and a signed-out visitor being refused. The PR says "adds a migration", and Barbara pushes it to the hosted database right after the merge.
 - **#34 adds a dependency.** pdfmake was agreed on Nov 21; we confirm it again when it is installed. It runs only in the browser, so it is loaded when the download button is used, not in every page's bundle. A pure function in `src/lib/` builds the document, and it is written test-first.
 - **#33, #34 and #81 all touch the project page.** Whichever merges later merges `main` in and resolves the conflicts, and the PR says so.
-- **The video and the blog post need the finished app.** If #43 slips, the freeze moves, and the stretch items are cut before the deliverables are.
+- **The video and the blog post need the finished app.** The freeze is on Dec 11, and the video (#44) starts after it. If #43 slips, the stretch items are cut first so the freeze can stay on Dec 11. If the freeze still has to move, it moves before any deliverable is cut.
 
 ## How we work
 

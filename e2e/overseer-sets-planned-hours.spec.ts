@@ -15,10 +15,6 @@ const LOGGED_HOURS = 4;
 test("an overseer opens the dashboard and sets a contributor's planned hours", async ({
   page,
 }) => {
-  // Different on each run, so a rerun against the same local database checks
-  // its own save and not a value an earlier run left behind.
-  const planned = 10 + (Date.now() % 90);
-
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(OVERSEER.email);
   await page.getByLabel("Password").fill(OVERSEER.password);
@@ -40,9 +36,17 @@ test("an overseer opens the dashboard and sets a contributor's planned hours", a
   await expect(row.getByRole("cell").nth(3)).toHaveText("100%");
   await expect(row.getByRole("cell").nth(4)).toHaveText("Work 1 · Meeting 1");
 
-  await row
-    .getByLabel(`Planned hours for ${CONTRIBUTOR_EMAIL}`, { exact: true })
-    .fill(String(planned));
+  // One more than what is saved now (10 when unset), so the value always
+  // changes, even on a rerun against the same local database, and the
+  // checks below can only pass if this save worked.
+  const field = row.getByLabel(`Planned hours for ${CONTRIBUTOR_EMAIL}`, {
+    exact: true,
+  });
+  const current = await field.inputValue();
+  const planned =
+    current === "" || Number(current) >= 9000 ? 10 : Number(current) + 1;
+  expect(String(planned)).not.toBe(current);
+  await field.fill(String(planned));
   await row
     .getByRole("button", {
       name: `Save planned hours for ${CONTRIBUTOR_EMAIL}`,

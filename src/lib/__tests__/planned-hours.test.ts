@@ -24,6 +24,21 @@ describe("parsePlannedHours: accepted input", () => {
     expect(parsePlannedHours("  8 ")).toEqual({ ok: true, value: 8 });
   });
 
+  // Trailing zeros add no precision: 1.500 is 1.5, which the database
+  // stores as is.
+  test("trailing zeros after two decimal places are accepted", () => {
+    expect(parsePlannedHours("1.500")).toEqual({ ok: true, value: 1.5 });
+    expect(parsePlannedHours("2.0000")).toEqual({ ok: true, value: 2 });
+  });
+
+  // A minus sign on zero is still zero, not a negative number.
+  test("-0 is accepted as 0", () => {
+    for (const raw of ["-0", "-0.00"]) {
+      const result = parsePlannedHours(raw);
+      expect(result.ok && Object.is(result.value, 0)).toBe(true);
+    }
+  });
+
   // An empty field clears the planned hours, which are then unset.
   test("an empty value clears the planned hours", () => {
     expect(parsePlannedHours("")).toEqual({ ok: true, value: null });

@@ -211,6 +211,32 @@ async function projectContent(
         </p>
       )}
 
+      {/* Both roles can download reports, so the control sits at the top,
+          above the long log. They are built in the browser from the members
+          and every entry read above, after the membership check, so they
+          hold nothing this user cannot already see. */}
+      <section aria-labelledby="reports" className="flex flex-col gap-4">
+        <h3 id="reports" className="text-lg font-medium">
+          Reports
+        </h3>
+        {members === null ? (
+          <p className={mutedClass}>
+            Reports are unavailable because the project&apos;s members could not
+            be loaded. Reload the page to try again.
+          </p>
+        ) : (
+          <ReportDownload
+            projectName={projectResult.data?.name ?? "Your project"}
+            members={members.map((member) => ({
+              userId: member.user_id,
+              email: member.email,
+              role: member.role,
+            }))}
+            entries={allEntries}
+          />
+        )}
+      </section>
+
       {showInviteCode && (
         <section aria-labelledby="invite-code" className="flex flex-col gap-2">
           <h3 id="invite-code" className="text-lg font-medium">
@@ -260,31 +286,6 @@ async function projectContent(
             currentUserId={userId}
             authorEmails={authorEmails}
             editableEntryIds={editableEntryIds}
-          />
-        )}
-      </section>
-
-      {/* Both roles can download reports. They are built in the browser from
-          the members and every entry read above, after the membership
-          check, so they hold nothing this user cannot already see. */}
-      <section aria-labelledby="reports" className="flex flex-col gap-4">
-        <h3 id="reports" className="text-lg font-medium">
-          Reports
-        </h3>
-        {members === null ? (
-          <p className={mutedClass}>
-            Reports are unavailable because the project&apos;s members could not
-            be loaded. Reload the page to try again.
-          </p>
-        ) : (
-          <ReportDownload
-            projectName={projectResult.data?.name ?? "Your project"}
-            members={members.map((member) => ({
-              userId: member.user_id,
-              email: member.email,
-              role: member.role,
-            }))}
-            entries={allEntries}
           />
         )}
       </section>

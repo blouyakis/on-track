@@ -27,6 +27,9 @@ export type ReportMember = {
   role: string;
   // Set by #81 for a removed contributor; their entries still count.
   removed?: boolean;
+  // The contributor's planned hours for the whole project, as the dashboard
+  // shows them. Missing or null when the overseer has not set them.
+  plannedHours?: number | null;
 };
 
 // One entry row, with the columns the project page already reads.
@@ -144,6 +147,7 @@ const styles: TDocumentDefinitions["styles"] = {
   meta: { fontSize: 9.5, color: MUTED, lineHeight: 1.2 },
   tableHeader: { fontSize: 10 },
   label: { bold: true, color: MUTED },
+  note: { fontSize: 9, color: MUTED, margin: [0, 10, 0, 0] },
   empty: { italics: true, color: MUTED, margin: [0, 16, 0, 0] },
 };
 
@@ -194,7 +198,10 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
   }
 
   const summary = summarizeContributions(
-    contributors.map((m) => ({ userId: m.userId, plannedHours: null })),
+    contributors.map((m) => ({
+      userId: m.userId,
+      plannedHours: m.plannedHours ?? null,
+    })),
     entries,
     input.range,
   );
@@ -224,12 +231,30 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
       fillColor: "#f3f4f6",
     };
 
+    // Planned hours and the difference read as the dashboard shows them:
+    // planned minus logged, negative when over plan, Not set when unset.
+    const orNotSet = (hours: number | null): string =>
+      hours === null ? "Not set" : formatHours(hours);
+
     const rows = summary.contributors.map((c) => [
       cell(emails.get(c.userId) ?? c.userId),
+      number(orNotSet(c.plannedHours)),
       number(formatHours(c.loggedHours)),
+      number(orNotSet(c.difference)),
       number(`${c.sharePercent}%`),
       number(String(entryCount(c.countsByType))),
     ]);
+    // The planned and difference totals count only the contributors with
+    // planned hours, summed in hundredths so they do not drift.
+    const withPlan = summary.contributors.filter(
+      (c) => c.plannedHours !== null,
+    );
+    const sumHours = (values: number[]): number | null =>
+      withPlan.length === 0
+        ? null
+        : values.reduce((sum, h) => sum + Math.round(h * 100), 0) / 100;
+    const totalPlanned = sumHours(withPlan.map((c) => c.plannedHours ?? 0));
+    const totalDifference = sumHours(withPlan.map((c) => c.difference ?? 0));
     const totalEntries = summary.contributors.reduce(
       (sum, c) => sum + entryCount(c.countsByType),
       0,
@@ -241,23 +266,35 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
       layout: REPORT_TABLE_LAYOUT,
       table: {
         headerRows: 1,
-        widths: ["*", "auto", "auto", "auto"],
+        widths: ["*", "auto", "auto", "auto", "auto", "auto"],
         body: [
           [
             cell("Contributor", header),
-            number("Logged hours", header),
+            number("Planned", header),
+            number("Logged", header),
+            number("Diff.", header),
             number("Share", header),
             number("Entries", header),
           ],
           ...rows,
           [
             cell("Total", { bold: true }),
+            number(orNotSet(totalPlanned), { bold: true }),
             number(formatHours(summary.totalLoggedHours), { bold: true }),
+            number(orNotSet(totalDifference), { bold: true }),
             number(totalShare, { bold: true }),
             number(String(totalEntries), { bold: true }),
           ],
         ],
       },
+    });
+    content.push({
+      text:
+        "Planned hours are set for the whole project, not for this date " +
+        "range. Diff. is planned minus the hours logged in this range; a " +
+        "negative number means more was logged than planned. The Planned " +
+        "and Diff. totals count only contributors with planned hours set.",
+      style: "note",
     });
   }
 

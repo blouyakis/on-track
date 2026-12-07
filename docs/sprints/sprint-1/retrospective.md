@@ -33,7 +33,7 @@ Sprint 2 started early, on Dec 5, so the overseer dashboard (#33) and the PDF re
 In numbers, on Dec 6:
 
 - 47 pull requests merged from Nov 23 to Dec 6 (24 of Ziye's, 23 of Barbara's), and none open.
-- 809 tests on `main`, with 97% line coverage (96% of statements). On Nov 30 it was 427 tests and 94%.
+- 847 tests on `main`, with 97% line coverage (96% of statements). On Nov 30 it was 427 tests and 94%.
 - 17 Sprint 1 standup files: 7 of Barbara's and 10 of Ziye's, each with a communication-log entry.
 - 50 communication-log entries.
 - OnTrack, used for its own log: 95 entries and 85.5 hours from Nov 17 to Dec 6 (Barbara 51 entries and 48.75 h, Ziye 44 entries and 36.75 h). Most were back-filled on Dec 5 and 6 with estimated hours.

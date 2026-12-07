@@ -67,14 +67,42 @@ function query(result: unknown) {
   return chain;
 }
 
-function fakeSupabase(role: string | null, membersFail = false) {
+// Planned hours as memberships returns them: numeric can arrive as text,
+// and an unset value is null.
+const PLANNED = [
+  { user_id: USER.id, planned_hours: "20.5" },
+  { user_id: "olga-id", planned_hours: null },
+  { user_id: "dan-id", planned_hours: null },
+];
+
+// memberships is read twice: the viewer's own membership, and every
+// membership's planned hours. The columns asked for tell them apart.
+function membershipsQuery(role: string | null, plannedFail: boolean) {
+  const chain = query(null);
+  let columns = "";
+  chain.select = vi.fn((asked: string) => {
+    columns = asked;
+    return chain;
+  });
+  chain.overrideTypes = vi.fn(() =>
+    Promise.resolve(
+      columns.includes("planned_hours")
+        ? plannedFail
+          ? { data: null, error: { message: "timeout" } }
+          : { data: PLANNED, error: null }
+        : { data: role ? { project_id: PROJECT_ID, role } : null, error: null },
+    ),
+  );
+  return chain;
+}
+
+function fakeSupabase(
+  role: string | null,
+  membersFail = false,
+  plannedFail = false,
+) {
   const from = vi.fn((table: string) => {
-    if (table === "memberships") {
-      return query({
-        data: role ? { project_id: PROJECT_ID, role } : null,
-        error: null,
-      });
-    }
+    if (table === "memberships") return membershipsQuery(role, plannedFail);
     if (table === "projects") return query({ data: { name: "Capstone" } });
     return query({ data: ENTRIES, error: null });
   });
@@ -162,10 +190,50 @@ describe("ProjectLog, the Reports section", () => {
 
     expect(reportProps().projectName).toBe("Capstone");
     expect(reportProps().members).toEqual([
-      { userId: USER.id, email: USER.email, role: "contributor" },
-      { userId: "olga-id", email: "olga@example.com", role: "overseer" },
-      { userId: "dan-id", email: "dan@example.com", role: "contributor" },
+      {
+        userId: USER.id,
+        email: USER.email,
+        role: "contributor",
+        plannedHours: 20.5,
+      },
+      {
+        userId: "olga-id",
+        email: "olga@example.com",
+        role: "overseer",
+        plannedHours: null,
+      },
+      {
+        userId: "dan-id",
+        email: "dan@example.com",
+        role: "contributor",
+        plannedHours: null,
+      },
     ]);
+  });
+
+  // Contributors can read their project's memberships (Row Level Security),
+  // so the summary report shows planned hours to both roles.
+  test.each(["contributor", "overseer"])(
+    "hands a %s's form each contributor's planned hours",
+    async (role) => {
+      fakeSupabase(role);
+
+      render(await ProjectLog(onProject()));
+
+      expect(
+        reportProps().members.map((member) => member.plannedHours),
+      ).toEqual([20.5, null, null]);
+    },
+  );
+
+  test("offers no report when the planned hours could not be loaded, since the summary would be wrong", async () => {
+    fakeSupabase("contributor", false, true);
+
+    render(await ProjectLog(onProject()));
+
+    expect(ReportDownload).not.toHaveBeenCalled();
+    expect(screen.getByText(/Reports are unavailable/)).toBeTruthy();
+    expect(screen.getByText("Details of work-entry")).toBeTruthy();
   });
 
   test("hands the form every entry, not only the ones the log's filters show", async () => {

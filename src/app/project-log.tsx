@@ -28,7 +28,11 @@ import {
 import { createClient } from "@/utils/supabase/server";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
-type MembershipRow = { project_id: string; role: string };
+type MembershipRow = {
+  project_id: string;
+  role: string;
+  removed_at: string | null;
+};
 type ProjectRow = { name: string };
 type MemberRow = {
   user_id: string;
@@ -41,14 +45,17 @@ type MemberRow = {
 const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 
 // The membership row as the visibility rules in src/lib/ read it. A missing
-// row, or a role the app does not know, is no membership at all.
+// row, or a role the app does not know, is no membership at all. A removed
+// row (#81) is passed on as removed, which the rules also treat as none;
+// Row Level Security normally hides it already.
 function toMemberships(
   userId: string,
   row: MembershipRow | null,
 ): Membership[] {
   if (!row) return [];
   if (row.role !== "contributor" && row.role !== "overseer") return [];
-  return [{ userId, projectId: row.project_id, role: row.role }];
+  const removed = row.removed_at !== null && row.removed_at !== undefined;
+  return [{ userId, projectId: row.project_id, role: row.role, removed }];
 }
 
 // The Supabase client is not typed against the schema yet, so a row from the
@@ -113,7 +120,7 @@ async function projectContent(
   // from their membership in it, looked up here.
   const { data: membership, error: membershipError } = await supabase
     .from("memberships")
-    .select("project_id, role")
+    .select("project_id, role, removed_at")
     .eq("user_id", userId)
     .eq("project_id", projectId)
     .limit(1)

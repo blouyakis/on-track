@@ -1,6 +1,10 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import {
+  REPORT_FONT,
+  REPORT_FONT_FILES,
   buildDetailedReport,
   buildSummaryReport,
   type ReportEntry,
@@ -74,6 +78,10 @@ describe.each(reports)("the %s report's page", (_name, build) => {
     ]);
   });
 
+  test("is set in the report font", () => {
+    expect(report.defaultStyle).toMatchObject({ font: REPORT_FONT });
+  });
+
   test("uses a 10.5pt body with more line spacing", () => {
     expect(report.defaultStyle).toMatchObject({
       fontSize: 10.5,
@@ -100,6 +108,22 @@ describe.each(reports)("the %s report's page", (_name, build) => {
       color: "#6b7280",
     });
   });
+});
+
+describe("the report font", () => {
+  test("is Inter", () => {
+    expect(REPORT_FONT).toBe("Inter");
+  });
+
+  test.each(["normal", "bold", "italics", "bolditalics"] as const)(
+    "has a %s file served from public/fonts",
+    (variant) => {
+      const path = REPORT_FONT_FILES[variant];
+
+      expect(path).toMatch(/^\/fonts\/[\w-]+\.ttf$/);
+      expect(existsSync(join(process.cwd(), "public", path))).toBe(true);
+    },
+  );
 });
 
 describe("the summary report's table", () => {

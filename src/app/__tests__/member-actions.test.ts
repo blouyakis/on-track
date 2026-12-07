@@ -9,9 +9,12 @@ import { createClient } from "@/utils/supabase/server";
 vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
-const OVERSEER_ID = "overseer-from-session";
-const CONTRIBUTOR_ID = "contributor-id";
-const PROJECT_ID = "project-id";
+// The ids are UUIDs, as the database makes them: the actions refuse anything
+// else before asking the database.
+const OVERSEER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const CONTRIBUTOR_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const OTHER_CONTRIBUTOR_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const PROJECT_ID = "10000000-0000-4000-8000-000000000001";
 
 type MembershipRow = {
   user_id: string;
@@ -223,13 +226,13 @@ describe("removeMember: who may remove whom", () => {
   });
 
   test("a contributor is refused before the database is asked", async () => {
-    const other = { ...CONTRIBUTOR, user_id: "other" };
+    const other = { ...CONTRIBUTOR, user_id: OTHER_CONTRIBUTOR_ID };
     const { rpc } = fakeSupabase({
       user: { id: CONTRIBUTOR_ID },
       memberships: [CONTRIBUTOR, other],
     });
 
-    const state = await remove({}, PROJECT_ID, "other");
+    const state = await remove({}, PROJECT_ID, OTHER_CONTRIBUTOR_ID);
 
     expect(state).toEqual({
       status: "error",
@@ -344,5 +347,106 @@ describe("removeMember: the change", () => {
       message:
         "The contributor was removed, but the invite code could not be replaced. Replace it under Invite code.",
     });
+  });
+});
+
+// The project and contributor ids are bound by the page, so they come from
+// the browser and are checked on the server before the database is asked.
+describe("the ids are validated on the server", () => {
+  const BAD_IDS = [
+    "",
+    "project-id",
+    "10000000-0000-4000-8000-00000000000x",
+    "' or 1=1 --",
+  ];
+
+  test.each(BAD_IDS)(
+    "replaceInviteCode refuses the project id %j without a query",
+    async (badId) => {
+      const { rpc, membershipsQuery } = fakeSupabase();
+
+      const state = await replace(badId);
+
+      expect(state).toEqual({
+        status: "error",
+        message: "Only the project's overseer can replace the invite code.",
+      });
+      expect(membershipsQuery.select).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each(BAD_IDS)(
+    "removeMember refuses the project id %j without a query",
+    async (badId) => {
+      const { rpc, membershipsQuery } = fakeSupabase();
+
+      const state = await remove({}, badId, CONTRIBUTOR_ID);
+
+      expect(state).toEqual({
+        status: "error",
+        message: "Only the project's overseer can remove a contributor.",
+      });
+      expect(membershipsQuery.select).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each(BAD_IDS)(
+    "removeMember refuses the contributor id %j without a query",
+    async (badId) => {
+      const { rpc, membershipsQuery } = fakeSupabase();
+
+      const state = await remove({}, PROJECT_ID, badId);
+
+      expect(state.status).toBe("error");
+      expect(membershipsQuery.select).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+});
+
+// A page opened before the contributor was removed still shows Remove. The
+// answer says what happened, and the page is refreshed to show it.
+describe("removeMember: a contributor removed meanwhile", () => {
+  test.each([
+    [
+      "already removed",
+      [OVERSEER, { ...CONTRIBUTOR, removed_at: "2026-12-07T10:00:00Z" }],
+    ],
+    ["no longer listed", [OVERSEER]],
+  ])(
+    "%s: says they are no longer in the project, and refreshes",
+    async (_label, memberships) => {
+      const { rpc } = fakeSupabase({ memberships });
+
+      const state = await remove({ replaceCode: true });
+
+      expect(state).toEqual({
+        status: "error",
+        message: "This contributor is no longer in the project.",
+      });
+      expect(refresh).toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+
+  test("a contributor caller still gets the overseer-only answer", async () => {
+    const { rpc } = fakeSupabase({
+      user: { id: OTHER_CONTRIBUTOR_ID },
+      memberships: [
+        { ...CONTRIBUTOR, user_id: OTHER_CONTRIBUTOR_ID },
+        { ...CONTRIBUTOR, removed_at: "2026-12-07T10:00:00Z" },
+      ],
+    });
+
+    const state = await remove();
+
+    expect(state).toEqual({
+      status: "error",
+      message: "Only the project's overseer can remove a contributor.",
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

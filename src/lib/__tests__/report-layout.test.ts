@@ -5,6 +5,8 @@ import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import {
   REPORT_FONT,
   REPORT_FONT_FILES,
+  REPORT_TABLE_LAYOUT,
+  REPORT_TABLE_LAYOUTS,
   buildDetailedReport,
   buildSummaryReport,
   type ReportEntry,
@@ -133,8 +135,8 @@ describe("the summary report's table", () => {
   );
   const body = (table?.table as { body: Node[][] }).body;
 
-  test("has horizontal rules only", () => {
-    expect(table?.layout).toBe("lightHorizontalLines");
+  test("uses the report's own table layout, by name, so it stays plain data", () => {
+    expect(table?.layout).toBe(REPORT_TABLE_LAYOUT);
   });
 
   test("shades the header row", () => {
@@ -151,6 +153,52 @@ describe("the summary report's table", () => {
         "right",
       ]);
     }
+  });
+});
+
+describe("the report table layout", () => {
+  const layout = REPORT_TABLE_LAYOUTS[REPORT_TABLE_LAYOUT];
+  // A header, two contributors and the total: lines 0 (top) to 4 (bottom).
+  const node = { table: { body: [[], [], [], []] } } as never;
+  const width = (i: number) =>
+    (layout.hLineWidth as (i: number, node: never) => number)(i, node);
+  const color = (i: number) =>
+    (layout.hLineColor as (i: number, node: never) => string)(i, node);
+
+  test("has no vertical lines, so the header fill has no gaps", () => {
+    const vLineWidth = layout.vLineWidth as (i: number, node: never) => number;
+    for (const i of [0, 1, 2, 3, 4]) expect(vLineWidth(i, node)).toBe(0);
+  });
+
+  test("draws no line above the shaded header or below the total", () => {
+    expect(width(0)).toBe(0);
+    expect(width(4)).toBe(0);
+  });
+
+  test("draws a light gray rule under the header, not a thick black one", () => {
+    expect(width(1)).toBe(0.75);
+    expect(color(1)).toBe("#d1d5db");
+  });
+
+  test("draws thin, lighter rules between contributors", () => {
+    expect(width(2)).toBe(0.5);
+    expect(color(2)).toBe("#e5e7eb");
+  });
+
+  test("draws a slightly darker rule above the total", () => {
+    expect(width(3)).toBe(0.75);
+    expect(color(3)).toBe("#9ca3af");
+  });
+
+  test("pads every cell", () => {
+    const pad = (key: keyof typeof layout) =>
+      (layout[key] as (i: number, node: never) => number)(0, node);
+    expect([
+      pad("paddingLeft"),
+      pad("paddingRight"),
+      pad("paddingTop"),
+      pad("paddingBottom"),
+    ]).toEqual([8, 8, 6, 6]);
   });
 });
 

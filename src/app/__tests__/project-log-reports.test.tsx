@@ -141,14 +141,19 @@ describe("ProjectLog, the Reports section", () => {
     expect(rpc).not.toHaveBeenCalledWith("project_members", expect.anything());
   });
 
-  test("is the last section of the page", async () => {
-    fakeSupabase("contributor");
+  // #115 moved the section from the bottom of the page to the top, so a
+  // report can be downloaded without scrolling past every entry.
+  test.each(["contributor", "overseer"] as const)(
+    "is the first section of the page for a %s",
+    async (role) => {
+      fakeSupabase(role);
 
-    render(await ProjectLog(onProject()));
+      render(await ProjectLog(onProject()));
 
-    const headings = screen.getAllByRole("heading", { level: 3 });
-    expect(headings[headings.length - 1].textContent).toBe("Reports");
-  });
+      const headings = screen.getAllByRole("heading", { level: 3 });
+      expect(headings[0].textContent).toBe("Reports");
+    },
+  );
 
   test("hands the form the project's name and every member, overseer included", async () => {
     fakeSupabase("overseer");

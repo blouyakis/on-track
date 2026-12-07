@@ -5,6 +5,7 @@ import {
   type SummaryEntry,
 } from "./contribution-summary";
 import { filterEntries } from "./entry-filters";
+import { LOGO_SVG } from "./logo";
 import {
   ENTRY_TYPE_LABELS,
   isEntryType,
@@ -60,9 +61,20 @@ function describeRange(range: DateRange): string {
   return "All dates";
 }
 
+// The report title with the OnTrack logo to its left (#120).
+function titleWithLogo(title: string): Content {
+  return {
+    columns: [
+      { svg: LOGO_SVG, width: 26, height: 26 },
+      { text: title, style: "title", width: "*", margin: [0, 2, 0, 0] },
+    ],
+    columnGap: 8,
+  };
+}
+
 function heading(title: string, input: ReportInput): Content[] {
   return [
-    { text: title, style: "title" },
+    titleWithLogo(title),
     { text: input.projectName, style: "project" },
     { text: describeRange(input.range), style: "meta" },
     { text: `Generated on ${input.generatedOn}`, style: "meta" },

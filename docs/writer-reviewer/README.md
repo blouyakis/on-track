@@ -1,6 +1,6 @@
 # Writer/reviewer pull requests
 
-Evidence for the writer/reviewer pattern: one Claude Code session writes a pull request, and a separate session reviews it with the C.L.E.A.R. framework. Issue [#29](https://github.com/blouyakis/on-track/issues/29) covers the Sprint 1 PR, and [#38](https://github.com/blouyakis/on-track/issues/38) will cover the Sprint 2 one.
+Evidence for the writer/reviewer pattern: one Claude Code session writes a pull request, and a separate session reviews it with the C.L.E.A.R. framework. Issue [#29](https://github.com/blouyakis/on-track/issues/29) covers the Sprint 1 PR, and [#38](https://github.com/blouyakis/on-track/issues/38) covers the Sprint 2 one.
 
 ## C.L.E.A.R.
 
@@ -30,3 +30,16 @@ The pattern has four steps: write, review by a separate agent using C.L.E.A.R., 
 - [`pr-61-sub-agent.txt`](pr-61-sub-agent.txt): the sub-agent's own run, rendered from its transcript: the prompt it was given, every command it ran, and the full report it handed back. Command output is cut to 400 characters.
 
 Local paths are replaced with `<repo>`, `<scratchpad>` and `<session>`.
+
+## Sprint 2: PR #111 (issue #38)
+
+- **Writer:** a Claude Code session (Claude Opus 5.5) run by Ziye as a worker in its own git worktree wrote PR [#111](https://github.com/blouyakis/on-track/pull/111) ([#33](https://github.com/blouyakis/on-track/issues/33), the overseer dashboard with planned and logged hours). It was built test first, including a `security definer` database function, `set_planned_hours`, with 22 pgTAP tests. The worker ran `/code-review medium` and the security-reviewer sub-agent before the PR was opened, and Ziye chose which findings to fix. The worker's session log and the worktree evidence are in [`docs/worktrees/`](../worktrees/). Its AI disclosure is in the PR description.
+- **Reviewer:** Barbara ran a separate Claude Code session (Claude Opus 5.5), which had no part in writing the PR. It read the PR description, the migration, the server action, the dashboard, the seed and the issues the PR refers to, and scanned the two committed session logs for personal details. It reviewed PR [#110](https://github.com/blouyakis/on-track/pull/110) (#34, the PDF reports, built in parallel) in the same session.
+- **Human review:** the session did not post anything until Barbara had answered the four questions the PR raised: the 1000-entry limit (#112) stays a known issue; teammates keep read access to planned hours, with no issue opened; #111 is the writer/reviewer PR; and she agreed with Ziye's three answers on #81. The answers went into the review's "Decisions for Barbara" section.
+- **Posted review:** [approving review on #111](https://github.com/blouyakis/on-track/pull/111#pullrequestreview-6213451981), one comment with a heading per C.L.E.A.R. part and a Conventional Comments label on each finding. It has no blocking findings: one nitpick (the migration's comment says every refusal returns `false`, while a signed-out caller gets an error) and two notes (the "not removed" condition #81 will need, and the migration push after merge). The review of #110 is [here](https://github.com/blouyakis/on-track/pull/110#pullrequestreview-6213452107).
+- **Revision:** nothing blocking was found, so no change was asked for before merging. The revision step happened on the writer's side, before the PR was opened: six fixes from `/code-review medium`, each with its own commit and test, listed in the PR description. Barbara merged #111 on Dec 6 and pushed its migration to the hosted database right after.
+
+### Files
+
+- [`pr-111-review-session.txt`](pr-111-review-session.txt): the reviewing session, exported with `/export`, from the request to the posted reviews. It shows Ziye's message, what the session checked, Barbara's four answers, and the summary after posting. One personal phrase in Ziye's message was removed.
+- [`pr-111-review-calls.md`](pr-111-review-calls.md): the session's tool calls in order, rendered from its raw transcript, because the export collapses them. The commands are shown in full and their output is left out. The last call posts both reviews; their full text is in it.

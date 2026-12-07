@@ -328,7 +328,7 @@ Joining a project needs only its invite code, with no approval from the overseer
 
 ### The project log and the PDF reports read at most 1000 entries ([#112](https://github.com/blouyakis/on-track/issues/112))
 
-The project page reads a project's entries in one request, and the Supabase API returns at most 1000 rows per request (`max_rows` in `supabase/config.toml`). In a project with more than 1000 entries, the log shows only 1000 of them, with no warning. The PDF reports are built from the same entries, so they would be incomplete too.
+The project page reads a project's entries in one request, and the Supabase API returns at most 1000 rows per request (`max_rows` in `supabase/config.toml`). In a project with more than 1000 entries, the log shows only the newest 1000, with no warning, and its filters search only those. The PDF reports are built from the same entries, so they would be incomplete too.
 
 - **Not affected:** the overseer dashboard reads the entries page by page, so its totals are complete.
 - **Not planned for this project.** A class project team is very unlikely to reach 1000 entries in one project, so we have left it as a known issue. Fixing it means reading the entries page by page on the project page as well.

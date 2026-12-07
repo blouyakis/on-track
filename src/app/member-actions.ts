@@ -60,11 +60,10 @@ async function replaceCode(
 // Gives the project a new invite code; the old one stops working at once.
 // The project is bound by the page and treated as a request only: who is
 // asking comes from the session, and whether they may comes from their
-// membership, looked up here.
+// membership, looked up here. Used as a form action, which also passes the
+// previous state and the form data; neither is needed.
 export async function replaceInviteCode(
   projectId: string,
-  _previous: MemberActionState,
-  _formData: FormData,
 ): Promise<MemberActionState> {
   const { supabase, userId } = await signedIn();
   if (!userId) return error("Sign in to replace the invite code.");

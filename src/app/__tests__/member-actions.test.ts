@@ -77,8 +77,7 @@ function form(replaceCode: boolean) {
   return data;
 }
 
-const replace = (projectId = PROJECT_ID) =>
-  replaceInviteCode(projectId, initialMemberActionState, new FormData());
+const replace = (projectId = PROJECT_ID) => replaceInviteCode(projectId);
 
 const remove = (
   { replaceCode = false } = {},

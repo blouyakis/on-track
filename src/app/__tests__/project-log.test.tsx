@@ -30,6 +30,10 @@ vi.mock("@/app/actions", () => ({
   deleteEntry: vi.fn(),
 }));
 vi.mock("@/app/auth-actions", () => ({ signOut: vi.fn() }));
+vi.mock("@/app/member-actions", () => ({
+  removeMember: vi.fn(),
+  replaceInviteCode: vi.fn(),
+}));
 
 const USER = { id: "user-id", email: "bobbi@example.com" };
 const MEMBERSHIP = { project_id: "project-id", role: "contributor" };
@@ -49,7 +53,12 @@ const ENTRY = {
 
 const INVITE_CODE = "K7QXM-2RDTP";
 
-type MemberRow = { user_id: string; email: string; role: string };
+type MemberRow = {
+  user_id: string;
+  email: string;
+  role: string;
+  removed?: boolean;
+};
 
 type FakeOptions = {
   user?: { id: string; email?: string } | null;
@@ -661,5 +670,82 @@ describe("ProjectLog, the dashboard link", () => {
         name: "Dashboard: planned and logged hours",
       }),
     ).toBeNull();
+  });
+});
+
+// #81: the overseer replaces the invite code and removes contributors. A
+// removed contributor's entries stay in the log, marked "(removed)".
+describe("ProjectLog, removed contributors and the overseer's controls", () => {
+  const OVERSEER_MEMBERSHIP = {
+    project_id: MEMBERSHIP.project_id,
+    role: "overseer",
+  };
+  const MEMBERS: MemberRow[] = [
+    { user_id: "carl-id", email: "carl@example.com", role: "contributor" },
+    { user_id: "olga-id", email: "olga@example.com", role: "overseer" },
+    {
+      user_id: "rita-id",
+      email: "rita@example.com",
+      role: "contributor",
+      removed: true,
+    },
+  ];
+  const RITAS_ENTRY = {
+    ...ENTRY,
+    id: "rita-entry",
+    author_id: "rita-id",
+    details: "Rita's work.",
+  };
+
+  test("the overseer gets Replace code and a Remove button per current contributor", async () => {
+    fakeSupabase({ membership: OVERSEER_MEMBERSHIP, members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    expect(screen.getByRole("button", { name: "Replace code" })).toBeTruthy();
+    const section = within(
+      screen.getByRole("region", { name: "Contributors" }),
+    );
+    expect(
+      section.getByRole("button", { name: "Remove carl@example.com" }),
+    ).toBeTruthy();
+    expect(section.getByText("rita@example.com (removed)")).toBeTruthy();
+    expect(
+      section.queryByRole("button", { name: "Remove rita@example.com" }),
+    ).toBeNull();
+    // The overseer is not a contributor, so cannot be removed.
+    expect(section.queryByText("olga@example.com")).toBeNull();
+  });
+
+  test("a contributor gets neither control", async () => {
+    fakeSupabase({ members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    expect(screen.queryByRole("button", { name: "Replace code" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Contributors" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Remove carl@example.com" }),
+    ).toBeNull();
+  });
+
+  test("a removed contributor's entries stay in the log, marked (removed)", async () => {
+    fakeSupabase({ entries: [RITAS_ENTRY], members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    const item = screen.getByText("Rita's work.").closest("li");
+    if (!item) throw new Error("The entry is not in a list item.");
+    expect(within(item).getByText("rita@example.com (removed)")).toBeTruthy();
+  });
+
+  test("the contributor filter keeps a removed contributor, marked (removed)", async () => {
+    fakeSupabase({ members: MEMBERS });
+
+    render(await ProjectLog(onProject()));
+
+    expect(
+      screen.getByRole("option", { name: "rita@example.com (removed)" }),
+    ).toBeTruthy();
   });
 });

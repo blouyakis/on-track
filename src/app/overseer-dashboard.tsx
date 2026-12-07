@@ -10,6 +10,7 @@ import {
   type SummaryEntry,
 } from "@/lib/contribution-summary";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS, isEntryType } from "@/lib/entry-types";
+import { memberLabel } from "@/lib/member-label";
 import { projectPath } from "@/lib/project-path";
 import {
   toSummaryMembers,
@@ -49,11 +50,11 @@ function isRecord(row: unknown): row is Record<string, unknown> {
 
 function toMember(row: unknown): ProjectMemberRow | null {
   if (!isRecord(row)) return null;
-  const { user_id, email, role } = row;
+  const { user_id, email, role, removed } = row;
   return typeof user_id === "string" &&
     typeof email === "string" &&
     typeof role === "string"
-    ? { user_id, email, role }
+    ? { user_id, email, role, removed: removed === true }
     : null;
 }
 
@@ -257,7 +258,7 @@ async function dashboardContent(
     contributors,
     rowsOf(entriesResult.data, toSummaryEntry),
   );
-  const emails = new Map(contributors.map((c) => [c.userId, c.email]));
+  const byUser = new Map(contributors.map((c) => [c.userId, c]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -299,22 +300,30 @@ async function dashboardContent(
               </thead>
               <tbody>
                 {summary.contributors.map((row) => {
-                  const email = emails.get(row.userId) ?? "Unknown member";
+                  const member = byUser.get(row.userId);
+                  const email = member?.email ?? "Unknown member";
+                  // A removed contributor still counts, marked "(removed)".
+                  // Their planned hours cannot change until they rejoin.
+                  const removed = member?.removed === true;
                   return (
                     <tr
                       key={row.userId}
                       className="border-b border-zinc-200 dark:border-zinc-800"
                     >
                       <th scope="row" className={`${cellClass} font-medium`}>
-                        {email}
+                        {member ? memberLabel(member) : email}
                       </th>
                       <td className={cellClass}>
-                        <PlannedHoursForm
-                          projectId={projectId}
-                          contributorId={row.userId}
-                          contributorEmail={email}
-                          plannedHours={row.plannedHours}
-                        />
+                        {removed ? (
+                          (row.plannedHours ?? "Not set")
+                        ) : (
+                          <PlannedHoursForm
+                            projectId={projectId}
+                            contributorId={row.userId}
+                            contributorEmail={email}
+                            plannedHours={row.plannedHours}
+                          />
+                        )}
                       </td>
                       <td className={cellClass}>{row.loggedHours}</td>
                       <td className={cellClass}>

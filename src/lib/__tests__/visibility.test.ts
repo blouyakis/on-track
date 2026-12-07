@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
+  canManageMembers,
   canModifyEntry,
   canReadProject,
+  canRemoveMember,
   canSeeInviteCode,
   canSetPlannedHours,
   canViewSummary,
@@ -263,5 +265,124 @@ describe("canSetPlannedHours", () => {
     expect(canSetPlannedHours("stranger", "p1", "alice", memberships)).toBe(
       false,
     );
+  });
+});
+
+// #81: the overseer can replace the invite code and remove a contributor.
+// A removed contributor keeps their membership row, marked as removed, and
+// is treated as having no membership at all.
+const withRemoved: Membership[] = [
+  ...memberships,
+  { userId: "rita", projectId: "p1", role: "contributor", removed: true },
+];
+
+describe("a removed contributor", () => {
+  test("cannot read the project", () => {
+    expect(canReadProject("rita", "p1", withRemoved)).toBe(false);
+  });
+
+  test("gets no entries from it", () => {
+    const entries: Entry[] = [{ id: "e1", projectId: "p1", authorId: "rita" }];
+
+    expect(visibleEntries("rita", "p1", entries, withRemoved)).toEqual([]);
+  });
+
+  test("gets no project, not even its name", () => {
+    const project: Project = { id: "p1", name: "Capstone" };
+
+    expect(visibleProject("rita", project, withRemoved)).toBeNull();
+  });
+
+  test("cannot edit or delete an entry they created", () => {
+    const entry: Entry = { id: "e1", projectId: "p1", authorId: "rita" };
+
+    expect(canModifyEntry("rita", entry, withRemoved)).toBe(false);
+  });
+
+  test("their planned hours cannot be changed while they are removed", () => {
+    expect(canSetPlannedHours("olivia", "p1", "rita", withRemoved)).toBe(false);
+  });
+
+  test("a removed flag set to false is an ordinary membership", () => {
+    const team: Membership[] = [
+      { userId: "alice", projectId: "p1", role: "contributor", removed: false },
+    ];
+
+    expect(canReadProject("alice", "p1", team)).toBe(true);
+  });
+});
+
+// Only the overseer of a project can replace its invite code or remove a
+// member (PRD, Visibility).
+describe("canManageMembers", () => {
+  test("the overseer of the project can", () => {
+    expect(canManageMembers("olivia", "p1", memberships)).toBe(true);
+  });
+
+  test("a contributor of the project cannot", () => {
+    expect(canManageMembers("alice", "p1", memberships)).toBe(false);
+  });
+
+  test("a member of a different project cannot", () => {
+    expect(canManageMembers("bob", "p1", memberships)).toBe(false);
+  });
+
+  test("the overseer of a different project cannot", () => {
+    const otherOverseer: Membership[] = [
+      ...memberships,
+      { userId: "oscar", projectId: "p2", role: "overseer" },
+    ];
+
+    expect(canManageMembers("oscar", "p1", otherOverseer)).toBe(false);
+  });
+
+  test("a user with no memberships cannot", () => {
+    expect(canManageMembers("stranger", "p1", memberships)).toBe(false);
+  });
+});
+
+// The overseer can remove a Contributor, but not themselves.
+describe("canRemoveMember", () => {
+  test("the overseer can remove a contributor", () => {
+    expect(canRemoveMember("olivia", "p1", "alice", memberships)).toBe(true);
+  });
+
+  test("the overseer cannot remove themselves", () => {
+    expect(canRemoveMember("olivia", "p1", "olivia", memberships)).toBe(false);
+  });
+
+  test("a contributor cannot remove anyone, not even themselves", () => {
+    const team: Membership[] = [
+      ...memberships,
+      { userId: "carol", projectId: "p1", role: "contributor" },
+    ];
+
+    expect(canRemoveMember("alice", "p1", "carol", team)).toBe(false);
+    expect(canRemoveMember("alice", "p1", "alice", team)).toBe(false);
+    expect(canRemoveMember("alice", "p1", "olivia", team)).toBe(false);
+  });
+
+  test("a contributor who is already removed cannot be removed again", () => {
+    expect(canRemoveMember("olivia", "p1", "rita", withRemoved)).toBe(false);
+  });
+
+  test("someone not in the project cannot be removed from it", () => {
+    expect(canRemoveMember("olivia", "p1", "bob", memberships)).toBe(false);
+    expect(canRemoveMember("olivia", "p1", "stranger", memberships)).toBe(
+      false,
+    );
+  });
+
+  test("the overseer of a different project cannot remove anyone", () => {
+    const otherOverseer: Membership[] = [
+      ...memberships,
+      { userId: "oscar", projectId: "p2", role: "overseer" },
+    ];
+
+    expect(canRemoveMember("oscar", "p1", "alice", otherOverseer)).toBe(false);
+  });
+
+  test("a user with no memberships cannot remove anyone", () => {
+    expect(canRemoveMember("stranger", "p1", "alice", memberships)).toBe(false);
   });
 });

@@ -74,6 +74,18 @@ const PAGE_MARGIN = 56;
 const BORDER_INSET = 24;
 const TEXT_WIDTH = PAGE.width - 2 * PAGE_MARGIN;
 
+// Inter (SIL Open Font License, public/fonts/Inter-LICENSE.txt). The files
+// are served by the app and fetched by the loader on the first download, so
+// they add nothing to the page bundles. There is no semibold italic file:
+// nothing in the reports is bold and italic, so it reuses the semibold.
+export const REPORT_FONT = "Inter";
+export const REPORT_FONT_FILES = {
+  normal: "/fonts/Inter-Regular.ttf",
+  bold: "/fonts/Inter-SemiBold.ttf",
+  italics: "/fonts/Inter-Italic.ttf",
+  bolditalics: "/fonts/Inter-SemiBold.ttf",
+} as const;
+
 const MUTED = "#6b7280";
 const RULE = "#e5e7eb";
 
@@ -133,7 +145,7 @@ function page(
     },
     content,
     styles,
-    defaultStyle: { fontSize: 10.5, lineHeight: 1.3 },
+    defaultStyle: { font: REPORT_FONT, fontSize: 10.5, lineHeight: 1.3 },
   };
 }
 

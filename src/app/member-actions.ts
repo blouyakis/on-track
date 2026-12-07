@@ -3,7 +3,12 @@
 import { refresh } from "next/cache";
 import type { MemberActionState } from "@/app/member-action-state";
 import { loadMemberships } from "@/app/membership-lookup";
-import { canManageMembers, canRemoveMember } from "@/lib/visibility";
+import { isUuid } from "@/lib/uuid";
+import {
+  canManageMembers,
+  canRemoveMember,
+  type Membership,
+} from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -14,6 +19,8 @@ const REPLACE_FAILED_MESSAGE =
   "The invite code could not be replaced. Try again.";
 const REMOVE_NOT_ALLOWED_MESSAGE =
   "Only the project's overseer can remove a contributor.";
+const NO_LONGER_IN_PROJECT_MESSAGE =
+  "This contributor is no longer in the project.";
 const REMOVE_FAILED_MESSAGE =
   "The contributor could not be removed. Try again.";
 
@@ -68,7 +75,9 @@ export async function replaceInviteCode(
   const { supabase, userId } = await signedIn();
   if (!userId) return error("Sign in to replace the invite code.");
 
-  const memberships = projectId
+  // The id comes from the browser: anything but a UUID is refused before
+  // the database is asked, with the same answer as any other refusal.
+  const memberships = isUuid(projectId)
     ? await loadMemberships(supabase, projectId, [userId])
     : [];
   if (!canManageMembers(userId, projectId, memberships)) {
@@ -86,6 +95,23 @@ export async function replaceInviteCode(
   };
 }
 
+// The caller is the project's overseer, and the target is someone else who
+// is not a current member: removed already, or not found at all. Anyone
+// else gets the overseer-only answer, which says nothing about the target.
+function removedMeanwhile(
+  userId: string,
+  projectId: string,
+  contributorId: string,
+  memberships: Membership[],
+): boolean {
+  if (contributorId === userId) return false;
+  if (!canManageMembers(userId, projectId, memberships)) return false;
+  const target = memberships.find(
+    (m) => m.userId === contributorId && m.projectId === projectId,
+  );
+  return target === undefined || target.removed === true;
+}
+
 // Removes one contributor from the project. Their entries stay, marked as
 // from a removed member. With "replace_code" checked, the invite code is
 // replaced too, so they cannot rejoin with the code they had.
@@ -98,12 +124,20 @@ export async function removeMember(
   const { supabase, userId } = await signedIn();
   if (!userId) return error("Sign in to remove a contributor.");
 
-  // Only the project's overseer, and only for a current contributor.
+  // Only the project's overseer, and only for a current contributor. Both
+  // ids come from the browser: anything but a UUID is refused before the
+  // database is asked.
   const memberships =
-    projectId && contributorId
+    isUuid(projectId) && isUuid(contributorId)
       ? await loadMemberships(supabase, projectId, [userId, contributorId])
       : [];
   if (!canRemoveMember(userId, projectId, contributorId, memberships)) {
+    // A page opened before the contributor was removed still shows Remove.
+    // The overseer is told what happened, and the page catches up.
+    if (removedMeanwhile(userId, projectId, contributorId, memberships)) {
+      refresh();
+      return error(NO_LONGER_IN_PROJECT_MESSAGE);
+    }
     return error(REMOVE_NOT_ALLOWED_MESSAGE);
   }
 

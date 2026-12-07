@@ -64,7 +64,11 @@ const ok = (data: unknown): Result => ({ data, error: null });
 
 type FakeOptions = {
   user?: { id: string; email?: string } | null;
-  membership?: { project_id: string; role: string } | null;
+  membership?: {
+    project_id: string;
+    role: string;
+    removed_at?: string | null;
+  } | null;
   members?: Result;
   planned?: Result;
   entries?: Result;
@@ -492,5 +496,30 @@ describe("OverseerDashboard, a removed contributor", () => {
         name: "Planned hours for cara@example.com",
       }),
     ).toBeTruthy();
+  });
+});
+
+// Access is enforced twice (#81): the dashboard itself treats a removed
+// membership as none, whatever the database returns.
+describe("OverseerDashboard, a removed membership", () => {
+  test("gets the not-found answer and no summary is read", async () => {
+    const { from, rpc } = fakeSupabase({
+      membership: {
+        project_id: PROJECT_ID,
+        role: "overseer",
+        removed_at: "2026-12-07T10:00:00Z",
+      },
+    });
+
+    render(await OverseerDashboard(onProject()));
+
+    expect(
+      screen.getByText(
+        "This project does not exist, or you are not a member of it.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

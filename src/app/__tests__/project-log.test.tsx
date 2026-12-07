@@ -62,7 +62,11 @@ type MemberRow = {
 
 type FakeOptions = {
   user?: { id: string; email?: string } | null;
-  membership?: { project_id: string; role: string } | null;
+  membership?: {
+    project_id: string;
+    role: string;
+    removed_at?: string | null;
+  } | null;
   membershipError?: { message: string } | null;
   entries?: (typeof ENTRY)[];
   members?: MemberRow[];
@@ -747,5 +751,36 @@ describe("ProjectLog, removed contributors and the overseer's controls", () => {
     expect(
       screen.getByRole("option", { name: "rita@example.com (removed)" }),
     ).toBeTruthy();
+  });
+});
+
+// Access is enforced twice (#81): the page itself treats a removed
+// membership as none, whatever the database returns.
+describe("ProjectLog, a removed contributor", () => {
+  test("gets the not-found answer and nothing but the membership is read", async () => {
+    const { from, rpc } = fakeSupabase({
+      membership: { ...MEMBERSHIP, removed_at: "2026-12-07T10:00:00Z" },
+    });
+
+    render(await ProjectLog(onProject()));
+
+    expect(
+      screen.getByText(
+        "This project does not exist, or you are not a member of it.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Capstone" })).toBeNull();
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("the membership lookup asks for removed_at", async () => {
+    const { memberships } = fakeSupabase({});
+
+    render(await ProjectLog(onProject()));
+
+    expect(memberships.select).toHaveBeenCalledWith(
+      "project_id, role, removed_at",
+    );
   });
 });

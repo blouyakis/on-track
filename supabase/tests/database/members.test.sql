@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(53);
+select plan(59);
 
 -- Olivia oversees Capstone, where Carl and Rita are contributors. Rita has
 -- logged an entry and has planned hours. Sam is not on Capstone; he
@@ -569,6 +569,37 @@ select is(
 );
 
 select is(
+  public.remove_member(
+    '10000000-0000-4000-8000-000000000001',
+    'ffffffff-ffff-4fff-8fff-ffffffffffff'
+  ),
+  false,
+  'a removed contributor cannot remove themselves'
+);
+
+select is(
+  public.replace_invite_code('10000000-0000-4000-8000-000000000001'),
+  null,
+  'a removed contributor cannot replace the invite code'
+);
+
+select is(
+  public.project_invite_code('10000000-0000-4000-8000-000000000001'),
+  null,
+  'a removed contributor cannot read the invite code'
+);
+
+select is(
+  public.set_planned_hours(
+    '10000000-0000-4000-8000-000000000001',
+    'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    99
+  ),
+  false,
+  'a removed contributor cannot set planned hours, not even their own'
+);
+
+select is(
   (
     select count(*)::int
     from public.projects
@@ -588,6 +619,35 @@ select is(
   ),
   'Rita''s work',
   'a removed contributor cannot edit or delete their entry'
+);
+
+select results_eq(
+  $$
+    select invite_code
+    from public.projects
+    where id = '10000000-0000-4000-8000-000000000001'
+  $$,
+  $$ values (current_setting('test.new_code')) $$,
+  'the removed contributor''s refused calls left the invite code as it was'
+);
+
+select results_eq(
+  $$
+    select user_id, removed_at is not null, planned_hours
+    from public.memberships
+    where project_id = '10000000-0000-4000-8000-000000000001'
+      and user_id in (
+        'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        'ffffffff-ffff-4fff-8fff-ffffffffffff'
+      )
+    order by user_id
+  $$,
+  $$
+    values
+      ('cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, false, null::numeric),
+      ('ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid, true, 8::numeric)
+  $$,
+  'and removed nobody else and changed no planned hours'
 );
 
 -- ===========================================================================

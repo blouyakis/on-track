@@ -1,7 +1,7 @@
 # Sprint 1 retrospective
 
 - **Sprint:** 2026-11-23 to 2026-12-06
-- **Status of this note:** drafted on Nov 30 and finished on Dec 6, the last day of the sprint. The numbers are as of Dec 6. Each partner's own notes are at the end; Ziye's are still to come.
+- **Status of this note:** drafted on Nov 30 and finished on Dec 6, the last day of the sprint. The numbers are as of Dec 6. Each partner's own notes are at the end.
 - **Planning note:** [`planning.md`](planning.md) · **Tracking issue:** [#19](https://github.com/blouyakis/on-track/issues/19)
 
 ## The goal, and where we ended
@@ -105,4 +105,8 @@ For Sprint 2, I would add a skill that pushes the branch and creates the pull re
 
 ## Ziye's notes
 
-To be added by Ziye.
+What worked best for me was the Playwright MCP server. Claude could check the running app itself instead of me clicking through it by hand, which saved a lot of manual testing and caught problems early, such as the future-dated entry the app accepted before the unit tests had a rule for it.
+
+What was hard was that worktrees isolate the code but not the database. When #33 and #34 were built in parallel worktrees at the end of the sprint, they shared the same local Supabase stack and competed for its ports, so I had to arrange by hand which session ran its database and end-to-end tests, and when.
+
+For Sprint 2, I would try a coordinator session that organizes the worktree sessions: it hands out the ports and decides the order in which each worktree runs its tests, so parallel work does not collide.

@@ -68,7 +68,9 @@ describe("buildSummaryReport: the table", () => {
 
     expect(tablesOf(report.content)[0][0]).toEqual([
       "Contributor",
-      "Logged hours",
+      "Planned",
+      "Logged",
+      "Diff.",
       "Share",
       "Entries",
     ]);
@@ -99,9 +101,9 @@ describe("buildSummaryReport: the table", () => {
     );
 
     expect(rowsOf(report)).toEqual([
-      ["ana@example.com", "5.25", "78%", "2"],
-      ["ben@example.com", "1.5", "22%", "1"],
-      ["Total", "6.75", "100%", "3"],
+      ["ana@example.com", "Not set", "5.25", "Not set", "78%", "2"],
+      ["ben@example.com", "Not set", "1.5", "Not set", "22%", "1"],
+      ["Total", "Not set", "6.75", "Not set", "100%", "3"],
     ]);
   });
 
@@ -119,7 +121,14 @@ describe("buildSummaryReport: the table", () => {
       ),
     );
 
-    expect(rowsOf(report)[0]).toEqual(["ana@example.com", "3", "100%", "2"]);
+    expect(rowsOf(report)[0]).toEqual([
+      "ana@example.com",
+      "Not set",
+      "3",
+      "Not set",
+      "100%",
+      "2",
+    ]);
   });
 
   test("shows every contributor with 0 hours and 0% when there are no entries", () => {
@@ -128,9 +137,9 @@ describe("buildSummaryReport: the table", () => {
     );
 
     expect(rowsOf(report)).toEqual([
-      ["ana@example.com", "0", "0%", "0"],
-      ["ben@example.com", "0", "0%", "0"],
-      ["Total", "0", "0%", "0"],
+      ["ana@example.com", "Not set", "0", "Not set", "0%", "0"],
+      ["ben@example.com", "Not set", "0", "Not set", "0%", "0"],
+      ["Total", "Not set", "0", "Not set", "0%", "0"],
     ]);
   });
 
@@ -143,8 +152,8 @@ describe("buildSummaryReport: the table", () => {
     );
 
     expect(rowsOf(report)).toEqual([
-      ["ana@example.com", "0", "0%", "0"],
-      ["Total", "0", "0%", "0"],
+      ["ana@example.com", "Not set", "0", "Not set", "0%", "0"],
+      ["Total", "Not set", "0", "Not set", "0%", "0"],
     ]);
   });
 
@@ -160,7 +169,7 @@ describe("buildSummaryReport: the table", () => {
       ),
     );
 
-    expect(rowsOf(report).map((row) => row[2])).toEqual([
+    expect(rowsOf(report).map((row) => row[4])).toEqual([
       "34%",
       "33%",
       "33%",
@@ -176,7 +185,14 @@ describe("buildSummaryReport: the table", () => {
       ),
     );
 
-    expect(rowsOf(report)[1]).toEqual(["ben@example.com", "0", "0%", "0"]);
+    expect(rowsOf(report)[1]).toEqual([
+      "ben@example.com",
+      "Not set",
+      "0",
+      "Not set",
+      "0%",
+      "0",
+    ]);
   });
 
   test("adds decimal hours without floating-point drift", () => {
@@ -187,7 +203,7 @@ describe("buildSummaryReport: the table", () => {
       ),
     );
 
-    expect(rowsOf(report)[0][1]).toBe("0.3");
+    expect(rowsOf(report)[0][2]).toBe("0.3");
   });
 
   test("leaves out entries by someone who is not in members", () => {
@@ -199,8 +215,8 @@ describe("buildSummaryReport: the table", () => {
     );
 
     expect(rowsOf(report)).toEqual([
-      ["ana@example.com", "2", "100%", "1"],
-      ["Total", "2", "100%", "1"],
+      ["ana@example.com", "Not set", "2", "Not set", "100%", "1"],
+      ["Total", "Not set", "2", "Not set", "100%", "1"],
     ]);
   });
 
@@ -211,6 +227,107 @@ describe("buildSummaryReport: the table", () => {
     expect(textsOf(report.content)).toContain(
       "This project has no contributors yet.",
     );
+  });
+});
+
+describe("buildSummaryReport: planned hours and the difference", () => {
+  const planned = (userId: string, plannedHours: number | null) => ({
+    ...contributor(userId),
+    plannedHours,
+  });
+
+  test("shows each contributor's planned hours and planned minus logged, as the dashboard does", () => {
+    const report = buildSummaryReport(
+      input(
+        [planned("ana", 10), planned("ben", 2)],
+        [entry("ana", "2026-11-10", 5.25), entry("ben", "2026-11-10", 3)],
+      ),
+    );
+
+    expect(rowsOf(report).slice(0, 2)).toEqual([
+      ["ana@example.com", "10", "5.25", "4.75", "64%", "1"],
+      ["ben@example.com", "2", "3", "-1", "36%", "1"],
+    ]);
+  });
+
+  test("shows Not set when the overseer has not set planned hours", () => {
+    const report = buildSummaryReport(
+      input([planned("ana", null), contributor("ben")], []),
+    );
+
+    expect(rowsOf(report).map((row) => [row[1], row[3]])).toEqual([
+      ["Not set", "Not set"],
+      ["Not set", "Not set"],
+      ["Not set", "Not set"],
+    ]);
+  });
+
+  test("takes the difference from the hours logged in the date range", () => {
+    const report = buildSummaryReport(
+      input(
+        [planned("ana", 10)],
+        [entry("ana", "2026-10-31", 4), entry("ana", "2026-11-05", 3)],
+        { from: "2026-11-01" },
+      ),
+    );
+
+    expect(rowsOf(report)[0]).toEqual([
+      "ana@example.com",
+      "10",
+      "3",
+      "7",
+      "100%",
+      "1",
+    ]);
+  });
+
+  test("totals planned hours and differences of the contributors who have planned hours", () => {
+    const report = buildSummaryReport(
+      input(
+        [planned("ana", 10), planned("ben", 2), planned("cy", null)],
+        [
+          entry("ana", "2026-11-10", 4),
+          entry("ben", "2026-11-10", 3),
+          entry("cy", "2026-11-10", 1),
+        ],
+      ),
+    );
+
+    expect(rowsOf(report)[3]).toEqual(["Total", "12", "8", "5", "100%", "3"]);
+  });
+
+  test("adds planned hours and differences without floating-point drift", () => {
+    const report = buildSummaryReport(
+      input(
+        [planned("ana", 0.1), planned("ben", 0.2)],
+        [entry("ana", "2026-11-10", 0.05)],
+      ),
+    );
+
+    expect(rowsOf(report)[2].slice(0, 4)).toEqual([
+      "Total",
+      "0.3",
+      "0.05",
+      "0.25",
+    ]);
+  });
+
+  test("says under the table that planned hours are for the whole project, not the date range", () => {
+    const texts = textsOf(
+      buildSummaryReport(input([planned("ana", 10)], [])).content,
+    );
+
+    expect(texts.join(" ")).toMatch(
+      /Planned hours are set for the whole project, not for this date range\./,
+    );
+  });
+
+  test("does not add the note when there is no table", () => {
+    const texts = textsOf(
+      buildSummaryReport(input([overseer("olga")], [])).content,
+    );
+
+    expect(texts.join(" ")).not.toMatch(/Planned hours/);
   });
 });
 

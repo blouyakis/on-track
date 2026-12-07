@@ -151,6 +151,8 @@ describe("the summary report's table", () => {
         "right",
         "right",
         "right",
+        "right",
+        "right",
       ]);
     }
   });

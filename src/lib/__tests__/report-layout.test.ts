@@ -161,12 +161,21 @@ describe("the report table layout", () => {
   // A header, two contributors and the total: lines 0 (top) to 4 (bottom).
   const node = { table: { body: [[], [], [], []] } } as never;
   const width = (i: number) =>
-    (layout.hLineWidth as (i: number, node: never) => number)(i, node);
+    (layout.hLineWidth as unknown as (i: number, node: never) => number)(
+      i,
+      node,
+    );
   const color = (i: number) =>
-    (layout.hLineColor as (i: number, node: never) => string)(i, node);
+    (layout.hLineColor as unknown as (i: number, node: never) => string)(
+      i,
+      node,
+    );
 
   test("has no vertical lines, so the header fill has no gaps", () => {
-    const vLineWidth = layout.vLineWidth as (i: number, node: never) => number;
+    const vLineWidth = layout.vLineWidth as unknown as (
+      i: number,
+      node: never,
+    ) => number;
     for (const i of [0, 1, 2, 3, 4]) expect(vLineWidth(i, node)).toBe(0);
   });
 
@@ -192,7 +201,7 @@ describe("the report table layout", () => {
 
   test("pads every cell", () => {
     const pad = (key: keyof typeof layout) =>
-      (layout[key] as (i: number, node: never) => number)(0, node);
+      (layout[key] as unknown as (i: number, node: never) => number)(0, node);
     expect([
       pad("paddingLeft"),
       pad("paddingRight"),

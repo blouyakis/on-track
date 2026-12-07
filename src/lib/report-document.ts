@@ -1,6 +1,7 @@
 import type {
   Content,
   ContentText,
+  CustomTableLayout,
   TableCell,
   TableCellProperties,
   TDocumentDefinitions,
@@ -88,6 +89,31 @@ export const REPORT_FONT_FILES = {
 
 const MUTED = "#6b7280";
 const RULE = "#e5e7eb";
+
+// The summary table's lines. A layout needs functions, which would not
+// survive the JSON round trip, so the table names it and the loader
+// registers this object with pdfmake. Light gray rules only: none above the
+// shaded header or below the total, a slightly darker one above the total,
+// and no vertical lines, so the header's fill is one unbroken band.
+export const REPORT_TABLE_LAYOUT = "ontrackTable";
+export const REPORT_TABLE_LAYOUTS: Record<string, CustomTableLayout> = {
+  [REPORT_TABLE_LAYOUT]: {
+    hLineWidth: (i, node) => {
+      const last = node.table.body.length;
+      if (i === 0 || i === last) return 0;
+      return i === 1 || i === last - 1 ? 0.75 : 0.5;
+    },
+    hLineColor: (i, node) => {
+      if (i === 1) return "#d1d5db";
+      return i === node.table.body.length - 1 ? "#9ca3af" : RULE;
+    },
+    vLineWidth: () => 0,
+    paddingLeft: () => 8,
+    paddingRight: () => 8,
+    paddingTop: () => 6,
+    paddingBottom: () => 6,
+  },
+};
 
 function heading(title: string, input: ReportInput): Content[] {
   return [
@@ -183,12 +209,9 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
   } else {
     const entryCount = (counts: Record<string, number>): number =>
       Object.values(counts).reduce((a, b) => a + b, 0);
-    // Cell padding comes from margins: the built-in layout is a string, so
-    // the definition stays plain data.
     type CellStyle = Omit<ContentText & TableCellProperties, "text">;
     const cell = (text: string, extra: CellStyle = {}): TableCell => ({
       text,
-      margin: [4, 4, 4, 4],
       ...extra,
     });
     const number = (text: string, extra: CellStyle = {}): TableCell =>
@@ -215,7 +238,7 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
 
     content.push({
       margin: [0, 16, 0, 0],
-      layout: "lightHorizontalLines",
+      layout: REPORT_TABLE_LAYOUT,
       table: {
         headerRows: 1,
         widths: ["*", "auto", "auto", "auto"],

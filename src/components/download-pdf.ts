@@ -1,5 +1,9 @@
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
-import { REPORT_FONT, REPORT_FONT_FILES } from "@/lib/report-document";
+import {
+  REPORT_FONT,
+  REPORT_FONT_FILES,
+  REPORT_TABLE_LAYOUTS,
+} from "@/lib/report-document";
 
 // Renders a report in the browser and saves it. pdfmake is large, so it is
 // imported here, on demand, the first time a report is downloaded. This is
@@ -27,5 +31,6 @@ export async function downloadPdf(
       bolditalics: url(REPORT_FONT_FILES.bolditalics),
     },
   });
+  pdfMake.addTableLayouts(REPORT_TABLE_LAYOUTS);
   await pdfMake.createPdf(definition).download(fileName);
 }

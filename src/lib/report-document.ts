@@ -1,4 +1,10 @@
-import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
+import type {
+  Content,
+  ContentText,
+  TableCell,
+  TableCellProperties,
+  TDocumentDefinitions,
+} from "pdfmake/interfaces";
 import {
   summarizeContributions,
   type DateRange,
@@ -60,22 +66,76 @@ function describeRange(range: DateRange): string {
   return "All dates";
 }
 
+// A4 in points. The page size is fixed so the border and the divider can be
+// plain shapes: a function would not survive the JSON round trip the tests
+// require.
+const PAGE = { width: 595.28, height: 841.89 };
+const PAGE_MARGIN = 56;
+const BORDER_INSET = 24;
+const TEXT_WIDTH = PAGE.width - 2 * PAGE_MARGIN;
+
+const MUTED = "#6b7280";
+const RULE = "#e5e7eb";
+
 function heading(title: string, input: ReportInput): Content[] {
   return [
     { text: title, style: "title" },
     { text: input.projectName, style: "project" },
     { text: describeRange(input.range), style: "meta" },
     { text: `Generated on ${input.generatedOn}`, style: "meta" },
+    {
+      canvas: [
+        {
+          type: "line",
+          x1: 0,
+          y1: 0,
+          x2: TEXT_WIDTH,
+          y2: 0,
+          lineWidth: 0.75,
+          lineColor: RULE,
+        },
+      ],
+      margin: [0, 12, 0, 4],
+    },
   ];
 }
 
 const styles: TDocumentDefinitions["styles"] = {
-  title: { fontSize: 18, bold: true },
-  project: { fontSize: 14, margin: [0, 4, 0, 0] },
-  meta: { fontSize: 10, color: "#555555" },
-  tableHeader: { bold: true },
-  empty: { italics: true, margin: [0, 16, 0, 0] },
+  title: { fontSize: 22, bold: true, margin: [0, 0, 0, 2] },
+  project: { fontSize: 14, margin: [0, 2, 0, 6] },
+  meta: { fontSize: 9.5, color: MUTED, lineHeight: 1.2 },
+  tableHeader: { bold: true, fontSize: 10, fillColor: "#f3f4f6" },
+  label: { bold: true, color: MUTED },
+  empty: { italics: true, color: MUTED, margin: [0, 16, 0, 0] },
 };
+
+// What both reports share: the page, its border and the body text.
+function page(
+  title: string,
+  content: Content[],
+): Omit<TDocumentDefinitions, "content"> & { content: Content[] } {
+  return {
+    info: { title },
+    pageSize: "A4",
+    pageMargins: [PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN],
+    background: {
+      canvas: [
+        {
+          type: "rect",
+          x: BORDER_INSET,
+          y: BORDER_INSET,
+          w: PAGE.width - 2 * BORDER_INSET,
+          h: PAGE.height - 2 * BORDER_INSET,
+          lineWidth: 0.75,
+          lineColor: "#9ca3af",
+        },
+      ],
+    },
+    content,
+    styles,
+    defaultStyle: { fontSize: 10.5, lineHeight: 1.3 },
+  };
+}
 
 /**
  * Totals per contributor for the date range: logged hours, share of the total
@@ -114,11 +174,30 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
   } else {
     const entryCount = (counts: Record<string, number>): number =>
       Object.values(counts).reduce((a, b) => a + b, 0);
+    // Cell padding comes from margins: the built-in layout is a string, so
+    // the definition stays plain data.
+    type CellStyle = Omit<ContentText & TableCellProperties, "text">;
+    const cell = (text: string, extra: CellStyle = {}): TableCell => ({
+      text,
+      margin: [4, 4, 4, 4],
+      ...extra,
+    });
+    const number = (text: string, extra: CellStyle = {}): TableCell =>
+      cell(text, { alignment: "right", ...extra });
+
+    // Set on the cell as well as in the style, since pdfmake reads a cell's
+    // fill and weight from the cell itself.
+    const header: CellStyle = {
+      style: "tableHeader",
+      bold: true,
+      fillColor: "#f3f4f6",
+    };
+
     const rows = summary.contributors.map((c) => [
-      emails.get(c.userId) ?? c.userId,
-      formatHours(c.loggedHours),
-      `${c.sharePercent}%`,
-      String(entryCount(c.countsByType)),
+      cell(emails.get(c.userId) ?? c.userId),
+      number(formatHours(c.loggedHours)),
+      number(`${c.sharePercent}%`),
+      number(String(entryCount(c.countsByType))),
     ]);
     const totalEntries = summary.contributors.reduce(
       (sum, c) => sum + entryCount(c.countsByType),
@@ -128,32 +207,30 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
 
     content.push({
       margin: [0, 16, 0, 0],
+      layout: "lightHorizontalLines",
       table: {
         headerRows: 1,
         widths: ["*", "auto", "auto", "auto"],
         body: [
-          ["Contributor", "Logged hours", "Share", "Entries"].map((text) => ({
-            text,
-            style: "tableHeader",
-          })),
+          [
+            cell("Contributor", header),
+            number("Logged hours", header),
+            number("Share", header),
+            number("Entries", header),
+          ],
           ...rows,
           [
-            { text: "Total", bold: true },
-            { text: formatHours(summary.totalLoggedHours), bold: true },
-            { text: totalShare, bold: true },
-            { text: String(totalEntries), bold: true },
+            cell("Total", { bold: true }),
+            number(formatHours(summary.totalLoggedHours), { bold: true }),
+            number(totalShare, { bold: true }),
+            number(String(totalEntries), { bold: true }),
           ],
         ],
       },
     });
   }
 
-  return {
-    info: { title: `${input.projectName}: summary report` },
-    content,
-    styles,
-    defaultStyle: { fontSize: 11 },
-  };
+  return page(`${input.projectName}: summary report`, content);
 }
 
 // A link becomes clickable only when it is a web address (CLAUDE.md, A03).
@@ -161,10 +238,30 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
 const isWebLink = (link: string): boolean => /^https?:\/\//i.test(link);
 
 function labelled(label: string, value: string): Content {
-  return { text: [{ text: `${label}: `, bold: true }, value] };
+  return { text: [{ text: `${label}: `, style: "label" }, value] };
 }
 
-function entryContent(entry: ReportEntry, author: string): Content {
+// A light rule between entries, never above the first.
+const separator: Content = {
+  canvas: [
+    {
+      type: "line",
+      x1: 0,
+      y1: 0,
+      x2: TEXT_WIDTH,
+      y2: 0,
+      lineWidth: 0.5,
+      lineColor: RULE,
+    },
+  ],
+  margin: [0, 0, 0, 14],
+};
+
+function entryContent(
+  entry: ReportEntry,
+  author: string,
+  first: boolean,
+): Content {
   const typeLabel = isEntryType(entry.type)
     ? ENTRY_TYPE_LABELS[entry.type]
     : entry.type;
@@ -172,6 +269,8 @@ function entryContent(entry: ReportEntry, author: string): Content {
     {
       text: `${entry.entry_date} · ${author} · ${typeLabel} · ${formatHours(entry.hours)} h`,
       bold: true,
+      fontSize: 11,
+      margin: [0, 0, 0, 2],
     },
     entry.details,
   ];
@@ -181,7 +280,7 @@ function entryContent(entry: ReportEntry, author: string): Content {
   if (link !== "") {
     lines.push({
       text: [
-        { text: "Link: ", bold: true },
+        { text: "Link: ", style: "label" },
         isWebLink(link) ? { text: link, link, color: "#1d4ed8" } : link,
       ],
     });
@@ -195,7 +294,10 @@ function entryContent(entry: ReportEntry, author: string): Content {
     }
   }
 
-  return { stack: lines, margin: [0, 12, 0, 0] };
+  return {
+    stack: first ? lines : [separator, ...lines],
+    margin: [0, 14, 0, 0],
+  };
 }
 
 /**
@@ -212,17 +314,16 @@ export function buildDetailedReport(input: ReportInput): TDocumentDefinitions {
   if (entries.length === 0) {
     content.push({ text: "No entries in this date range.", style: "empty" });
   } else {
-    for (const entry of entries) {
+    entries.forEach((entry, index) => {
       content.push(
-        entryContent(entry, emails.get(entry.author_id) ?? "Unknown member"),
+        entryContent(
+          entry,
+          emails.get(entry.author_id) ?? "Unknown member",
+          index === 0,
+        ),
       );
-    }
+    });
   }
 
-  return {
-    info: { title: `${input.projectName}: detailed report` },
-    content,
-    styles,
-    defaultStyle: { fontSize: 11 },
-  };
+  return page(`${input.projectName}: detailed report`, content);
 }

@@ -104,7 +104,9 @@ describe.each(reports)("the %s report's page", (_name, build) => {
 
 describe("the summary report's table", () => {
   const report = buildSummaryReport(input([entry("a", 2)]));
-  const table = (report.content as Node[]).find((node) => "table" in node);
+  const table = (report.content as unknown as Node[]).find(
+    (node) => "table" in node,
+  );
   const body = (table?.table as { body: Node[][] }).body;
 
   test("has horizontal rules only", () => {

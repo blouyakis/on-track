@@ -116,16 +116,13 @@ const styles: TDocumentDefinitions["styles"] = {
   title: { fontSize: 22, bold: true, margin: [0, 0, 0, 2] },
   project: { fontSize: 14, margin: [0, 2, 0, 6] },
   meta: { fontSize: 9.5, color: MUTED, lineHeight: 1.2 },
-  tableHeader: { bold: true, fontSize: 10, fillColor: "#f3f4f6" },
+  tableHeader: { fontSize: 10 },
   label: { bold: true, color: MUTED },
   empty: { italics: true, color: MUTED, margin: [0, 16, 0, 0] },
 };
 
 // What both reports share: the page, its border and the body text.
-function page(
-  title: string,
-  content: Content[],
-): Omit<TDocumentDefinitions, "content"> & { content: Content[] } {
+function page(title: string, content: Content[]): TDocumentDefinitions {
   return {
     info: { title },
     pageSize: "A4",
@@ -197,8 +194,7 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
     const number = (text: string, extra: CellStyle = {}): TableCell =>
       cell(text, { alignment: "right", ...extra });
 
-    // Set on the cell as well as in the style, since pdfmake reads a cell's
-    // fill and weight from the cell itself.
+    // The header row is shaded, with smaller bold text.
     const header: CellStyle = {
       style: "tableHeader",
       bold: true,

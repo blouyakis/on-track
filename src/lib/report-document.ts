@@ -272,7 +272,7 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
             cell("Contributor", header),
             number("Planned", header),
             number("Logged", header),
-            number("Diff.", header),
+            number("Diff. (range)", header),
             number("Share", header),
             number("Entries", header),
           ],
@@ -291,9 +291,10 @@ export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
     content.push({
       text:
         "Planned hours are set for the whole project, not for this date " +
-        "range. Diff. is planned minus the hours logged in this range; a " +
-        "negative number means more was logged than planned. The Planned " +
-        "and Diff. totals count only contributors with planned hours set.",
+        "range. Diff. (range) is planned hours minus the hours logged in " +
+        "this date range only; a negative number means more was logged " +
+        "than planned. The Planned and Diff. (range) totals count only " +
+        "contributors with planned hours set.",
       style: "note",
     });
   }

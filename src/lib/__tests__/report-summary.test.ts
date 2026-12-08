@@ -70,7 +70,7 @@ describe("buildSummaryReport: the table", () => {
       "Contributor",
       "Planned",
       "Logged",
-      "Diff.",
+      "Diff. (range)",
       "Share",
       "Entries",
     ]);
@@ -320,6 +320,17 @@ describe("buildSummaryReport: planned hours and the difference", () => {
     expect(texts.join(" ")).toMatch(
       /Planned hours are set for the whole project, not for this date range\./,
     );
+  });
+
+  test("says in the note that Diff. (range) subtracts only the hours logged in the range", () => {
+    const texts = textsOf(
+      buildSummaryReport(input([planned("ana", 10)], [])).content,
+    );
+
+    expect(texts.join(" ")).toMatch(
+      /Diff\. \(range\) is planned hours minus the hours logged in this date range only/,
+    );
+    expect(texts.join(" ")).toMatch(/The Planned and Diff\. \(range\) totals/);
   });
 
   test("does not add the note when there is no table", () => {

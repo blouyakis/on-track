@@ -130,6 +130,15 @@ Two project skills live in `.claude/skills/`. Both set `disable-model-invocation
 - **`/log`** turns a pasted Slack thread into new entries at the end of `docs/communication-log.md`, and for a standup also writes its file in `docs/sprints/sprint-N/standups/`. `/log fix N` corrects an existing entry. It shows everything for approval before writing a file, and never commits. Keep one open pull request for the communication log at a time.
 - **`/add-feature <issue>`** takes one issue from the board to a pull request: it reads the issue, creates the branch, commits a failing test, the implementation and a refactor for each acceptance criterion, and opens the PR with the AI disclosure. It stops for approval after the plan and before the push, and never merges.
 
+## MCP servers
+
+`.mcp.json` configures two project MCP servers. Claude Code asks each person to approve them on first use.
+
+- **`playwright`** drives a real browser against the running app: navigate, fill in forms, click, read the page, take screenshots and read console messages. It runs locally, pinned to `@playwright/mcp@0.0.86`, with `--isolated`, and needs no keys.
+- **`vercel`** reads the app's deploys, build output and production runtime logs, at `https://mcp.vercel.com`. Each person signs in to Vercel with OAuth through `/mcp`, and the credentials stay outside the repo.
+
+A change to `.mcp.json` needs the security reviewer (see "Sub-agents"), and a new server is pinned to a version. Setup notes are in the README's "Claude Code setup" section.
+
 ## Security
 
 Four gates check every change. The README's "Security gates" section says how to set each one up.

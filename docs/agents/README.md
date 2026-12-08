@@ -41,7 +41,7 @@ claude --agent security-reviewer \
 | Date | Reviewed | Result | Report |
 | --- | --- | --- | --- |
 | Nov 30, 2026 | PR #79 (project log filters, issue #22) at `7ab85e2` | No blocking findings, two non-blocking questions | [`security-reviewer-pr-79.md`](security-reviewer-pr-79.md) |
-| Dec 7, 2026 | PR #118 (Reports at the top and PDF polish, issue #115) at `e5616af`, plus an addendum for the table-layout commits up to `9fb0337` | No blocking findings, one non-blocking question (where the font files came from, answered with upstream checksums) | [`security-reviewer-pr-118.md`](security-reviewer-pr-118.md) |
+| Dec 7 and 8, 2026 | PR #118 (Reports at the top and PDF polish, issue #115): up to `e5616af`, then `e5616af..9fb0337` (addendum 1) and `9fb0337..e1578c3` (addendum 2, the planned-hours read) | No blocking findings. One question on font provenance (answered with upstream checksums), one on contributors seeing planned hours (intended), two test suggestions (one done, one left for a follow-up) | [`security-reviewer-pr-118.md`](security-reviewer-pr-118.md) |
 
 ### The first run in numbers
 

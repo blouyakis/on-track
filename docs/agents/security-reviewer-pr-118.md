@@ -1,9 +1,14 @@
 # Security review of PR #118 by the `security-reviewer` sub-agent
 
-- **Reviewed:** pull request [#118](https://github.com/blouyakis/on-track/pull/118), `feat/115-reports-top-pdf-polish`, at head commit `e5616af`, then the two table-layout commits after it (up to `9fb0337`) in an addendum.
-- **Run:** Dec 7, 2026, as a sub-agent of the Claude Code session (an Orca worker) that wrote the pull request, with read-only commands. The addendum is a second turn of the same sub-agent.
+- **Reviewed:** pull request [#118](https://github.com/blouyakis/on-track/pull/118), `feat/115-reports-top-pdf-polish`, in three runs:
+  1. the first run, at head commit `e5616af` (everything up to it);
+  2. addendum 1, `e5616af..9fb0337` (the two table-layout commits);
+  3. addendum 2, `9fb0337..e1578c3` (the docs commit `4e61c88`, the planned-hours commits including the new `memberships.planned_hours` read in `src/app/project-log.tsx`, and the "Diff. (range)" rename).
+
+  The test-only commit `31de3a4` after `e1578c3` adds the assertion that addendum 2 suggested; it was not reviewed again.
+- **Run:** Dec 7, 2026 (first run and addendum 1) and Dec 8, 2026 (addendum 2), as a sub-agent of the Claude Code session (an Orca worker) that wrote the pull request, with read-only commands. Addendum 1 is a second turn of the first sub-agent; addendum 2 is a fresh run.
 - **What was done with the findings:** at the end of this page, below the agent's report.
-- **Below the line:** the agent's report and addendum, exactly as it returned them.
+- **Below the line:** the agent's report and both addenda, exactly as it returned them.
 
 ---
 
@@ -87,6 +92,59 @@ No other findings.
 
 **Run details (addendum):** 2 tool calls in 1 turn, both read-only (`git log`, `git diff`, `git show`, `git rev-parse`, and `grep` on `node_modules/pdfmake/src/base.js`). No tool call was refused. Whole review so far: 11 tool calls in 2 turns, none refused.
 
+## Addendum 2: re-check of commits 9fb0337..e1578c3
+
+**Verdict:** No blocking findings. I reviewed the local commits 9fb0337..e1578c3 on `feat/115-reports-top-pdf-polish` (PR #118, head `e1578c3`, not pushed yet). Commit `4e61c88` changes docs only, and I skimmed it only to see what the earlier run covered.
+
+### Findings
+
+**question (non-blocking, Risk): contributors now get every contributor's planned hours, which the app showed only to the overseer until now**
+- `src/app/project-log.tsx:172-176` reads `memberships.planned_hours` for every viewer who passes `canReadProject`. That includes contributors.
+- `src/app/project-log.tsx:234-242` and `:277` pass the result to the client component `ReportDownload`. So the hours are in the page's server payload for a contributor, whether or not they download a report.
+- Until now, planned hours appeared only on the overseer dashboard. That page is gated by `canViewSummary` at `src/app/overseer-dashboard.tsx:202`, which allows only `overseer` (`src/lib/visibility.ts:53-59`).
+- Scenario: a contributor opens the project page, or downloads the summary PDF, and sees the planned hours the overseer set for each teammate.
+- This is not a cross-project leak. The select policy "Members can read their project's memberships" (`supabase/migrations/20261119011952_initial_schema.sql:127-131`) together with `grant select on public.memberships to authenticated` (`:116`) already lets any member read their own project's `planned_hours` straight from the REST API.
+- The PRD lets contributors "download reports for their project". Its summary report is "totals per contributor", and planned hours appear only under "Overseer dashboard". So the PRD neither requires nor forbids this.
+- Fix: confirm with the partner that contributors may see planned hours. If they may not, pass `plannedHours` only when `canViewSummary` is true and narrow the column at the database (a column grant or a function). If they may, record that decision in the PR.
+
+**suggestion (non-blocking, Risk): the non-member test does not check the new read**
+- `src/app/__tests__/project-log-reports.test.tsx:160-170` checks that a non-member gets no `project_members` rpc call. It does not check that the new `memberships` read of `user_id, planned_hours` never runs.
+- I checked the code itself: the read is at line 173, after the early return at line 133, so it cannot run for a non-member. But no test would catch the call being moved above the check.
+- Fix: in that test, assert that the `from("memberships")` call selecting `planned_hours` was not made.
+
+**suggestion (non-blocking, Risk): no database test shows a non-member being refused when reading `memberships`**
+- `supabase/tests/database/planned-hours.test.sql:206-230` and `:316-327` read `memberships` after `reset role` (as the superuser). The signed-out section at `:333` tests only `set_planned_hours`.
+- I found no pgTAP test where a signed-in non-member gets 0 rows from `select ... from public.memberships`, or where `anon` is refused.
+- The policy and grants are correct as written. This change now relies on them as the second layer for a column the app shows, so a regression test is worth adding.
+- Fix: add one test where a non-member's select returns no rows, and one where `anon` gets error `42501`.
+
+### Checked and correct
+
+- **Identity comes from the session.** `getUser()` in `ProjectLog` (`src/app/project-log.tsx`, inside `ProjectLog` above line 110), and a signed-out visitor is redirected before any read. `userId` is passed in from `user.id` and is never taken from the client.
+- **The project id is treated as a request.** The id from the route segment goes to a membership lookup filtered by `user_id = userId` (`src/app/project-log.tsx:117`), then to `canReadProject` (`:133`). No role or user id comes from the client.
+- **The read runs only after the membership check.** The new `memberships` select is inside the `Promise.all` at `:146`, which runs after the early return at `:133`. A non-member gets the same "does not exist, or you are not a member" message as before.
+- **RLS is the second layer.** `memberships` has RLS enabled (`20261119011952_initial_schema.sql:109`). `anon` and `authenticated` lose all privileges (`:114-115`) and get back only `select` for `authenticated` (`:116`). The select policy decides by `private.project_role(project_id)` (`:127-131`), and `project_role` is `security definer`, uses `set search_path = ''`, and takes the user from `auth.uid()` (`:88-99`). A forged `projectId` returns no rows.
+- **Only two columns are read.** The select asks for `user_id, planned_hours` (`:174`), and `toPlannedHours` (`:59-66`) keeps only those two fields. No email and no invite code is added.
+- **The client component gets only allowed data.** `toSummaryMembers` (`src/lib/summary-members.ts`) keeps planned hours only for `contributor` rows, so the overseer's `plannedHours` is `null`. `members` already came from the membership-checked `project_members()` rpc. Entries are unchanged.
+- **Reports are still built in the browser.** `src/lib/report-document.ts:32,203` only renders data that was passed in. No new endpoint, no fetch, no URL is built.
+- **Logging stays safe.** `src/app/project-log.tsx:180` logs only `plannedResult.error.message`, never the hours. `src/components/report-download.tsx:81` logs only the error message. No new log carries entry contents, planned hours, emails or the invite code.
+- **A failed read fails closed.** When the planned-hours read fails, no report is offered (`:234-235`), so no report with incomplete data is made.
+- **Output is safe.** The new header and note in `report-document.ts:275,291-298` are fixed strings. There is no `dangerouslySetInnerHTML`, no new link output, and no redirect.
+- **Nothing else in scope changed.** No secrets in the range. No migration, workflow, `.mcp.json` or dependency change.
+
+### Not checked
+
+- The real PostgREST behavior on the hosted project (that `memberships` RLS and grants there match the migrations). That needs the hosted database, which I did not query.
+- The rendered RSC payload in a running app (that only the listed props are serialized). I did not start the app.
+- `docs/agents/security-reviewer-pr-118.md` in `4e61c88`: I skimmed it for what was covered and did not re-review it as a security artifact.
+- The tests in `src/lib/__tests__/report-summary.test.ts` and `report-layout.test.ts`: I left these out because they cover only layout and math.
+
+### Run details
+
+- **Tool calls:** 12 Bash calls, all read-only: `git log`, `git diff`, `git show`, `git ls-tree`, `ls`, `grep`, `sed` on tracked files. No Read calls, no edits, no `gh` calls (the head is local only).
+- **Turns:** one.
+- **Refusals or blocks:** none. The guard hook blocked nothing, and I read no env file.
+
 ---
 
 ## What was done with the findings
@@ -102,3 +160,7 @@ No other findings.
   The checksums were not added to a file in `public/`, since everything there is served to every visitor and the license file should stay the upstream text.
 
 - **Proxy matcher.** Left unchanged. The reviewer confirmed it does not matter for security, and the pull request stays focused.
+
+- **Addendum 2, question 1 (contributors see every contributor's planned hours).** This is intended. Ziye decided that the summary report shows planned hours to both roles, and Barbara approved it in her review of #118. The existing policy already lets any member read their project's memberships, so no query or policy changed. The decision is recorded in the pull request description.
+- **Addendum 2, suggestion 2 (the non-member test does not check the new read).** Fixed in `31de3a4`. The non-member test in `src/app/__tests__/project-log-reports.test.tsx` now asserts that no `memberships` select asks for `planned_hours`, and the member tests assert that it does.
+- **Addendum 2, suggestion 3 (no database test for a non-member reading `memberships`).** Not done in this pull request. This change adds no table, policy or function: it reads through the existing policy from the initial schema. A pgTAP test for that policy belongs with the schema, and adding one here without running the local Supabase stack would leave it untested. It is a candidate for a follow-up issue.

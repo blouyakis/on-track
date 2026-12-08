@@ -45,6 +45,11 @@ as $$
     and m.removed_at is null
 $$;
 
+-- `create or replace` keeps a function's privileges, but the migration
+-- states them again so it is safe on any database it runs on.
+revoke all on function private.project_role(uuid) from public, anon;
+grant execute on function private.project_role(uuid) to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- Joining, and rejoining after being removed
 -- ---------------------------------------------------------------------------
@@ -88,6 +93,9 @@ begin
   return v_project_id;
 end;
 $$;
+
+revoke all on function public.join_project(text) from public, anon;
+grant execute on function public.join_project(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Who is on a project, with removed contributors marked
@@ -166,6 +174,11 @@ begin
   return found;
 end;
 $$;
+
+revoke all on function public.set_planned_hours(uuid, uuid, numeric)
+  from public, anon;
+grant execute on function public.set_planned_hours(uuid, uuid, numeric)
+  to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Replacing the invite code

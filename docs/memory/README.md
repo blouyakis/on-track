@@ -7,6 +7,7 @@ Claude Code keeps an auto-memory for each project: one Markdown file per fact, p
 Reminders and decisions that must last past the end of a session but do not belong in `CLAUDE.md`, because they are about the current work, not about how the project is built. For example:
 
 - **Feedback:** "When the communication log is updated, remind Barbara to add the matching OnTrack entries in the same sitting" (saved Dec 8, at Barbara's request). It keeps the log and OnTrack in step, as #30 requires.
+- **Working rules:** Barbara's standing rules for a session: messages to Ziye are drafted for her to send, nothing is committed unless she asks, reviews use C.L.E.A.R., PR text never closes the wrong issue, and the handoff file is rewritten at the end (saved Dec 8). They were in her start prompt, which does not load in a session started inside the repo; the memory does.
 - **Project state:** "After PR #119 merges, put the `on-track-deploy` worktree back on `origin/main`" (saved Dec 8, after the #119 migration push). It survives if the session ends before the merge.
 
 Project rules, commands and architecture stay in `CLAUDE.md`, which is reviewed in a PR. Memory is for what only matters until the work is done.

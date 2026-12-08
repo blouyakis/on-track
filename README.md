@@ -317,3 +317,10 @@ Both happen in a production build.
 - **Posted before hydration** (inline scripts have run, the app's bundles have not loaded): the form posts and the server validates it as usual. A rejected entry is not saved, but the page that comes back shows the form in its initial state, with no error. The same goes for "Entry added." after a saved entry. Once the page hydrates, the result appears.
 - **Cause (Next.js 16.4.6):** under `cacheComponents` the project page is partially prerendered, so Next.js answers the form post by resuming the prerender. React's resume API takes no form state, so `useActionState` renders its initial state, and the action's result is only in the RSC payload that hydration applies. The response carries `x-nextjs-prerender: 1`, and the posted and rendered `$ACTION_KEY` match, so the form's wiring is not the cause.
 - **Workaround:** none planned. The end-to-end test `e2e/rejected-entry-before-hydration.spec.ts` checks the part that does work: an invalid entry posted before hydration is rejected and nothing is saved.
+
+### The project log and the PDF reports read at most 1000 entries ([#112](https://github.com/blouyakis/on-track/issues/112))
+
+The project page reads a project's entries in one request, and the Supabase API returns at most 1000 rows per request (`max_rows` in `supabase/config.toml`). In a project with more than 1000 entries, the log shows only the newest 1000, with no warning, and its filters search only those. The PDF reports are built from the same entries, so they would be incomplete too.
+
+- **Not affected:** the overseer dashboard reads the entries page by page, so its totals are complete.
+- **Not planned for this project.** A class project team is very unlikely to reach 1000 entries in one project, so we have left it as a known issue. Fixing it means reading the entries page by page on the project page as well.

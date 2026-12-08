@@ -45,7 +45,7 @@ npx supabase test db # pgTAP tests in supabase/tests/database/ (local stack; not
 ## Architecture decisions
 
 1. **Business rules are pure functions in `src/lib/`.** Visibility, contribution summary, and entry validation take plain data and return plain data. They import nothing from React, Next.js, or Supabase, so they can be unit-tested without a server.
-2. **Roles are per project, not per user.** A membership record links a user to a project with the role `contributor` or `overseer`. Never store a role on the user.
+2. **Roles are per project, not per user.** A membership record links a user to a project with the role `contributor` or `overseer`. Never store a role on the user. When the overseer removes a contributor, the membership row stays with `removed_at` set, so their entries keep their author and still count. A removed membership counts as no membership everywhere: `private.project_role()`, which every Row Level Security policy and database function goes through, returns null for it, and the visibility functions in `src/lib/visibility.ts` treat a `removed` membership as none. Rejoining with the current invite code clears `removed_at` on the same row.
 3. **Access is enforced twice.** Server code calls the visibility functions in `src/lib/` before reading or writing, and Postgres Row Level Security enforces the same rules in the database. The UI hiding a button is never the only protection.
 4. **All input is validated on the server.** Client-side validation is for user experience only. Server actions and route handlers run the validation functions from `src/lib/` again.
 5. **Server Components by default.** Add `"use client"` only for components that need state, effects, or browser APIs.
@@ -79,6 +79,7 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 - Conventional Commit prefixes: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`.
 - Every change reaches `main` through a pull request reviewed by the other partner.
 - Pull request descriptions state the AI disclosure: percent AI-generated, tool used, and what human review was applied.
+- A pull request that adds a file to `supabase/migrations/` says "Adds a migration" in its description. Vercel does not run migrations, so the repo owner pushes it to the hosted database right after the merge (README, "Migrations on the hosted database"). If the migration also works with the code already on `main`, it can be pushed just before the merge instead, so production never runs new code against the old schema.
 
 ## Testing strategy
 

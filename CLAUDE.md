@@ -139,6 +139,17 @@ Two project skills live in `.claude/skills/`. Both set `disable-model-invocation
 
 A change to `.mcp.json` needs the security reviewer (see "Sub-agents"), and a new server is pinned to a version. Setup notes are in the README's "Claude Code setup" section.
 
+## Memory
+
+Claude Code's auto-memory keeps each person's notes for this project outside the repo, in `~/.claude/projects/<project folder>/memory/`, with an index, `MEMORY.md`, that loads at the start of every session.
+
+- **CLAUDE.md is for everyone:** rules, commands, architecture and conventions. It changes only through a reviewed pull request.
+- **Memory is for one person's working context:** reminders about work in progress, decisions that are not in the repo yet, and how that person likes to work. When a memory turns into a rule for both of us, move it here.
+- **Never put secrets, passwords, invite codes or what a connector returned in memory,** and don't save what the repo or its history already records.
+- **The memory folder depends on where the session starts.** A session started in a folder above the repo, or in another worktree, uses a different folder and does not load these notes.
+
+Evidence of auto-memory in use is in `docs/memory/`.
+
 ## Security
 
 Four gates check every change. The README's "Security gates" section says how to set each one up.

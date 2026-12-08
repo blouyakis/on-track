@@ -1,0 +1,45 @@
+# Claude Code auto-memory for this project, captured 2026-12-08
+# Location: ~/.claude/projects/<project folder>/memory/ (outside the repo; the folder name contains the home path, so it is shortened here)
+
+$ ls -1 memory/
+deploy-folder-after-119.md
+log-and-ontrack-together.md
+MEMORY.md
+
+$ cat memory/MEMORY.md
+- [Log and OnTrack together](log-and-ontrack-together.md) — remind Barbara to add OnTrack entries whenever the communication log is updated
+- [Deploy folder after #119](deploy-folder-after-119.md) — once #119 merges, put on-track-deploy back on origin/main
+
+$ cat memory/log-and-ontrack-together.md
+---
+name: log-and-ontrack-together
+description: "Whenever Barbara adds communication log entries (/log), remind her to add the matching OnTrack entries at the same time"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: dbc8b1f1-9dfc-45f8-b5e1-5e77ddf98847
+  modified: 2026-12-08T21:55:18.015Z
+---
+
+When Barbara updates `docs/communication-log.md` (usually with `/log`), remind her to add the matching OnTrack entries on production in the same sitting.
+
+**Why:** Barbara asked for this on 2026-12-08. #30 requires every log entry to also be logged in OnTrack "as it happens", and the two drifted apart in Sprint 1.
+
+**How to apply:** Any time a log entry or standup is written, end with a reminder (or offer the Chrome prompt) to enter the OnTrack entries: her own entries only, since Ziye logs hers. Pending as of 2026-12-08: her Dec 8 standup, to go on the draft log PR #122 (branch `docs/log-entries-52-55`), plus its OnTrack entry.
+
+$ cat memory/deploy-folder-after-119.md
+---
+name: deploy-folder-after-119
+description: "After PR #119 merges, remind Barbara to put the on-track-deploy worktree back on origin/main"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: dbc8b1f1-9dfc-45f8-b5e1-5e77ddf98847
+  modified: 2026-12-08T22:05:40.847Z
+---
+
+On 2026-12-08 Barbara pushed #119's migration from `on-track-deploy`, detached at `origin/feat/81-replace-code-remove-member`. Once Ziye merges #119, remind Barbara to run `git fetch origin && git switch --detach origin/main` in `on-track-deploy`, and then check production as both roles.
+
+**Why:** the deploy folder must sit on `main` before the next `db push` (see [[log-and-ontrack-together]] for the other pending reminder).
+
+**How to apply:** when Barbara says #119 has merged, give this reminder first.

@@ -17,7 +17,8 @@ The product spec is imported above from `docs/PRD.md`. Treat its "Rules the logi
 - **Styling:** Tailwind CSS v4, wired through the `@tailwindcss/turbopack` loader in `next.config.ts` (there is no PostCSS config).
 - **Database:** PostgreSQL on Supabase.
 - **Authentication:** Supabase Auth.
-- **Testing:** Vitest 5 with jsdom and React Testing Library; Playwright for end-to-end tests (added in Project 3).
+- **Testing:** Vitest 5 with jsdom and React Testing Library; Playwright for end-to-end tests (added in Project 3); pgTAP for database tests.
+- **PDF reports:** pdfmake 0.3.15, in the browser only. `src/components/download-pdf.ts` imports it dynamically on the first download, so it stays out of the page bundles, and pure functions in `src/lib/report-document.ts` build the document.
 - **Hosting:** Vercel, with a preview deploy per pull request.
 - **Runtime:** Node 26 (`.nvmrc`). npm is the package manager (`package-lock.json`).
 
@@ -36,6 +37,9 @@ npm run test:coverage # vitest run --coverage (text table + HTML report in cover
 npm run test:e2e     # playwright test (e2e/, against a production build on port 3100; needs the local Supabase stack)
 npx vitest run src/lib/__tests__/sanity.test.ts   # one file
 npx vitest run -t "test runner works"             # one test by name
+npx supabase start   # the local Supabase stack (Docker)
+npx supabase db reset # rebuild the local database from supabase/migrations/, then load supabase/seed.sql
+npx supabase test db # pgTAP tests in supabase/tests/database/ (local stack; not in CI yet)
 ```
 
 ## Architecture decisions

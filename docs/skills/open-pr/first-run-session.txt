@@ -1,0 +1,252 @@
+Session log: first real run of /open-pr, opening PR #123 for issue 116.
+Claude Code, Claude Opus 5.5, Dec 8 2026. Rendered from the session transcript; tool output over 40 lines is shortened.
+
+❯ /open-pr
+
+⏺ Bash(Check branch, issue, tree, commits and existing PRs)
+  git branch --show-current && git status --porcelain && git fetch origin && git rev-list --count origin/main..HEAD && gh issue view 116 --repo blouyakis/on-track --json number,title,body,labels,milestone,state && gh pr list --repo blouyakis/on-track --head chore/116-open-pr-skill --state open --json number,url
+
+  ⎿ chore/116-open-pr-skill
+  2
+  {"body":"## Summary\nA Claude Code skill that pushes the current branch and opens the pull request the same way every time, proposed by Barbara as change 10 in the Sprint 1 retrospective (PR #113) and agreed by Ziye. It brings back the idea of `/create-pr` from #37, which was closed on Nov 30 in favour of Sprint 2 features.\n\n## Acceptance criteria\n- [ ] A skill in `.claude/skills/` with `name` and `description` metadata\n- [ ] It checks the branch name (`<type>/<issue-number>-short-description`) and that tests, lint and type check pass before pushing\n- [ ] It pushes the branch and opens the PR with the description filled in: summary, the closing keyword for the issue (checked to name only the right issue), \"Adds a migration\" when there is one, and the AI disclosure\n- [ ] It shows the PR description and waits for approval before creating the PR\n- [ ] Used on at least one real PR, with the session log saved\n- [ ] PR reviewed by the other partner, with AI disclosure in the description\n\n## Notes\n- From the Sprint 1 retrospective, \"What we change in Sprint 2\", change 10.\n- Stretch-level priority: committed Sprint 2 work (#81, #43) comes first.\n- Related: #37, PR #113.\n","labels":[{"id":"LA_kwDOVzj9nM8AAAADDxLbfg","name":"chore","description":"Setup, config, tooling, refactors","color":"8a8b82"},{"id":"LA_kwDOVzj9nM8AAAADDxLbgQ","name":"priority: low","description":"Nice to have; cut first if time is short","color":"c5d598"}],"milestone":{"number":4,"title":"Sprint 2","description":"Remaining features, docs, demo, Dec 7 to Dec 15","dueOn":"2026-12-15T00:00:00Z"},"number":116,"state":"OPEN","title":"Skill: push the branch and open the pull request"}
+  []
+
+⏺ Bash(Run tests, lint, format check and typecheck)
+  (npm test 2>&1 | tail -6) && (npm run lint 2>&1 | tail -3) && (npm run format:check 2>&1 | tail -3) && (npm run typecheck 2>&1 | tail -3)
+
+  ⎿    Duration  7.79s (environment 55%, tests 36%, import 8%, transform 1%)
+  
+  Environment  jsdom was created 42 times · 15.36s total, 55% of tracked time
+               create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+               learn more: https://vitest.dev/guide/improving-performance#test-environments
+  
+  > on-track@0.1.0 lint
+  > eslint
+  
+  
+  Checking formatting...
+  All matched files use Prettier code style!
+  
+  Generating route types...
+  ✓ Types generated successfully
+
+⏺ Bash(Confirm check results and read the change)
+  npx vitest run 2>&1 | grep -E "Test Files|Tests " ; echo "exit ${PIPESTATUS[0]}"; npm run lint >/dev/null 2>&1; echo lint $?; npm run typecheck >/dev/null 2>&1; echo tc $?; git log --format='%h %s' origin/main..HEAD; git diff --stat origin/main...HEAD; git diff --name-status origin/main...HEAD; echo ---; git diff --stat HEAD...origin/main
+
+  ⎿  Test Files  42 passed (42)
+        Tests  847 passed (847)
+  exit 
+  lint 0
+  tc 0
+  f836302 docs: describe /open-pr in docs/skills (#116)
+  269737a chore: add the /open-pr skill to push a branch and open its PR (#116)
+   .claude/skills/open-pr/SKILL.md | 161 ++++++++++++++++++++++++++++++++++++++++
+   docs/skills/open-pr/README.md   |  41 ++++++++++
+   2 files changed, 202 insertions(+)
+  A	.claude/skills/open-pr/SKILL.md
+  A	docs/skills/open-pr/README.md
+  ---
+
+⏺ Bash(Read the skill's metadata and its docs page)
+  head -8 .claude/skills/open-pr/SKILL.md; cat docs/skills/open-pr/README.md
+
+  ⎿ ---
+  name: open-pr
+  description: Push the current branch and open its pull request the same way every time. Checks the branch name and the four pre-commit checks, drafts the description (summary, the one closing keyword, "Adds a migration", acceptance criteria, AI disclosure), shows it for approval, then pushes, opens the PR, verifies the closing reference and moves the issue's card to In Review. Use when the user runs /open-pr, optionally with "draft".
+  argument-hint: "[draft]"
+  disable-model-invocation: true
+  allowed-tools: Read, Grep, Glob, Bash(git status *), Bash(git branch --show-current), Bash(git fetch origin), Bash(git log *), Bash(git diff *), Bash(git rev-list *), Bash(gh issue view *), Bash(gh pr list *), Bash(gh pr view *), Bash(gh api user --jq .login), Bash(npm test), Bash(npm run lint), Bash(npm run format:check), Bash(npm run typecheck)
+  ---
+  
+  # `/open-pr`: push the branch and open the pull request
+  
+  Issue #116. `/open-pr` takes the branch that is checked out, with its work already committed, and opens its pull request the same way every time. Barbara proposed it as change 10 in the Sprint 1 retrospective (PR #113), and Ziye agreed. It brings back the `/create-pr` idea from issue 37, which was closed on Nov 30 in favour of Sprint 2 features.
+  
+  ## Where everything is
+  
+  | What | Where |
+  | --- | --- |
+  | The skill Claude Code loads | `.claude/skills/open-pr/SKILL.md` |
+  | Session log of its first real run | `first-run-session.txt` in this folder (added after the run) |
+  
+  ## Why
+  
+  Each pull request is opened by hand with the same list to remember, and some of it slipped:
+  
+  - **Closing keywords.** PR #113 got linked to #19 twice ("closes #19" and "close #19"). GitHub reads close, fix and resolve before any issue number as a closing keyword, even inside "does not close #N".
+  - **Lines that are easy to forget.** "Adds a migration" (Sprint 1 retrospective, rule 6), and the AI disclosure with its security line.
+  - **The board.** On Dec 8, the cards for #81, #115 and #120 were still in In Progress while their PRs waited for review.
+  
+  ## What it does
+  
+  1. **Checks the branch:** not `main`; named `<type>/<issue>-short-description`, with the type one of `feature`, `feat`, `fix`, `docs`, `chore` or `test`; the issue open; the working tree clean; commits ahead of `main`; no PR open for it yet.
+  2. **Runs the four checks** from `CLAUDE.md` and stops on a failure.
+  3. **Reads the change:** the commits, the files, whether it adds a migration, whether it touches a path that needs the security reviewer, and whether `main` changed the same files.
+  4. **Drafts the title and description:** summary, `Closes #N` once, "Adds a migration" when there is one, the issue's acceptance criteria with their status, what was tested, and the AI disclosure. It asks the user for the percentage and the human review steps instead of guessing them.
+  5. **Checks the closing keywords:** exactly one, for the branch's issue.
+  6. **Shows it all and waits for a yes.**
+  7. **Pushes** (never to `main`, never with force) **and opens the PR** with the body from a file, the other partner as reviewer, and the issue's labels and milestone. `/open-pr draft` opens it as a draft.
+  8. **Verifies** with GraphQL that the PR closes only the branch's issue, and fixes the description if not.
+  9. **Moves the issue's card to In Review,** unless the PR is a draft.
+  10. **Reports** the URL and what is left for the user.
+  
+  … +9 lines
+
+⏺ I checked the branch and it's ready. Here's what I found:
+  
+  - **Branch:** `chore/116-open-pr-skill`, for issue #116 "Skill: push the branch and open the pull request", which is open. It has 2 commits that aren't on `main`.
+  - **Working tree:** clean. No PR is open for this branch yet.
+  - **Checks:** all four pass. `npm test` ran 847 tests and all passed; `npm run lint`, `npm run format:check` and `npm run typecheck` also pass.
+  - **What changed:** two new files, `.claude/skills/open-pr/SKILL.md` and `docs/skills/open-pr/README.md`. There's no migration, and nothing in this PR needs the security reviewer.
+  - **Conflicts:** none. `main` hasn't changed since this branch was created.
+  
+  **Title:** `chore: add the /open-pr skill to push a branch and open its PR (#116)`
+  
+  **Draft description:**
+  
+  ```markdown
+  ## Summary
+  
+  - Adds `/open-pr`, a Claude Code skill that checks the current branch, runs the four checks, drafts the PR description, waits for approval, then pushes, opens the PR, confirms the PR closes only its own issue, and moves the issue's card to In Review.
+  - Adds `docs/skills/open-pr/README.md`, which explains why the skill exists (the duplicate closing keywords on PR #113, the forgotten "Adds a migration" lines, cards left in In Progress), what each step does, and its safety limits.
+  - Change 10 from the Sprint 1 retrospective. It brings back the `/create-pr` idea from issue 37.
+  
+  Closes #116
+  
+  ## Acceptance criteria
+  
+  - [x] A skill in `.claude/skills/` with `name` and `description` metadata
+  - [x] It checks the branch name (`<type>/<issue-number>-short-description`) and that tests, lint and type check pass before pushing
+  - [x] It pushes the branch and opens the PR with the description filled in: summary, the closing keyword for the issue (checked to name only the right issue), "Adds a migration" when there is one, and the AI disclosure
+  - [x] It shows the PR description and waits for approval before creating the PR
+  - [ ] Used on at least one real PR, with the session log saved. This PR is its first real use; the log will be added as `docs/skills/open-pr/first-run-session.txt` after the run.
+  - [ ] PR reviewed by the other partner, with AI disclosure in the description
+  
+  ## Tested
+  
+  - `npm test` (847 passed), `npm run lint`, `npm run format:check` and `npm run typecheck` pass locally.
+  - <what you tested by hand>
+  - `npm run test:e2e` not run locally; CI runs it.
+  
+  ## AI disclosure
+  
+  - **AI-generated:** <your estimate>
+  - **Tool:** Claude Code (Claude Opus 5.5)
+  - **Human review:** <what you reviewed>
+  - **Security check:** Not needed. The change touches only `.claude/skills/` and `docs/`, so it touches none of the paths that call for the security-reviewer sub-agent.
+  
+  🤖 Generated with [Claude Code](https://claude.com/claude-code)
+  ```
+  
+  **Settings for the PR:** ready for review, assigned to you, reviewer `SeraphimHuang`, labels `chore` and `priority: low`, milestone `Sprint 2`. The closing-keyword check found only `Closes #116`.
+  
+  **Before I push, I need three things from you:**
+  1. What percentage was AI-generated?
+  2. What did you review or test by hand? For example, did you read through `SKILL.md`?
+  3. Is the session-log criterion right? I left it unticked, with a note that you'll add the log in a follow-up commit after this run. Or do you want to say it differently?
+  
+  Once you've answered, I'll show you the final version and wait for your yes before I push.
+
+❯ 1. 100% 2. yes I read through the skill, approved the plan and monitored during development. 3. I will add the log after this is done.
+
+⏺ Bash(Write the PR body to a scratch file and check closing keywords)
+  cat > /private/tmp/claude-501/s/449446955377/scratchpad/pr-116-body.md <<'EOF'
+  ## Summary
+  
+  - Adds `/open-pr`, a Claude Code skill that checks the current branch, runs the four checks, drafts the PR description, waits for approval, then pushes, opens the PR, confirms the PR closes only its own issue, and moves the issue's card to In Review.
+  - Adds `docs/skills/open-pr/README.md`, which explains why the skill exists (the duplicate closing keywords on PR #113, the forgotten "Adds a migration" lines, cards left in In Progress), what each step does, and its safety limits.
+  - Change 10 from the Sprint 1 retrospective. It brings back the `/create-pr` idea from issue 37.
+  
+  Closes #116
+  
+  ## Acceptance criteria
+  
+  - [x] A skill in `.claude/skills/` with `name` and `description` metadata
+  - [x] It checks the branch name (`<type>/<issue-number>-short-description`) and that tests, lint and type check pass before pushing
+  - [x] It pushes the branch and opens the PR with the description filled in: summary, the closing keyword for the issue (checked to name only the right issue), "Adds a migration" when there is one, and the AI disclosure
+  - [x] It shows the PR description and waits for approval before creating the PR
+  - [ ] Used on at least one real PR, with the session log saved. This PR is its first real use; the log will be added as `docs/skills/open-pr/first-run-session.txt` after the run.
+  - [ ] PR reviewed by the other partner, with AI disclosure in the description
+  
+  ## Tested
+  
+  - `npm test` (847 passed), `npm run lint`, `npm run format:check` and `npm run typecheck` pass locally.
+  - `/open-pr` was run on this branch to open this PR, as its first real use.
+  - `npm run test:e2e` not run locally; CI runs it.
+  
+  ## AI disclosure
+  
+  - **AI-generated:** 100%
+  - **Tool:** Claude Code (Claude Opus 5.5)
+  - **Human review:** Barbara read through the skill, approved the plan, and monitored development.
+  - **Security check:** Not needed. The change touches only `.claude/skills/` and `docs/`, so it touches none of the paths that call for the security-reviewer sub-agent.
+  
+  🤖 Generated with [Claude Code](https://claude.com/claude-code)
+  EOF
+  grep -inoE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b[^#]{0,3}#[0-9]+' /private/tmp/claude-501/s/449446955377/scratchpad/pr-116-body.md
+
+  ⎿ 7:Closes #116
+
+⏺ I've added your answers. Here's what changed in the description:
+  
+  - **AI-generated:** 100%
+  - **Human review:** "Barbara read through the skill, approved the plan, and monitored development."
+  - **Tested:** I added "`/open-pr` was run on this branch to open this PR, as its first real use."
+  - **Session-log criterion:** left unticked, with the note that the log will be added after the run.
+  
+  The rest is the same as the draft I showed you. The only closing keyword is `Closes #116`. The full description is saved at `/private/tmp/claude-501/s/449446955377/scratchpad/pr-116-body.md`.
+  
+  **What I'll do when you say yes:**
+  1. Push `chore/116-open-pr-skill`.
+  2. Open a PR into `main`, ready for review. Title: `chore: add the /open-pr skill to push a branch and open its PR (#116)`. Assigned to you, reviewer `SeraphimHuang`, labels `chore` and `priority: low`, milestone `Sprint 2`.
+  3. Confirm the PR closes only #116.
+  4. Move the issue's card to In Review.
+  
+  Claude Code will also ask you to approve each of these commands. Shall I go ahead?
+
+❯ yes
+
+⏺ Bash(Push the branch and confirm the GitHub login)
+  git push -u origin chore/116-open-pr-skill 2>&1 | tail -3 && gh api user --jq .login
+
+  ⎿ To https://github.com/blouyakis/on-track.git
+   * [new branch]      chore/116-open-pr-skill -> chore/116-open-pr-skill
+  branch 'chore/116-open-pr-skill' set up to track 'origin/chore/116-open-pr-skill'.
+  blouyakis
+
+⏺ Bash(Open the pull request for issue 116)
+  gh pr create --repo blouyakis/on-track --base main --head chore/116-open-pr-skill --title "chore: add the /open-pr skill to push a branch and open its PR (#116)" --body-file /private/tmp/claude-501/s/449446955377/scratchpad/pr-116-body.md --assignee @me --reviewer SeraphimHuang --label "chore" --label "priority: low" --milestone "Sprint 2"
+
+  ⎿ https://github.com/blouyakis/on-track/pull/123
+  hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+      gh event listen --resource https://github.com/blouyakis/on-track/pull/123 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+    - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+    - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+    - Events carry no details; read the pull request to see what changed.
+    - It misses changes made before it starts, so read the pull request once it is running.
+    - See `gh event listen --help` for other event types.
+    - Event subscriptions are in preview and may not be enabled for your account.
+
+⏺ Bash(Verify the closing reference and move the card to In Review)
+  gh api graphql -f query='{ repository(owner:"blouyakis", name:"on-track") { pullRequest(number:123) { closingIssuesReferences(first:10) { nodes { number } } } } }' && gh project item-edit 4 --owner blouyakis --url https://github.com/blouyakis/on-track/issues/116 --field Status --value "In Review"
+
+  ⎿ {"data":{"repository":{"pullRequest":{"closingIssuesReferences":{"nodes":[{"number":116}]}}}}}
+
+⏺ Bash(Confirm the issue card's status on the board)
+  gh project item-list 4 --owner blouyakis --format json --limit 300 --jq '.items[] | select(.content.number==116) | .status'
+
+  ⎿ In Review
+
+⏺ I opened PR #123 for issue #116, ready for review: https://github.com/blouyakis/on-track/pull/123
+  
+  - **Reviewer:** `SeraphimHuang`. It's assigned to you, with the labels `chore` and `priority: low` and the milestone `Sprint 2`.
+  - **Closing reference:** I asked GitHub which issues the PR will close, and the answer is #116 and nothing else.
+  - **Board:** the card for #116 is now in **In Review**.
+  - CI and the AI review start on their own.
+  
+  **Left for you:**
+  - Save this session's log as `docs/skills/open-pr/first-run-session.txt` and add it to the branch. Once it's committed and pushed, tick the "session log saved" box in the PR description.
+  - Ziye's review.
+  - There's no migration to push, and the security reviewer isn't needed for this change.
+  
+  Reminder from your standing note: if you update the communication log for this, add the matching OnTrack entry too.

@@ -77,11 +77,15 @@ const PLANNED = [
 
 // memberships is read twice: the viewer's own membership, and every
 // membership's planned hours. The columns asked for tell them apart.
+// Every column list asked of memberships, so a test can see which reads ran.
+const membershipSelects = vi.fn();
+
 function membershipsQuery(role: string | null, plannedFail: boolean) {
   const chain = query(null);
   let columns = "";
   chain.select = vi.fn((asked: string) => {
     columns = asked;
+    membershipSelects(asked);
     return chain;
   });
   chain.overrideTypes = vi.fn(() =>
@@ -167,6 +171,10 @@ describe("ProjectLog, the Reports section", () => {
     expect(screen.queryByText("Details of work-entry")).toBeNull();
     expect(ReportDownload).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalledWith("project_members", expect.anything());
+    // Planned hours are read only after the membership check.
+    expect(membershipSelects).not.toHaveBeenCalledWith(
+      expect.stringContaining("planned_hours"),
+    );
   });
 
   // #115 moved the section from the bottom of the page to the top, so a
@@ -223,6 +231,7 @@ describe("ProjectLog, the Reports section", () => {
       expect(
         reportProps().members.map((member) => member.plannedHours),
       ).toEqual([20.5, null, null]);
+      expect(membershipSelects).toHaveBeenCalledWith("user_id, planned_hours");
     },
   );
 

@@ -236,11 +236,18 @@ export async function getProjectDigest(
     );
   }
 
+  const labels = new Map(input.names.map((n) => [n.alias, n.label]));
   return {
     status: "ready",
     digest: restoreMemberNames(result.text, input.names),
     notice: digestNotice(input),
     message: null,
     runsLeft,
+    hours: input.hours.map((row) => ({
+      member: labels.get(row.member) ?? row.member,
+      plannedHours: row.plannedHours,
+      loggedHours: row.loggedHours,
+      plannedMinusLogged: row.plannedMinusLogged,
+    })),
   };
 }

@@ -9,6 +9,12 @@ const errorClass = "text-sm text-red-700 dark:text-red-400";
 
 const FAILED_MESSAGE = "The digest could not be made. Try again.";
 
+const cellClass = "px-2 py-1 text-left";
+const numberClass = "px-2 py-1 text-right tabular-nums";
+
+const hoursText = (hours: number | null): string =>
+  hours === null ? "Not set" : String(hours);
+
 function runsLeftText(runsLeft: number): string {
   return `${runsLeft} ${runsLeft === 1 ? "digest" : "digests"} left today`;
 }
@@ -86,6 +92,49 @@ export function ProjectDigest({
             <div className="whitespace-pre-line rounded-md border border-zinc-200 p-4 text-sm dark:border-zinc-800">
               {state.digest}
             </div>
+            {/* The numbers come from the server, the same as the overseer
+                dashboard, never from the model's text. */}
+            {state.hours && state.hours.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <caption className="mb-1 text-left font-medium">
+                    Planned and logged hours, all time
+                  </caption>
+                  <thead className={mutedClass}>
+                    <tr>
+                      <th scope="col" className={cellClass}>
+                        Contributor
+                      </th>
+                      <th scope="col" className={numberClass}>
+                        Planned
+                      </th>
+                      <th scope="col" className={numberClass}>
+                        Logged
+                      </th>
+                      <th scope="col" className={numberClass}>
+                        Planned minus logged
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.hours.map((row) => (
+                      <tr key={row.member}>
+                        <th scope="row" className={cellClass}>
+                          {row.member}
+                        </th>
+                        <td className={numberClass}>
+                          {hoursText(row.plannedHours)}
+                        </td>
+                        <td className={numberClass}>{row.loggedHours}</td>
+                        <td className={numberClass}>
+                          {hoursText(row.plannedMinusLogged)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </div>

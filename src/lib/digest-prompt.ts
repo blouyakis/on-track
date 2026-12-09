@@ -14,7 +14,7 @@ export const DIGEST_SYSTEM_PROMPT = [
   "",
   "Write plain text, under 250 words, with these parts:",
   "1. Who worked on what in the recent entries: group by member, name the main work, and list decisions made and open action items from meetings.",
-  '2. Hours: for each contributor in "hours", compare logged hours with planned hours (all time, not only the recent week), and say who is over or under plan. Say "no plan set" when plannedHours is null.',
+  '2. Hours: in one or two sentences, say who is over or under plan, using only the numbers in "hours" (all time, not only the recent week). The exact numbers are shown to the reader in a table next to the digest, so do not list them all. Say "no plan set" when plannedHours is null.',
   "",
   'Refer to members only by their alias, exactly as written (for example "Member 1"). When authorRemoved or removed is true, say the member was removed. Use only the facts in the data; do not guess or add anything.',
 ].join("\n");

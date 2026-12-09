@@ -2,6 +2,15 @@
 // digest-actions.ts because a "use server" file may only export async
 // functions.
 
+// One contributor's all-time planned and logged hours, the same numbers as
+// the overseer dashboard, worked out on the server and shown as a table.
+export type DigestHoursRow = {
+  member: string;
+  plannedHours: number | null;
+  loggedHours: number;
+  plannedMinusLogged: number | null;
+};
+
 export type DigestState = {
   // idle: nothing asked yet. ready: a digest to show. empty: no recent
   // entries, so nothing was written and nothing counted. limit: today's
@@ -16,6 +25,9 @@ export type DigestState = {
   // This member's digests left today in this project, or null when the
   // action did not learn a new count (the page keeps the one it shows).
   runsLeft: number | null;
+  // With a digest only: the hours comparison from code, not from the
+  // model's text, so an entry cannot make the digest misstate them.
+  hours?: DigestHoursRow[];
 };
 
 export const initialDigestState: DigestState = {

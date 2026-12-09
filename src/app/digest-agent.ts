@@ -1,4 +1,7 @@
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
 // The one place OnTrack calls an AI model (#48). It runs only on the server:
@@ -78,10 +81,16 @@ export async function runDigestAgent({
   timeoutMs = DIGEST_TIMEOUT_MS,
 }: DigestAgentRequest): Promise<DigestAgentResult> {
   const abortController = new AbortController();
-  const timer = setTimeout(() => abortController.abort(), timeoutMs);
-  const scratch = tmpdir();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // A private folder for this run only (mode 0700), used as the working
+  // folder, HOME and TMPDIR, and removed afterwards. Whatever Claude Code
+  // writes there is never shared with another run or another user. It is
+  // made synchronously so the timeout covers only the model call.
+  let scratch: string | null = null;
 
   try {
+    scratch = mkdtempSync(join(tmpdir(), "ontrack-digest-"));
+    timer = setTimeout(() => abortController.abort(), timeoutMs);
     const run = query({
       prompt: userMessage,
       options: {
@@ -135,5 +144,10 @@ export async function runDigestAgent({
     return { ok: false, reason };
   } finally {
     clearTimeout(timer);
+    if (scratch !== null) {
+      await rm(scratch, { recursive: true, force: true }).catch(() => {
+        console.error("Removing the digest's temporary folder failed.");
+      });
+    }
   }
 }

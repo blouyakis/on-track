@@ -104,17 +104,25 @@ type FakeOptions = {
 };
 
 // A query builder whose every method returns itself and which resolves,
-// when awaited, to the rows for its table.
+// when awaited, to the rows for its table. Like the API, range(from, to)
+// returns only the rows in that page.
 function builder(result: Result) {
   const calls: { method: string; args: unknown[] }[] = [];
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "order", "limit"]) {
+  let page: [number, number] | null = null;
+  for (const method of ["select", "eq", "in", "order", "limit", "range"]) {
     chain[method] = vi.fn((...args: unknown[]) => {
       calls.push({ method, args });
+      if (method === "range") page = [Number(args[0]), Number(args[1])];
       return chain;
     });
   }
-  chain.then = (resolve: (value: Result) => unknown) => resolve(result);
+  chain.then = (resolve: (value: Result) => unknown) =>
+    resolve(
+      page && Array.isArray(result.data)
+        ? { ...result, data: result.data.slice(page[0], page[1] + 1) }
+        : result,
+    );
   return { chain, calls };
 }
 
@@ -296,6 +304,21 @@ describe("getProjectDigest: what the agent gets", () => {
     await ask();
 
     expect(agent.mock.calls[0][0].apiKey).toBe("test-key-not-real");
+  });
+
+  // The API returns at most 1000 rows per request, so the entries are read
+  // page by page, like the dashboard, or the hours would not match it.
+  test("reads every entry page by page, so the hours match the dashboard", async () => {
+    const { tables } = fakeSupabase({
+      entries: Array.from({ length: 1500 }, () =>
+        entry({ entry_date: "2026-10-01", hours: 1 }),
+      ).concat([entry({ details: "Recent work", hours: 2 })]),
+    });
+
+    await ask();
+
+    expect(tables.entries.length).toBeGreaterThan(1);
+    expect(sentMessage()).toContain('"loggedHours":1502');
   });
 
   test("sends only recent entries but compares all-time hours", async () => {

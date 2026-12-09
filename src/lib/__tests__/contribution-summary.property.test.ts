@@ -10,7 +10,8 @@ import {
   type SummaryEntry,
   type SummaryMember,
 } from "@/lib/contribution-summary";
-import { ENTRY_TYPES } from "@/lib/entry-types";
+import { ENTRY_TYPES, type EntryType } from "@/lib/entry-types";
+import { MAX_PLANNED_HOURS } from "@/lib/planned-hours";
 
 // A small pool of user ids, so entries often share an author and some
 // authors are not in the members list (their entries must be ignored).
@@ -23,15 +24,19 @@ const isoDate = fc
     new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10),
   );
 
-// Hours as stored: numeric(4, 2), more than 0 and at most 24.
-const hundredths = fc.integer({ min: 1, max: 2400 });
+// Entry hours as stored: numeric(4, 2), more than 0 and at most 24.
+const entryHours = fc.integer({ min: 1, max: 2400 }).map((h) => h / 100);
+
+// Planned hours as parsePlannedHours allows them: 0 to MAX_PLANNED_HOURS,
+// at most two decimals (numeric(7, 2)), or unset.
+const plannedHours = fc.option(
+  fc.integer({ min: 0, max: MAX_PLANNED_HOURS * 100 }).map((h) => h / 100),
+  { nil: null },
+);
 
 const member: fc.Arbitrary<SummaryMember> = fc.record({
   userId,
-  plannedHours: fc.option(
-    hundredths.map((h) => h / 100),
-    { nil: null },
-  ),
+  plannedHours,
 });
 
 // One membership per user, as the memberships primary key enforces.
@@ -43,9 +48,33 @@ const members = fc.uniqueArray(member, {
 const entry: fc.Arbitrary<SummaryEntry> = fc.record({
   authorId: userId,
   entryDate: isoDate,
-  hours: hundredths.map((h) => h / 100),
+  hours: entryHours,
   type: fc.constantFrom(...ENTRY_TYPES),
 });
+
+// Entries the database and entry validation would reject: hours at or below
+// 0, NaN hours, or a type that is not one of the listed types.
+const unknownType = fc
+  .string({ minLength: 1 })
+  .filter((t) => !(ENTRY_TYPES as readonly string[]).includes(t))
+  .map((t) => t as unknown as EntryType);
+const invalidEntry: fc.Arbitrary<SummaryEntry> = fc.oneof(
+  fc.record({
+    authorId: userId,
+    entryDate: isoDate,
+    hours: fc.oneof(
+      fc.constant(Number.NaN),
+      fc.double({ max: 0, noNaN: true }),
+    ),
+    type: fc.constantFrom(...ENTRY_TYPES),
+  }),
+  fc.record({
+    authorId: userId,
+    entryDate: isoDate,
+    hours: entryHours,
+    type: unknownType,
+  }),
+);
 
 const entries = fc.array(entry, { maxLength: 40 });
 
@@ -140,6 +169,26 @@ describe("summarizeContributions properties", () => {
           }
         }
       }),
+    );
+  });
+
+  test("entries with hours at or below 0, NaN hours or an unknown type change nothing", () => {
+    fc.assert(
+      fc.property(
+        members,
+        entries,
+        fc.array(invalidEntry, { minLength: 1, maxLength: 10 }),
+        range,
+        (ms, es, bad, r) => {
+          const expected = summarizeContributions(ms, es, r);
+          expect(summarizeContributions(ms, [...bad, ...es], r)).toEqual(
+            expected,
+          );
+          expect(summarizeContributions(ms, [...es, ...bad], r)).toEqual(
+            expected,
+          );
+        },
+      ),
     );
   });
 });

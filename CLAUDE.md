@@ -132,10 +132,11 @@ Evidence of its runs is in `docs/agents/`.
 
 ## Skills
 
-Two project skills live in `.claude/skills/`. Both set `disable-model-invocation: true`, so they run only when someone types them, and each lists the few commands it may run without asking in `allowed-tools`. Earlier versions are kept in each skill's `versions/` folder, and logs of real runs are in `docs/skills/`.
+Three project skills live in `.claude/skills/`. All three set `disable-model-invocation: true`, so they run only when someone types them, and each lists the few commands it may run without asking in `allowed-tools`. Earlier versions of `/log` and `/add-feature` are kept in their `versions/` folders, and logs of real runs are in `docs/skills/`.
 
 - **`/log`** turns a pasted Slack thread into new entries at the end of `docs/communication-log.md`, and for a standup also writes its file in `docs/sprints/sprint-N/standups/`. `/log fix N` corrects an existing entry. It shows everything for approval before writing a file, and never commits. Keep one open pull request for the communication log at a time.
 - **`/add-feature <issue>`** takes one issue from the board to a pull request: it reads the issue, creates the branch, commits a failing test, the implementation and a refactor for each acceptance criterion, and opens the PR with the AI disclosure. It stops for approval after the plan and before the push, and never merges.
+- **`/open-pr`** pushes the checked-out branch and opens its pull request the same way every time: it checks the branch name and the four pre-commit checks, drafts the description (summary, the one closing keyword, "Adds a migration", acceptance criteria, AI disclosure), and pushes and opens the PR only after a yes. It then checks the closing reference and moves the issue's card to In Review. `/open-pr draft` opens a draft. It never merges and never changes the commits.
 
 ## MCP servers
 

@@ -71,13 +71,17 @@ On that feature's own pull request, it found something better. The database hid 
 
 The lesson came on [PR #118](https://github.com/blouyakis/on-track/pull/118). The sub-agent only reviews what it is shown. New commits, including a new database read, were added after its run, and the description still said the whole diff had been reviewed. The AI review in CI noticed the gap and marked it blocking. The human review repeated it, and the sub-agent ran again. It took all three reviewers, the two AI ones and the human, to close that.
 
-## Parallel work: worktrees and the Playwright MCP
+## Parallel work: worktrees, a coordinator and the Playwright MCP
 
-In the second sprint Ziye built the overseer dashboard and the PDF reports at the same time, each in its own git worktree with its own Claude session, managed by Orca. Both changed the same page, and both merged on the same day [without a conflict](https://github.com/blouyakis/on-track/tree/main/docs/worktrees).
+In the second sprint Ziye built the overseer dashboard and the PDF reports at the same time, each in its own git worktree with its own Claude session. The worktrees were created and run from Orca, a multi-agent IDE. Both features changed the same page, and both merged on the same day [without a conflict](https://github.com/blouyakis/on-track/tree/main/docs/worktrees).
 
-Worktrees isolate the code. They do not isolate the database. Both sessions shared one local Supabase stack and competed for its ports, so Ziye had to arrange by hand which session ran its database and end-to-end tests, and when.
+Worktrees isolate the code. They do not isolate the database. Both sessions shared one local Supabase stack and competed for its ports, so at first Ziye arranged by hand which session ran its database and end-to-end tests, and when.
 
-The [Playwright MCP server](https://github.com/blouyakis/on-track/tree/main/docs/hw5) let Claude drive a real browser against the running app. On its first run, Claude submitted an entry dated Dec 31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because the rule had not been built yet and there was nothing to fail. Only a check against the running app could show it.
+What changed the pace was a coordinator: one Orca session that hands work to the worktree sessions and keeps track of them. Before, every window got the same instructions, one at a time: plan first and ask about anything unclear; implement only once the plan is agreed; have a review sub-agent check the result; decide which findings to fix, fix them, and report back. Now Ziye picks the issues that have no open dependencies and says it once. The coordinator starts a worker for each, gives every worker those same steps, and sorts out ports and test runs between them. Questions come back to one place, and each worker reports when its pull request is ready. By Ziye's estimate, this made development at least two to three times faster.
+
+The coordinator does not replace review. Each worker opens a draft pull request, and nothing merges until the other one of us has reviewed it.
+
+The [Playwright MCP server](https://github.com/blouyakis/on-track/tree/main/docs/hw5) let Claude drive a real browser against the running app. On its first run, Claude submitted an entry dated Dec 31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because the rule had not been built yet and there was nothing to fail. Only a check against the running app could show it. The rule shipped soon after, in [#73](https://github.com/blouyakis/on-track/pull/73).
 
 ## What did not work
 
@@ -99,7 +103,6 @@ A few shorter ones, all from our [Sprint 1 retrospective](https://github.com/blo
 
 1. **Turn every repeated manual step into a skill or a check on day one,** not after it fails twice. Our third skill, `/open-pr`, came out of our retrospective, after one pull request was linked to the same issue twice. It checks the branch, drafts the description, verifies the closing keyword and moves the board card ([PR #123](https://github.com/blouyakis/on-track/pull/123)). We should have had it in week one.
 2. **Run the database tests in CI.** Access rules that live in the database deserve the same gate as the ones in TypeScript.
-3. **Add a coordinator session for parallel work,** one that hands out ports and decides the order in which each worktree runs its tests.
 
 If you are starting a project with Claude Code, spend the first day on the setup, not the first feature. Write down the rules, then make a hook or a check enforce the ones that matter. Make your skills stop and ask. Keep a human on every pull request. A better prompt was never what made us trust the code. We trusted it because every change had to get past the tests, the hooks and both of us.
 

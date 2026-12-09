@@ -8,7 +8,7 @@ One published post, written by both of us, about building OnTrack with Claude Co
 
 - **Assignment:** deliverable 4 of 7, "Technical blog post (pair effort, published on Medium, dev.to, or similar)". It counts toward Documentation & Demo (15 points). The top band asks for a "published blog post with AI workflow insights".
 - **Issue #42 acceptance criteria:** Barbara writes the draft; Ziye edits it; it covers specific AI workflow insights (what worked, what did not, what we would change); it is published; the link is in the README and ready for the showcase form.
-- **Split:** Barbara drafts from this outline; Ziye edits and adds her sections (Playwright MCP, parallel worktrees, the coordinator idea). Both names go on the byline.
+- **Split:** Barbara drafts from this outline; Ziye edits and adds her sections (Playwright MCP, parallel worktrees, the coordinator). Both names go on the byline.
 - **Length:** about 1,500 to 2,000 words, a 7 to 9 minute read. That is room for about a dozen insights in the body; the rest go in a short list that links to the retrospective.
 - **Where:** dev.to (Markdown, code blocks and a canonical link work well). Medium is the fallback.
 
@@ -51,13 +51,14 @@ Nine sections. Each line is the point the section makes; the indented lines are 
    - The security-reviewer sub-agent found that a leaked invite code could not be recovered from, which became a feature (#81).
    - On #81's own PR it found that only the database knew about removed members; the server code did not check. "Enforced twice" was enforced once until it was fixed.
    - Lesson: it reviews only what it is shown. On PR #118 the planned-hours commits came after its run; the AI review in CI flagged the gap, and the reviewer ran again.
-7. **Parallel work: worktrees and the Playwright MCP** (Ziye, ~250 words)
-   - Two features (#33, #34) built in parallel worktrees, created by Orca, and merged the same day without conflicts.
-   - Worktrees isolate code, not the database: both shared one local Supabase stack and competed for its ports.
-   - Playwright MCP let Claude check the running app. It showed the app accepting a future date: the PRD had the rule, but it was not built yet, so the unit tests were green.
+7. **Parallel work: worktrees, a coordinator and the Playwright MCP** (Ziye, ~350 words)
+   - Two features (#33, #34) built in parallel worktrees, created and run from Orca, and merged the same day without conflicts.
+   - Worktrees isolate code, not the database: both shared one local Supabase stack and competed for its ports, which Ziye at first sorted out by hand.
+   - The coordinator: one Orca session starts a worker per issue with no open dependencies, gives each the same plan, implement, review and fix steps, and sorts out ports and test runs between them. By Ziye's estimate, at least two to three times faster. Review still gates every merge.
+   - Playwright MCP let Claude check the running app. It showed the app accepting a future date: the PRD had the rule, but it was not built yet, so the unit tests were green. The rule shipped in #73.
 8. **What did not work** (both, ~250 words): the "did not work" rows marked 8 in "Insights the post must carry", then the short list.
 9. **What we would change, and closing** (both, ~200 words)
-   - The three changes from "Insights the post must carry", then a one-paragraph takeaway for a reader starting their own project.
+   - The two changes from "Insights the post must carry", then a one-paragraph takeaway for a reader starting their own project.
 
 ## Insights the post must carry
 
@@ -81,7 +82,6 @@ These are the AI-workflow insights the rubric asks for. Each one comes from some
 | A required check can fail for a reason neither of us caused: a dev-only advisory blocked every merge for a day and a half. | Did not work | Sprint 1 retro (#88, #89) | list |
 | Turn every repeated manual step into a skill or a check on day one, not after it fails twice. | Would change | `/open-pr` (#116) | 9 |
 | Run the database tests in CI. | Would change | Open follow-up from #104 | 9 |
-| A coordinator session that hands out ports and test order to worktree sessions. | Would change | Ziye's retro notes | 9 |
 
 ## Evidence to link
 
@@ -116,10 +116,10 @@ The draft is due Dec 12 so Ziye has two days to edit before the post goes live o
 
 Questions for Ziye:
 
-- Will you write section 7 (worktrees and the Playwright MCP) yourself, or edit Barbara's draft of it?
-- Should section 7 name Orca, since it created the worktrees and ran the sessions?
-- dev.to under one account with both names, or each on our own?
-- Should the post mention #48 (the project digest), or only what has shipped by the time it goes live?
+- ~~Will you write section 7 (worktrees and the Playwright MCP) yourself, or edit Barbara's draft of it?~~ Answered: Ziye edits Barbara's draft.
+- ~~Should section 7 name Orca, since it created the worktrees and ran the sessions?~~ Answered: yes, name Orca.
+- ~~dev.to under one account with both names, or each on our own?~~ Answered: one account, Barbara's, with both names.
+- ~~Should the post mention #48 (the project digest), or only what has shipped by the time it goes live?~~ Answered: mention #48 only after it merges; Ziye will add it then.
 
 Next steps:
 

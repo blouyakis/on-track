@@ -3,10 +3,9 @@
 import { refresh } from "next/cache";
 import type { PlannedHoursFormState } from "@/app/planned-hours-form-state";
 import { parsePlannedHours } from "@/lib/planned-hours";
-import { canSetPlannedHours, type Membership } from "@/lib/visibility";
+import { loadMemberships } from "@/app/membership-lookup";
+import { canSetPlannedHours } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
-
-type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 const NOT_ALLOWED_MESSAGE =
   "Only the project's overseer can set a contributor's planned hours.";
@@ -23,41 +22,6 @@ function formError(value: string, message: string): PlannedHoursFormState {
 
 function fieldError(value: string, message: string): PlannedHoursFormState {
   return { status: "error", message: null, fieldError: message, value };
-}
-
-// The Supabase client is not typed against the schema yet, so each row is
-// checked here instead of being trusted. A role the app does not know is no
-// membership at all.
-function toMembership(row: unknown): Membership | null {
-  if (typeof row !== "object" || row === null) return null;
-  const { user_id, project_id, role } = row as Record<string, unknown>;
-  if (typeof user_id !== "string" || typeof project_id !== "string") {
-    return null;
-  }
-  if (role !== "contributor" && role !== "overseer") return null;
-  return { userId: user_id, projectId: project_id, role };
-}
-
-// The memberships of the signed-in user and of the contributor whose plan
-// is being set, in the requested project, looked up on the server. Members
-// of a project can read its memberships, so this needs no special access;
-// a user who is not a member reads none.
-async function loadMemberships(
-  supabase: SupabaseClient,
-  projectId: string,
-  userIds: string[],
-): Promise<Membership[]> {
-  const { data, error } = await supabase
-    .from("memberships")
-    .select("user_id, project_id, role")
-    .eq("project_id", projectId)
-    .in("user_id", userIds);
-
-  if (error) console.error("Loading memberships failed:", error.message);
-  if (!Array.isArray(data)) return [];
-  return data
-    .map(toMembership)
-    .filter((membership): membership is Membership => membership !== null);
 }
 
 // Sets, or clears, one contributor's planned hours. The project and the

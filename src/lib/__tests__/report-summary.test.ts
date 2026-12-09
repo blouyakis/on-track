@@ -254,3 +254,22 @@ describe("buildSummaryReport: a plain object", () => {
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
   });
 });
+
+// A removed contributor's hours still count, marked "(removed)" (#81).
+describe("buildSummaryReport: a removed contributor", () => {
+  test("their row is kept, marked (removed), and their hours count", () => {
+    const rita: ReportMember = { ...contributor("rita"), removed: true };
+    const report = buildSummaryReport(
+      input(
+        [contributor("ana"), rita],
+        [entry("ana", "2026-11-10", 3), entry("rita", "2026-11-11", 1)],
+      ),
+    );
+
+    expect(rowsOf(report)).toEqual([
+      ["ana@example.com", "3", "75%", "1"],
+      ["rita@example.com (removed)", "1", "25%", "1"],
+      ["Total", "4", "100%", "2"],
+    ]);
+  });
+});

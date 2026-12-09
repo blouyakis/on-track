@@ -5,6 +5,7 @@ import {
   type SummaryEntry,
 } from "./contribution-summary";
 import { filterEntries } from "./entry-filters";
+import { memberLabel } from "./member-label";
 import {
   ENTRY_TYPE_LABELS,
   isEntryType,
@@ -18,7 +19,8 @@ export type ReportMember = {
   userId: string;
   email: string;
   role: string;
-  // Set by #81 for a removed contributor; their entries still count.
+  // True for a removed contributor (#81): their entries still count, and
+  // they are named "email (removed)".
   removed?: boolean;
 };
 
@@ -85,7 +87,7 @@ const styles: TDocumentDefinitions["styles"] = {
  */
 export function buildSummaryReport(input: ReportInput): TDocumentDefinitions {
   const contributors = input.members.filter((m) => m.role === "contributor");
-  const emails = new Map(contributors.map((m) => [m.userId, m.email]));
+  const emails = new Map(contributors.map((m) => [m.userId, memberLabel(m)]));
 
   const entries: SummaryEntry[] = [];
   for (const entry of input.entries) {
@@ -204,7 +206,7 @@ function entryContent(entry: ReportEntry, author: string): Content {
  * still listed, as an unknown member.
  */
 export function buildDetailedReport(input: ReportInput): TDocumentDefinitions {
-  const emails = new Map(input.members.map((m) => [m.userId, m.email]));
+  const emails = new Map(input.members.map((m) => [m.userId, memberLabel(m)]));
   const entries = sortNewestFirst(filterEntries(input.entries, input.range));
 
   const content: Content[] = heading("Detailed report", input);

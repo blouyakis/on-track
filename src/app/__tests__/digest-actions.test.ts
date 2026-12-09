@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getProjectDigest } from "@/app/digest-actions";
-import { runDigestAgent } from "@/app/digest-agent";
+import { digestAgentAvailable, runDigestAgent } from "@/app/digest-agent";
 import { initialDigestState } from "@/app/digest-state";
 import { createClient } from "@/utils/supabase/server";
 
 // Both boundaries are mocked: the database layer (the Supabase client) and
 // the AI agent (digest-agent.ts, the only module that calls the model).
 vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
-vi.mock("@/app/digest-agent", () => ({ runDigestAgent: vi.fn() }));
+vi.mock("@/app/digest-agent", () => ({
+  runDigestAgent: vi.fn(),
+  digestAgentAvailable: vi.fn(() => true),
+}));
 
 const agent = vi.mocked(runDigestAgent);
 
@@ -353,6 +356,20 @@ describe("getProjectDigest: the order of the checks", () => {
 
   test("no API key: a readable message, and nothing counts", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const { rpc } = fakeSupabase();
+
+    const state = await ask();
+
+    expect(state).toMatchObject({
+      status: "error",
+      message: "The digest is not available right now. Try again later.",
+    });
+    expect(claimCalls(rpc)).toHaveLength(0);
+    expect(agent).not.toHaveBeenCalled();
+  });
+
+  test("the agent cannot run on this server: a readable message, and nothing counts", async () => {
+    vi.mocked(digestAgentAvailable).mockReturnValueOnce(false);
     const { rpc } = fakeSupabase();
 
     const state = await ask();

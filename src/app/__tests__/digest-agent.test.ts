@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   DIGEST_MODEL,
   DIGEST_TIMEOUT_MS,
+  digestAgentAvailable,
   runDigestAgent,
 } from "@/app/digest-agent";
 
@@ -202,5 +203,50 @@ describe("runDigestAgent", () => {
     ]);
     expect(logged).not.toContain("USER");
     expect(logged).not.toContain("SYSTEM");
+  });
+});
+
+// The Agent SDK runs Claude Code as a native binary from a per-platform
+// package. Where that binary is missing (for example a host that leaves it
+// out of the deployed function), the digest is unavailable and the request
+// is refused before a run is counted.
+describe("digestAgentAvailable", () => {
+  test("is true when the binary for this platform resolves", () => {
+    const resolve = vi.fn((id: string) => `/modules/${id}`);
+
+    expect(digestAgentAvailable(resolve, "darwin", "arm64")).toBe(true);
+    expect(resolve).toHaveBeenCalledWith(
+      "@anthropic-ai/claude-agent-sdk-darwin-arm64/claude",
+    );
+  });
+
+  test("is false when no binary resolves", () => {
+    const resolve = vi.fn(() => {
+      throw new Error("Cannot find module");
+    });
+
+    expect(digestAgentAvailable(resolve, "linux", "x64")).toBe(false);
+  });
+
+  test("on Linux, accepts the glibc or the musl build", () => {
+    const resolve = vi.fn((id: string) => {
+      if (!id.includes("-musl/")) throw new Error("Cannot find module");
+      return `/modules/${id}`;
+    });
+
+    expect(digestAgentAvailable(resolve, "linux", "x64")).toBe(true);
+    expect(resolve).toHaveBeenCalledWith(
+      "@anthropic-ai/claude-agent-sdk-linux-x64-musl/claude",
+    );
+  });
+
+  test("on Windows, looks for claude.exe", () => {
+    const resolve = vi.fn((id: string) => `/modules/${id}`);
+
+    digestAgentAvailable(resolve, "win32", "x64");
+
+    expect(resolve).toHaveBeenCalledWith(
+      "@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe",
+    );
   });
 });

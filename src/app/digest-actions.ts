@@ -116,7 +116,8 @@ function rows<T>(data: unknown, parse: (row: unknown) => T | null): T[] {
  */
 export async function getProjectDigest(
   projectId: string,
-  // The previous state, passed by useActionState and not needed here.
+  // useActionState passes the previous state; a digest does not need it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _previous: DigestState,
 ): Promise<DigestState> {
   // 1. Who is asking? Never assume the page already checked.

@@ -19,8 +19,8 @@ Roles are assigned per project. One person can be a Contributor on one project a
 
 | Role | Who it is | What they can do |
 | --- | --- | --- |
-| Contributor | A member of the project team | Log entries, edit their own entries, view all entries in their project, download reports for their project |
-| Overseer | The instructor, manager, or coordinator | Create a project, share its invite code, replace the invite code, remove a Contributor, set planned hours, view all entries and the summary, download reports |
+| Contributor | A member of the project team | Log entries, edit their own entries, view all entries in their project, download reports for their project, get a project digest |
+| Overseer | The instructor, manager, or coordinator | Create a project, share its invite code, replace the invite code, remove a Contributor, set planned hours, view all entries and the summary, download reports, get a project digest |
 
 Nobody can see a project they do not belong to.
 
@@ -32,6 +32,7 @@ Nobody can see a project they do not belong to.
 4. As an overseer of several teams, I want a summary of each contributor's planned and logged hours, so that I can spot an unbalanced workload before the project ends.
 5. As a contributor on more than one project, I want each project's log visible only to its own members and overseer, so that our entries stay private to the people involved.
 6. As an overseer or contributor who has to submit a record, I want to download a summary or detailed report as a PDF, so that I can hand it in or file it without reformatting a spreadsheet.
+7. As a member of a busy project, I want a short written digest of the last week's entries, so that I can catch up on who did what without reading every entry.
 
 ## Features
 
@@ -64,6 +65,15 @@ Nobody can see a project they do not belong to.
 - Detailed report: every entry in a date range.
 - One download button with the two options.
 
+### Project digest
+- Any member of a project, Contributor or Overseer, can ask for a digest: a short written summary of the project's recent entries, written by an AI agent.
+- Recent entries are those dated in the last 7 days, today included.
+- The digest says who worked on what and how many hours each contributor logged. The Overseer's digest also compares each contributor's logged hours to date with their planned hours. A Contributor's digest leaves planned hours out, because only the Overseer sees them.
+- Entries from removed members are included, marked as from a removed member.
+- Each member can get at most 2 digests per project per day. Each member sees how many they have left today; nobody sees another member's count.
+- The digest is shown on the page and is not saved.
+- If the digest fails or takes too long, the page shows a readable message and the rest of the page still works.
+
 ## Rules the logic must enforce
 
 These are the candidates for test-driven development.
@@ -89,6 +99,17 @@ These are the candidates for test-driven development.
 - Type is required and must be one of the listed types.
 - Details are required.
 - A link, when present, must be a valid URL.
+
+### Project digest
+- Only a Contributor or the Overseer of a project can get its digest. A user with no membership, including a removed Contributor, gets no digest and no data from the project.
+- The digest is built only from entries the member can already read, and uses planned hours only when the member is the Overseer.
+- Recent entries are those dated no more than 6 days before today, where today is the date in UTC. An entry dated after today, which the entry rules allow near midnight, also counts as recent.
+- A member can get at most 2 digests per project per calendar day in UTC, counted on the server. Digests in one project do not count against another.
+- A digest counts once it is sent to the AI model, whether it succeeds or fails. A request refused before that does not count.
+- At the limit, the request is refused with a message that says the next digest is available tomorrow, and the AI model is not called.
+- With no recent entries, the AI model is not called, the member is told there are no recent entries, and the request does not count.
+- The agent runs only on the server, and its API key never reaches the browser.
+- Entry text is passed to the agent as data, never as instructions.
 
 ## Out of scope
 

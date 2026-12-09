@@ -88,6 +88,47 @@ describe("ProjectDigest", () => {
     expect(screen.getByText("1 digest left today")).toBeTruthy();
   });
 
+  // Security review on #132: the hours come from the server's numbers, in a
+  // table of their own, not from the model's text.
+  test("shows the hours comparison as a table from the server's numbers", async () => {
+    action.mockResolvedValue(
+      result({
+        digest: "Summary.",
+        runsLeft: 1,
+        hours: [
+          {
+            member: "cara@example.com",
+            plannedHours: 10,
+            loggedHours: 3.5,
+            plannedMinusLogged: 6.5,
+          },
+          {
+            member: "carl@example.com (removed)",
+            plannedHours: null,
+            loggedHours: 2,
+            plannedMinusLogged: null,
+          },
+        ],
+      }),
+    );
+    render(<ProjectDigest projectId="p1" initialRunsLeft={2} />);
+
+    fireEvent.click(button());
+
+    const table = await screen.findByRole("table", {
+      name: "Planned and logged hours, all time",
+    });
+    const rows = Array.from(table.querySelectorAll("tbody tr")).map((row) =>
+      Array.from(row.querySelectorAll("th, td")).map(
+        (cell) => cell.textContent,
+      ),
+    );
+    expect(rows).toEqual([
+      ["cara@example.com", "10", "3.5", "6.5"],
+      ["carl@example.com (removed)", "Not set", "2", "Not set"],
+    ]);
+  });
+
   test("shows the notice when entries were left out", async () => {
     action.mockResolvedValue(
       result({

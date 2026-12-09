@@ -1,3 +1,6 @@
+import { existsSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -248,5 +251,49 @@ describe("digestAgentAvailable", () => {
     expect(resolve).toHaveBeenCalledWith(
       "@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe",
     );
+  });
+});
+
+// Security review on #132: the subprocess gets its own private folder for
+// each run, not the shared temp folder, and the folder is removed after.
+describe("runDigestAgent: the agent's folder", () => {
+  test("is a new private folder under the temp folder, used as cwd, HOME and TMPDIR", async () => {
+    let seen: { cwd?: string; home?: string; mode?: number } = {};
+    queryMock.mockImplementation(({ options }) => {
+      const cwd = options?.cwd;
+      seen = {
+        cwd,
+        home: options?.env?.HOME,
+        mode: cwd ? statSync(cwd).mode & 0o777 : undefined,
+      };
+      expect(options?.env?.TMPDIR).toBe(cwd);
+      return fakeRun([success("ok")]);
+    });
+
+    await runDigestAgent(request);
+
+    expect(seen.cwd).not.toBe(tmpdir());
+    expect(seen.cwd?.startsWith(join(tmpdir(), "ontrack-digest-"))).toBe(true);
+    expect(seen.home).toBe(seen.cwd);
+    expect(seen.mode).toBe(0o700);
+  });
+
+  test("is different for each run and removed afterwards, also on failure", async () => {
+    const folders: string[] = [];
+    queryMock.mockImplementation(({ options }) => {
+      if (options?.cwd) folders.push(options.cwd);
+      return fakeRun([]);
+    });
+
+    await runDigestAgent(request);
+    queryMock.mockImplementationOnce(({ options }) => {
+      if (options?.cwd) folders.push(options.cwd);
+      throw new Error("spawn failed");
+    });
+    await runDigestAgent(request);
+
+    expect(folders).toHaveLength(2);
+    expect(folders[0]).not.toBe(folders[1]);
+    expect(folders.some((folder) => existsSync(folder))).toBe(false);
   });
 });

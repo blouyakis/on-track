@@ -19,7 +19,7 @@ Roles are assigned per project. One person can be a Contributor on one project a
 
 | Role | Who it is | What they can do |
 | --- | --- | --- |
-| Contributor | A member of the project team | Log entries, edit their own entries, view all entries in their project, download reports for their project, get a project digest |
+| Contributor | A member of the project team | Log entries, edit their own entries, view all entries in their project, download reports for their project, see every member's planned hours, get a project digest |
 | Overseer | The instructor, manager, or coordinator | Create a project, share its invite code, replace the invite code, remove a Contributor, set planned hours, view all entries and the summary, download reports, get a project digest |
 
 Nobody can see a project they do not belong to.
@@ -68,11 +68,12 @@ Nobody can see a project they do not belong to.
 ### Project digest
 - Any member of a project, Contributor or Overseer, can ask for a digest: a short written summary of the project's recent entries, written by an AI agent.
 - Recent entries are those dated in the last 7 days, today included.
-- The digest says who worked on what, and compares each contributor's logged hours with their planned hours, using the same numbers as the Overseer dashboard and the summary report. This is the same for a Contributor and the Overseer.
+- The digest says who worked on what in the recent entries. It also compares each contributor's all-time logged hours with their planned hours, the same numbers as the Overseer dashboard. The 7-day window decides only which entries the digest describes, not the hours it compares. This is the same for a Contributor and the Overseer.
 - Entries from removed members are included, marked as from a removed member.
 - Each member can get at most 2 digests per project per day. Each member sees how many they have left today; nobody sees another member's count.
 - The digest is shown on the page and is not saved.
 - If the digest fails or takes too long, the page shows a readable message and the rest of the page still works.
+- To write the digest, the text of the recent entries is sent to an external AI provider.
 
 ## Rules the logic must enforce
 
@@ -87,6 +88,7 @@ These are the candidates for test-driven development.
 - The Overseer can remove a Contributor, but not themselves.
 - A removed Contributor is treated as having no membership: they get no data from the project, including its name, and cannot add, edit or delete entries.
 - Replacing the invite code makes the old code join nothing, with the same answer as a code that never existed.
+- Every member of a project, Contributor or Overseer, can read the planned hours of every member of that project. Only the Overseer can set them.
 
 ### Contribution summary
 - Logged hours per contributor equal the sum of that contributor's entry hours in the date range.
@@ -102,14 +104,19 @@ These are the candidates for test-driven development.
 
 ### Project digest
 - Only a Contributor or the Overseer of a project can get its digest. A user with no membership, including a removed Contributor, gets no digest and no data from the project.
-- The digest is built only from entries and planned hours the member can already read.
+- The digest is built only from this project's entries and planned hours that the member can already read. The agent gets no other data.
+- The digest compares each contributor's logged hours across all dates with their planned hours, the same numbers as the Overseer dashboard. The 7-day window decides only which entries the digest describes.
 - Recent entries are those dated today or in the 6 days before, by entry date. Today is the same as for entries: the date at UTC+14.
 - A member can get at most 2 digests per project per day, counted on the server. A day starts at 00:00 UTC+14, the same "today" as for entries. Digests in one project do not count against another.
-- A digest counts once it is sent to the AI model, whether it succeeds or fails. A request refused before that does not count.
-- At the limit, the request is refused with a message that says the next digest is available tomorrow, and the AI model is not called.
-- With no recent entries, the AI model is not called, the member is told there are no recent entries, and the request does not count.
+- The limit holds even when requests arrive at the same time: with 1 digest left, two simultaneous requests give one digest and one refusal.
+- A digest counts once the request is sent to the AI model, including when the model returns an error or the request times out. A request that fails before it is sent does not count: a missing API key, a user who is not signed in or not a member, a member at the limit, or no recent entries.
+- With no recent entries, the AI model is not called, the member is told there are no recent entries, and the request does not count. This is checked before the limit, so a member at the limit with no recent entries is told there are no recent entries.
+- At the limit, the request is refused and the AI model is not called. The message does not name a day, for example: "You've used today's 2 digests. Try again after the daily reset."
+- If the AI model returns an error or does not answer in time, the member sees a readable message, and the rest of the page still works.
 - The agent runs only on the server, and its API key never reaches the browser.
+- The agent uses no tools and does not open links in entries.
 - Entry text is passed to the agent as data, never as instructions.
+- Prompts and digests are not written to logs.
 
 ## Out of scope
 

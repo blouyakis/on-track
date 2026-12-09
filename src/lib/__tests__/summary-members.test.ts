@@ -53,4 +53,29 @@ describe("toSummaryMembers", () => {
 
     expect(toSummaryMembers(odd, [])).toEqual([]);
   });
+
+  // A removed contributor stays in the summary, marked as removed, with
+  // their planned hours (#81).
+  test("keeps a removed contributor, marked as removed, with their planned hours", () => {
+    const withRemoved = [
+      ...members,
+      {
+        user_id: "rita",
+        email: "rita@example.com",
+        role: "contributor",
+        removed: true,
+      },
+    ];
+    const planned = [{ user_id: "rita", planned_hours: 8 }];
+
+    const result = toSummaryMembers(withRemoved, planned);
+
+    expect(result.find((m) => m.userId === "rita")).toEqual({
+      userId: "rita",
+      email: "rita@example.com",
+      plannedHours: 8,
+      removed: true,
+    });
+    expect(result.find((m) => m.userId === "cara")?.removed).toBeFalsy();
+  });
 });

@@ -19,10 +19,12 @@ import { createClient } from "@/utils/supabase/server";
 type MembershipRow = { project_id: string; role: string };
 
 // The Supabase client is not typed against the schema yet, so the row is
-// checked here instead of being trusted.
+// checked here instead of being trusted. A removed membership (#81) is no
+// membership; Row Level Security normally hides it already.
 function toMembership(row: unknown): MembershipRow | null {
   if (typeof row !== "object" || row === null) return null;
-  const { project_id, role } = row as Record<string, unknown>;
+  const { project_id, role, removed_at } = row as Record<string, unknown>;
+  if (removed_at !== null && removed_at !== undefined) return null;
   return typeof project_id === "string" && typeof role === "string"
     ? { project_id, role }
     : null;
@@ -39,7 +41,7 @@ async function loadMembership(
 ): Promise<MembershipRow | null> {
   const { data } = await supabase
     .from("memberships")
-    .select("project_id, role")
+    .select("project_id, role, removed_at")
     .eq("user_id", userId)
     .eq("project_id", projectId)
     .limit(1)

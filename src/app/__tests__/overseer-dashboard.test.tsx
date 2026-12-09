@@ -22,7 +22,12 @@ vi.mock("@/app/auth-actions", () => ({ signOut: vi.fn() }));
 const PROJECT_ID = "project-id";
 const OVERSEER = { id: "olivia-id", email: "olivia@example.com" };
 
-type MemberRow = { user_id: string; email: string; role: string };
+type MemberRow = {
+  user_id: string;
+  email: string;
+  role: string;
+  removed?: boolean;
+};
 type EntryRow = {
   author_id: string;
   entry_date: string;
@@ -59,7 +64,11 @@ const ok = (data: unknown): Result => ({ data, error: null });
 
 type FakeOptions = {
   user?: { id: string; email?: string } | null;
-  membership?: { project_id: string; role: string } | null;
+  membership?: {
+    project_id: string;
+    role: string;
+    removed_at?: string | null;
+  } | null;
   members?: Result;
   planned?: Result;
   entries?: Result;
@@ -455,5 +464,62 @@ describe("OverseerDashboard, the project name", () => {
       "Loading the project name failed:",
       "name query failed",
     );
+  });
+});
+
+// #81: a removed contributor's entries and planned hours still count,
+// marked "(removed)", and their planned hours cannot change until they
+// rejoin.
+describe("OverseerDashboard, a removed contributor", () => {
+  test("their row is kept and marked, their hours count, and their plan is read-only", async () => {
+    fakeSupabase({
+      members: ok([MEMBERS[0], { ...MEMBERS[1], removed: true }, MEMBERS[2]]),
+      planned: ok([
+        { user_id: "cara-id", planned_hours: 10 },
+        { user_id: "carl-id", planned_hours: 6 },
+      ]),
+    });
+
+    render(await OverseerDashboard(onProject()));
+
+    const carl = rowFor("carl@example.com (removed)");
+    // Carl logged 4 of the 8 hours: his hours and share still count.
+    expect(carl.getByText("4")).toBeTruthy();
+    expect(carl.getByText("50%")).toBeTruthy();
+    // Planned 6, so planned minus logged is 2, and the plan is shown as text.
+    expect(carl.getByText("6")).toBeTruthy();
+    expect(carl.getByText("2")).toBeTruthy();
+    expect(carl.queryByRole("spinbutton")).toBeNull();
+    // A current contributor still gets the form.
+    expect(
+      rowFor("cara@example.com").getByRole("spinbutton", {
+        name: "Planned hours for cara@example.com",
+      }),
+    ).toBeTruthy();
+  });
+});
+
+// Access is enforced twice (#81): the dashboard itself treats a removed
+// membership as none, whatever the database returns.
+describe("OverseerDashboard, a removed membership", () => {
+  test("gets the not-found answer and no summary is read", async () => {
+    const { from, rpc } = fakeSupabase({
+      membership: {
+        project_id: PROJECT_ID,
+        role: "overseer",
+        removed_at: "2026-12-07T10:00:00Z",
+      },
+    });
+
+    render(await OverseerDashboard(onProject()));
+
+    expect(
+      screen.getByText(
+        "This project does not exist, or you are not a member of it.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

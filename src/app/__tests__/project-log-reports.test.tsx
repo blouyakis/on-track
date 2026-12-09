@@ -67,13 +67,52 @@ function query(result: unknown) {
   return chain;
 }
 
-function fakeSupabase(role: string | null, membersFail = false) {
+// Planned hours as memberships returns them: numeric can arrive as text,
+// and an unset value is null.
+const PLANNED = [
+  { user_id: USER.id, planned_hours: "20.5" },
+  { user_id: "olga-id", planned_hours: null },
+  { user_id: "dan-id", planned_hours: null },
+];
+
+// memberships is read twice: the viewer's own membership, and every
+// membership's planned hours. The columns asked for tell them apart.
+// Every column list asked of memberships, so a test can see which reads ran.
+const membershipSelects = vi.fn();
+
+function membershipsQuery(
+  role: string | null,
+  plannedFail: boolean,
+  planned: readonly unknown[] = PLANNED,
+) {
+  const chain = query(null);
+  let columns = "";
+  chain.select = vi.fn((asked: string) => {
+    columns = asked;
+    membershipSelects(asked);
+    return chain;
+  });
+  chain.overrideTypes = vi.fn(() =>
+    Promise.resolve(
+      columns.includes("planned_hours")
+        ? plannedFail
+          ? { data: null, error: { message: "timeout" } }
+          : { data: planned, error: null }
+        : { data: role ? { project_id: PROJECT_ID, role } : null, error: null },
+    ),
+  );
+  return chain;
+}
+
+function fakeSupabase(
+  role: string | null,
+  membersFail = false,
+  plannedFail = false,
+  data: { members?: readonly unknown[]; planned?: readonly unknown[] } = {},
+) {
   const from = vi.fn((table: string) => {
     if (table === "memberships") {
-      return query({
-        data: role ? { project_id: PROJECT_ID, role } : null,
-        error: null,
-      });
+      return membershipsQuery(role, plannedFail, data.planned);
     }
     if (table === "projects") return query({ data: { name: "Capstone" } });
     return query({ data: ENTRIES, error: null });
@@ -83,7 +122,7 @@ function fakeSupabase(role: string | null, membersFail = false) {
       name === "project_members"
         ? membersFail
           ? { data: null, error: { message: "timeout" } }
-          : { data: MEMBERS, error: null }
+          : { data: data.members ?? MEMBERS, error: null }
         : { data: "K7QXM-2RDTP", error: null },
     ),
   );
@@ -139,16 +178,25 @@ describe("ProjectLog, the Reports section", () => {
     expect(screen.queryByText("Details of work-entry")).toBeNull();
     expect(ReportDownload).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalledWith("project_members", expect.anything());
+    // Planned hours are read only after the membership check.
+    expect(membershipSelects).not.toHaveBeenCalledWith(
+      expect.stringContaining("planned_hours"),
+    );
   });
 
-  test("is the last section of the page", async () => {
-    fakeSupabase("contributor");
+  // #115 moved the section from the bottom of the page to the top, so a
+  // report can be downloaded without scrolling past every entry.
+  test.each(["contributor", "overseer"] as const)(
+    "is the first section of the page for a %s",
+    async (role) => {
+      fakeSupabase(role);
 
-    render(await ProjectLog(onProject()));
+      render(await ProjectLog(onProject()));
 
-    const headings = screen.getAllByRole("heading", { level: 3 });
-    expect(headings[headings.length - 1].textContent).toBe("Reports");
-  });
+      const headings = screen.getAllByRole("heading", { level: 3 });
+      expect(headings[0].textContent).toBe("Reports");
+    },
+  );
 
   test("hands the form the project's name and every member, overseer included", async () => {
     fakeSupabase("overseer");
@@ -157,10 +205,74 @@ describe("ProjectLog, the Reports section", () => {
 
     expect(reportProps().projectName).toBe("Capstone");
     expect(reportProps().members).toEqual([
-      { userId: USER.id, email: USER.email, role: "contributor" },
-      { userId: "olga-id", email: "olga@example.com", role: "overseer" },
-      { userId: "dan-id", email: "dan@example.com", role: "contributor" },
+      {
+        userId: USER.id,
+        email: USER.email,
+        role: "contributor",
+        plannedHours: 20.5,
+      },
+      {
+        userId: "olga-id",
+        email: "olga@example.com",
+        role: "overseer",
+        plannedHours: null,
+      },
+      {
+        userId: "dan-id",
+        email: "dan@example.com",
+        role: "contributor",
+        plannedHours: null,
+      },
     ]);
+  });
+
+  // Contributors can read their project's memberships (Row Level Security),
+  // so the summary report shows planned hours to both roles.
+  test.each(["contributor", "overseer"])(
+    "hands a %s's form each contributor's planned hours",
+    async (role) => {
+      fakeSupabase(role);
+
+      render(await ProjectLog(onProject()));
+
+      expect(
+        reportProps().members.map((member) => member.plannedHours),
+      ).toEqual([20.5, null, null]);
+      expect(membershipSelects).toHaveBeenCalledWith("user_id, planned_hours");
+    },
+  );
+
+  // #81 marks a removed contributor; #115 adds planned hours. Both reach the
+  // reports, so the PDFs say "(removed)" and keep that contributor's plan.
+  test("hands the form a removed contributor marked removed, with their planned hours", async () => {
+    fakeSupabase("overseer", false, false, {
+      members: [MEMBERS[0], MEMBERS[1], { ...MEMBERS[2], removed: true }],
+      planned: [
+        ...PLANNED.slice(0, 2),
+        { user_id: "dan-id", planned_hours: 6 },
+      ],
+    });
+
+    render(await ProjectLog(onProject()));
+
+    expect(reportProps().members[2]).toEqual({
+      userId: "dan-id",
+      email: "dan@example.com",
+      role: "contributor",
+      plannedHours: 6,
+      removed: true,
+    });
+    expect(reportProps().members[0]).not.toHaveProperty("removed");
+  });
+
+  test("offers no report when the planned hours could not be loaded, since the summary would be wrong", async () => {
+    fakeSupabase("contributor", false, true);
+
+    render(await ProjectLog(onProject()));
+
+    expect(ReportDownload).not.toHaveBeenCalled();
+    expect(screen.getByText(/Reports are unavailable/)).toBeTruthy();
+    expect(screen.getByText("Details of work-entry")).toBeTruthy();
   });
 
   test("hands the form every entry, not only the ones the log's filters show", async () => {

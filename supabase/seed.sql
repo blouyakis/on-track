@@ -1,8 +1,9 @@
 -- Local development seed, loaded by `npx supabase db reset`.
 --
--- Two seeded users: a contributor on "Demo Project", and an overseer of
+-- Three seeded users: a contributor on "Demo Project", an overseer of
 -- "Overseen Demo Project", where the same contributor is the one
--- contributor. The emails and password below are LOCAL-ONLY demo
+-- contributor, and a second contributor on "Membership Demo Project", also
+-- overseen by the demo overseer, for the remove-and-rejoin path (#81). The emails and password below are LOCAL-ONLY demo
 -- credentials: they exist only in a database built from
 -- this file and protect nothing real. Never reuse them anywhere else, and
 -- never run this file against a hosted project.
@@ -248,3 +249,109 @@ values
     'Keep the report to one page.',
     'Share a draft by Friday.'
   );
+
+-- ---------------------------------------------------------------------------
+-- Membership demo (#81): a contributor of their own, on a project of its
+-- own, so the end-to-end test that removes and re-adds a contributor and
+-- replaces the invite code never touches what the other tests use
+-- ---------------------------------------------------------------------------
+--
+-- Same LOCAL-ONLY rules as the demo users above: these credentials exist
+-- only in a database built from this file. Never run this file against a
+-- hosted project.
+
+insert into auth.users (
+  instance_id,
+  id,
+  aud,
+  role,
+  email,
+  encrypted_password,
+  email_confirmed_at,
+  raw_app_meta_data,
+  raw_user_meta_data,
+  created_at,
+  updated_at,
+  confirmation_token,
+  recovery_token,
+  email_change,
+  email_change_token_new
+)
+values (
+  '00000000-0000-0000-0000-000000000000',
+  '55555555-5555-4555-8555-555555555555',
+  'authenticated',
+  'authenticated',
+  'demo.member@ontrack.local',
+  extensions.crypt('ontrack-local-demo', extensions.gen_salt('bf')),
+  now(),
+  '{"provider": "email", "providers": ["email"]}',
+  '{"name": "Demo Member"}',
+  now(),
+  now(),
+  '',
+  '',
+  '',
+  ''
+);
+
+insert into auth.identities (
+  id,
+  user_id,
+  provider_id,
+  provider,
+  identity_data,
+  last_sign_in_at,
+  created_at,
+  updated_at
+)
+values (
+  gen_random_uuid(),
+  '55555555-5555-4555-8555-555555555555',
+  '55555555-5555-4555-8555-555555555555',
+  'email',
+  jsonb_build_object(
+    'sub', '55555555-5555-4555-8555-555555555555',
+    'email', 'demo.member@ontrack.local',
+    'email_verified', true
+  ),
+  now(),
+  now(),
+  now()
+);
+
+insert into public.projects (id, name, invite_code, created_by)
+values (
+  '66666666-6666-4666-8666-666666666666',
+  'Membership Demo Project',
+  'DEMO-MBRS',
+  '33333333-3333-4333-8333-333333333333'
+);
+
+insert into public.memberships (project_id, user_id, role, planned_hours)
+values
+  (
+    '66666666-6666-4666-8666-666666666666',
+    '33333333-3333-4333-8333-333333333333',
+    'overseer',
+    null
+  ),
+  (
+    '66666666-6666-4666-8666-666666666666',
+    '55555555-5555-4555-8555-555555555555',
+    'contributor',
+    6
+  );
+
+insert into public.entries (
+  project_id, author_id, entry_date, hours, type, details, link,
+  attendees, decisions, action_items
+)
+values (
+  '66666666-6666-4666-8666-666666666666',
+  '55555555-5555-4555-8555-555555555555',
+  '2026-11-18', 2.00, 'work',
+  'Drafted the membership page.',
+  null,
+  null, null, null
+);

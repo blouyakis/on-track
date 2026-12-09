@@ -13,7 +13,12 @@ const OVERSEER_ID = "overseer-from-session";
 const CONTRIBUTOR_ID = "contributor-id";
 const PROJECT_ID = "project-id";
 
-type MembershipRow = { user_id: string; project_id: string; role: string };
+type MembershipRow = {
+  user_id: string;
+  project_id: string;
+  role: string;
+  removed_at?: string | null;
+};
 
 const OVERSEER: MembershipRow = {
   user_id: OVERSEER_ID,
@@ -162,6 +167,26 @@ describe("setPlannedHours: who may set them", () => {
     const state = await submit("20", PROJECT_ID, "someone-else");
 
     expect(state.status).toBe("error");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  // While a contributor is removed (#81), their planned hours stay as they
+  // were until they rejoin.
+  test("the overseer cannot set them for a removed contributor", async () => {
+    const { rpc } = fakeSupabase({
+      memberships: [
+        OVERSEER,
+        { ...CONTRIBUTOR, removed_at: "2026-12-07T10:00:00Z" },
+      ],
+    });
+
+    const state = await submit("20");
+
+    expect(state).toMatchObject({
+      status: "error",
+      message:
+        "Only the project's overseer can set a contributor's planned hours.",
+    });
     expect(rpc).not.toHaveBeenCalled();
   });
 

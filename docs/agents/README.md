@@ -41,6 +41,8 @@ claude --agent security-reviewer \
 | Date | Reviewed | Result | Report |
 | --- | --- | --- | --- |
 | Nov 30, 2026 | PR #79 (project log filters, issue #22) at `7ab85e2` | No blocking findings, two non-blocking questions | [`security-reviewer-pr-79.md`](security-reviewer-pr-79.md) |
+| Dec 7 and 8, 2026 | PR #118 (Reports at the top and PDF polish, issue #115): up to `e5616af`, then `e5616af..9fb0337` (addendum 1) and `9fb0337..e1578c3` (addendum 2, the planned-hours read) | No blocking findings. One question on font provenance (answered with upstream checksums), one on contributors seeing planned hours (intended), two test suggestions (one done, one left for a follow-up) | [`security-reviewer-pr-118.md`](security-reviewer-pr-118.md) |
+| Dec 7, 2026 | PR #119 (replace the invite code and remove a contributor, issue #81) at `41abb72` | No blocking findings, one non-blocking suggestion, fixed in the same PR | [`security-reviewer-pr-119.md`](security-reviewer-pr-119.md) |
 
 ### The first run in numbers
 
@@ -52,6 +54,6 @@ claude --agent security-reviewer \
 ### What was done with the two questions
 
 1. **Is email confirmation on in the hosted project?** The agent could not see the hosted settings, and the app now shows a member's email as their name. It is on, with the emails sent through the project's own mail account: the hosted project's public auth settings report that addresses are not confirmed automatically, and both sign-ups on production on Nov 30 were sent a confirmation email, with sign-in tried only after following its link (issue #28, PR #78).
-2. **A leaked invite code now also exposes members' emails.** Joining needs only the code, and nothing lets an overseer change a code or remove a member. PR #79 already says that members see each other's emails; the missing part is a way to recover from a leaked code. This is recorded as a known issue in the main README, and issue #81 is the follow-up: let the overseer replace a code and remove a member. A display name instead of the email is a separate decision.
+2. **A leaked invite code now also exposes members' emails.** Joining needs only the code, and nothing lets an overseer change a code or remove a member. PR #79 already says that members see each other's emails; the missing part is a way to recover from a leaked code. This is recorded as a known issue in the main README, and issue #81 is the follow-up: let the overseer replace a code and remove a member. PR #119 does that. A display name instead of the email is a separate decision.
 
 The report also lists what it did not check: the hosted database, the running app, and code the change does not touch.

@@ -14,6 +14,7 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type MembershipRow = {
   project_id: string;
   role: string;
+  removed_at?: string | null;
   projects: { name: string } | null;
 };
 
@@ -80,7 +81,7 @@ async function projects(supabase: SupabaseClient, userId: string) {
   // from the membership. The invite code is not asked for here.
   const { data, error } = await supabase
     .from("memberships")
-    .select("project_id, role, projects(name)")
+    .select("project_id, role, removed_at, projects(name)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .overrideTypes<MembershipRow[], { merge: false }>();
@@ -90,7 +91,13 @@ async function projects(supabase: SupabaseClient, userId: string) {
     return <p className={mutedClass}>Your projects could not be loaded.</p>;
   }
 
-  const rows = (data ?? []).filter((row) => row.projects !== null);
+  // A project the user was removed from (#81) is not listed. Row Level
+  // Security normally hides that row already.
+  const rows = (data ?? []).filter(
+    (row) =>
+      row.projects !== null &&
+      (row.removed_at === null || row.removed_at === undefined),
+  );
 
   if (rows.length === 0) {
     return <p className={mutedClass}>You are not a member of a project yet.</p>;

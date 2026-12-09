@@ -9,12 +9,12 @@ One published post, written by both of us, about building OnTrack with Claude Co
 - **Assignment:** deliverable 4 of 7, "Technical blog post (pair effort, published on Medium, dev.to, or similar)". It counts toward Documentation & Demo (15 points). The top band asks for a "published blog post with AI workflow insights".
 - **Issue #42 acceptance criteria:** Barbara writes the draft; Ziye edits it; it covers specific AI workflow insights (what worked, what did not, what we would change); it is published; the link is in the README and ready for the showcase form.
 - **Split:** Barbara drafts from this outline; Ziye edits and adds her sections (Playwright MCP, parallel worktrees, the coordinator idea). Both names go on the byline.
-- **Length:** about 1,500 to 2,000 words, a 7 to 9 minute read. That is room for about eight insights in the body; the rest go in a short list that links to the retrospective.
+- **Length:** about 1,500 to 2,000 words, a 7 to 9 minute read. That is room for about a dozen insights in the body; the rest go in a short list that links to the retrospective.
 - **Where:** dev.to (Markdown, code blocks and a canonical link work well). Medium is the fallback.
 
 ## Title and angle
 
-**Angle:** Claude Code wrote most of OnTrack's code; what made it trustworthy was the setup around it: rules it reads, hooks that run whether or not it remembers, skills that stop for approval, and two humans reviewing every pull request.
+**Angle:** Claude Code wrote most of OnTrack's code; what made it trustworthy was the setup around it: rules it reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
 
 Title options:
 
@@ -34,7 +34,7 @@ Nine sections. Each line is the point the section makes; the indented lines are 
    - Two people, Nov 17 to Dec 15, Next.js 16 + Supabase + Vercel. We used OnTrack to log our own project.
    - End with the claim: Claude wrote most of the code; the setup is what let us trust it. Back "most" with the AI-disclosure percentages from the pull requests.
 2. **The repo is the prompt: CLAUDE.md and the PRD** (Barbara, ~200 words)
-   - CLAUDE.md imports the PRD, whose "Rules the logic must enforce" are the test targets. It grew through both sprints instead of being written once (15 commits by Dec 2).
+   - CLAUDE.md imports the PRD, whose "Rules the logic must enforce" are the test targets. It grew through both sprints instead of being written once (14 commits by Dec 2).
    - Rules that mattered: pure functions in `src/lib/`, access enforced twice, never trust a role or id from the client.
    - A picture of the whole setup goes here (see "Evidence to link").
 3. **Guardrails that do not depend on Claude remembering: hooks** (Barbara, ~200 words)
@@ -75,7 +75,7 @@ These are the AI-workflow insights the rubric asks for. Each one comes from some
 | Worktrees isolate code but not the local database. | Did not work | Ziye's retro notes | 7 |
 | CI did not run the database tests, so the reviewer ran all 135 by hand; one run showed a migration relied on grants it did not restate. | Did not work | PR #119 review | 8 |
 | Steps that live only in our heads (pushing migrations, moving board cards, ticking criteria) slipped until a skill or a memory held them. | Did not work | Sprint 1 retro, `/open-pr` | 8 |
-| The AI review stopped when the console credit ran out, and nothing alerted us. | Did not work | Sprint 1 retro | 8 |
+| The AI review failed for a day when the console credit ran out, and a `@claude review` comment did not clear the failed check; re-running the job did. | Did not work | Sprint 1 retro | 8 |
 | We built a log tool and still back-filled about 90 entries in two days. The tool does not make the habit. | Did not work | Sprint 1 retro | 8 |
 | Where a session starts decides what it knows: started outside the repo, it did not load the skills; on an old branch, it loaded an old `/log`. | Did not work | Sprint 1 retro | list |
 | A required check can fail for a reason neither of us caused: a dev-only advisory blocked every merge for a day and a half. | Did not work | Sprint 1 retro (#88, #89) | list |

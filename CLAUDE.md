@@ -83,6 +83,7 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
   2. `feat:` write the minimum code that makes it pass.
   3. `refactor:` clean up with all tests still passing.
 - **Unit tests** (Vitest) cover the pure functions in `src/lib/`. Each rule in the PRD's "Rules the logic must enforce" section has at least one test, including the edge cases it names.
+- **Property tests** (fast-check, `*.property.test.ts`): write one when a rule in `src/lib/` must hold for every input, such as a sum, a range or an access check, and example tests cover only chosen cases.
 - **Integration tests** (Vitest) cover server actions and route handlers, with the database layer mocked at the boundary.
 - **Component tests** (React Testing Library) cover forms and conditional rendering by role.
 - **End-to-end tests** (Playwright) cover one full path per role.

@@ -17,6 +17,7 @@ import {
 import { memberLabel } from "@/lib/member-label";
 import { dashboardPath, projectPath } from "@/lib/project-path";
 import { sortNewestFirst } from "@/lib/sort-entries";
+import { toSummaryMembers, type PlannedHoursRow } from "@/lib/summary-members";
 import {
   canManageMembers,
   canModifyEntry,
@@ -68,6 +69,17 @@ function toMember(row: unknown): MemberRow | null {
     typeof role === "string"
     ? { user_id, email, role, removed: removed === true }
     : null;
+}
+
+// A memberships row read for its planned hours, checked like toMember.
+// numeric can arrive as text; toSummaryMembers converts it.
+function toPlannedHours(row: unknown): PlannedHoursRow | null {
+  if (typeof row !== "object" || row === null) return null;
+  const { user_id, planned_hours } = row as Record<string, unknown>;
+  if (typeof user_id !== "string") return null;
+  return typeof planned_hours === "number" || typeof planned_hours === "string"
+    ? { user_id, planned_hours }
+    : { user_id, planned_hours: null };
 }
 
 // Reads the session cookie, the project in the URL and the filters in its
@@ -148,8 +160,8 @@ async function projectContent(
   const showDashboardLink = canViewSummary(userId, projectId, memberships);
   const showMemberControls = canManageMembers(userId, projectId, memberships);
 
-  const [projectResult, entriesResult, inviteCode, members] = await Promise.all(
-    [
+  const [projectResult, entriesResult, inviteCode, members, plannedResult] =
+    await Promise.all([
       supabase
         .from("projects")
         .select("name")
@@ -172,8 +184,19 @@ async function projectContent(
       // filter. Read only after the membership check above; the database
       // function checks the same thing again.
       loadMembers(supabase, projectId),
-    ],
-  );
+      // Each contributor's planned hours, for the summary report. Members
+      // can read their project's memberships (Row Level Security), so this
+      // works for contributors as well as the overseer.
+      supabase
+        .from("memberships")
+        .select("user_id, planned_hours")
+        .eq("project_id", projectId)
+        .overrideTypes<unknown[], { merge: false }>(),
+    ]);
+
+  if (plannedResult.error) {
+    console.error("Loading planned hours failed:", plannedResult.error.message);
+  }
 
   if (entriesResult.error) {
     console.error("Loading entries failed:", entriesResult.error.message);
@@ -215,6 +238,31 @@ async function projectContent(
   );
   const nothingMatches = allEntries.length > 0 && entries.length === 0;
 
+  // The reports need every member and the contributors' planned hours. If
+  // either could not be loaded, no report is offered, since it would be
+  // wrong; the log is still shown.
+  const plannedRows = Array.isArray(plannedResult.data)
+    ? plannedResult.data
+        .map(toPlannedHours)
+        .filter((row): row is PlannedHoursRow => row !== null)
+    : [];
+  const plannedHours = new Map(
+    toSummaryMembers(memberRows, plannedRows).map((c) => [
+      c.userId,
+      c.plannedHours,
+    ]),
+  );
+  const reportMembers =
+    members === null || plannedResult.error
+      ? null
+      : members.map((member) => ({
+          userId: member.user_id,
+          email: member.email,
+          role: member.role,
+          plannedHours: plannedHours.get(member.user_id) ?? null,
+          ...(member.removed ? { removed: true } : {}),
+        }));
+
   return (
     <div className="flex flex-col gap-10">
       <h2 className="text-xl font-semibold">
@@ -231,6 +279,28 @@ async function projectContent(
           </Link>
         </p>
       )}
+
+      {/* Both roles can download reports, so the control sits at the top,
+          above the long log. They are built in the browser from the members
+          and every entry read above, after the membership check, so they
+          hold nothing this user cannot already see. */}
+      <section aria-labelledby="reports" className="flex flex-col gap-4">
+        <h3 id="reports" className="text-lg font-medium">
+          Reports
+        </h3>
+        {reportMembers === null ? (
+          <p className={mutedClass}>
+            Reports are unavailable because the project&apos;s members could not
+            be loaded. Reload the page to try again.
+          </p>
+        ) : (
+          <ReportDownload
+            projectName={projectResult.data?.name ?? "Your project"}
+            members={reportMembers}
+            entries={allEntries}
+          />
+        )}
+      </section>
 
       {showInviteCode && (
         <section aria-labelledby="invite-code" className="flex flex-col gap-2">
@@ -304,32 +374,6 @@ async function projectContent(
             currentUserId={userId}
             authorEmails={authorEmails}
             editableEntryIds={editableEntryIds}
-          />
-        )}
-      </section>
-
-      {/* Both roles can download reports. They are built in the browser from
-          the members and every entry read above, after the membership
-          check, so they hold nothing this user cannot already see. */}
-      <section aria-labelledby="reports" className="flex flex-col gap-4">
-        <h3 id="reports" className="text-lg font-medium">
-          Reports
-        </h3>
-        {members === null ? (
-          <p className={mutedClass}>
-            Reports are unavailable because the project&apos;s members could not
-            be loaded. Reload the page to try again.
-          </p>
-        ) : (
-          <ReportDownload
-            projectName={projectResult.data?.name ?? "Your project"}
-            members={members.map((member) => ({
-              userId: member.user_id,
-              email: member.email,
-              role: member.role,
-              ...(member.removed ? { removed: true } : {}),
-            }))}
-            entries={allEntries}
           />
         )}
       </section>

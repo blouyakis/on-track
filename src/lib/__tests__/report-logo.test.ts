@@ -36,6 +36,12 @@ describe.each([
     expect(first).toMatchObject({ columnGap: 8 });
   });
 
+  // The 22pt Inter title from #118: 2pt down centres the logo on its
+  // capital letters, checked on a rendered PDF.
+  test("drops the logo 2pt so it centres on the 22pt title", () => {
+    expect(columns[0]).toMatchObject({ margin: [0, 2, 0, 0] });
+  });
+
   test("still reads the title first", () => {
     expect(textsOf(content)[0]).toBe(title);
   });

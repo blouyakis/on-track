@@ -13,7 +13,11 @@ const PROJECT_ID = "project-from-membership";
 
 type FakeOptions = {
   user?: { id: string } | null;
-  membership?: { project_id: string; role: string } | null;
+  membership?: {
+    project_id: string;
+    role: string;
+    removed_at?: string | null;
+  } | null;
   insertError?: { message: string } | null;
 };
 
@@ -450,5 +454,31 @@ describe("createEntry, validating the entry on the server", () => {
         link: "https://example.com/pr/1",
       }),
     );
+  });
+});
+
+// Access is enforced twice (#81): the action itself treats a removed
+// membership as none, whatever the database returns.
+describe("createEntry, a removed contributor", () => {
+  test("saves nothing", async () => {
+    const { insert, membershipQuery } = fakeSupabase({
+      membership: {
+        project_id: PROJECT_ID,
+        role: "contributor",
+        removed_at: "2026-12-07T10:00:00Z",
+      },
+    });
+
+    const state = await createEntry(
+      PROJECT_ID,
+      initialEntryFormState,
+      form(workEntry),
+    );
+
+    expect(membershipQuery.select).toHaveBeenCalledWith(
+      "project_id, role, removed_at",
+    );
+    expect(state.status).toBe("error");
+    expect(insert).not.toHaveBeenCalled();
   });
 });

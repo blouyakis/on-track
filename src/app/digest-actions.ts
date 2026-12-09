@@ -1,6 +1,6 @@
 "use server";
 
-import { runDigestAgent } from "@/app/digest-agent";
+import { digestAgentAvailable, runDigestAgent } from "@/app/digest-agent";
 import type { DigestState } from "@/app/digest-state";
 import { loadMemberships } from "@/app/membership-lookup";
 import { DIGEST_SYSTEM_PROMPT, digestUserMessage } from "@/lib/digest-prompt";
@@ -107,6 +107,37 @@ function rows<T>(data: unknown, parse: (row: unknown) => T | null): T[] {
     : [];
 }
 
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+// The API returns at most 1000 rows per request (`max_rows`), so the entries
+// are read page by page, ordered by id, until a page comes back empty, the
+// same as the overseer dashboard. Otherwise the all-time hours would not
+// match the dashboard's.
+const ENTRIES_PAGE_SIZE = 1000;
+
+async function loadAllEntries(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<{ data: unknown[] | null; error: { message: string } | null }> {
+  const all: unknown[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("entries")
+      .select(
+        "author_id, entry_date, hours, type, details, attendees, decisions, action_items, created_at",
+      )
+      .eq("project_id", projectId)
+      .order("id")
+      .range(all.length, all.length + ENTRIES_PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    const page: unknown = data;
+    if (!Array.isArray(page) || page.length === 0) {
+      return { data: all, error: null };
+    }
+    all.push(...page);
+  }
+}
+
 /**
  * Writes a short digest of the project's last 7 days for the signed-in
  * member (PRD "Project digest"). The project id is a request only: who is
@@ -140,12 +171,7 @@ export async function getProjectDigest(
   // 3. Only what this member can already read: the project's entries (Row
   // Level Security applies to this client), its members and planned hours.
   const [entriesResult, membersResult, plannedResult] = await Promise.all([
-    supabase
-      .from("entries")
-      .select(
-        "author_id, entry_date, hours, type, details, attendees, decisions, action_items, created_at",
-      )
-      .eq("project_id", projectId),
+    loadAllEntries(supabase, projectId),
     supabase.rpc("project_members", { p_project_id: projectId }),
     supabase
       .from("memberships")
@@ -170,10 +196,15 @@ export async function getProjectDigest(
   // and it does not count.
   if (input.recentCount === 0) return failure(NO_RECENT_MESSAGE, "empty");
 
-  // 5. No key: the request cannot be sent, so it does not count.
+  // 5. No key, or no way to run the agent on this server: the request
+  // cannot be sent, so it does not count.
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     console.error("The project digest has no API key configured.");
+    return failure(UNAVAILABLE_MESSAGE);
+  }
+  if (!digestAgentAvailable()) {
+    console.error("The project digest agent cannot run on this server.");
     return failure(UNAVAILABLE_MESSAGE);
   }
 

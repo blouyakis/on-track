@@ -272,3 +272,26 @@ describe("buildDetailedReport: long entries", () => {
     expect(JSON.stringify(report.content)).not.toContain('"unbreakable"');
   });
 });
+
+// A removed contributor's entries stay in the report, marked "(removed)"
+// (#81).
+describe("buildDetailedReport: a removed contributor", () => {
+  test("their entries are listed with the author marked (removed)", () => {
+    const report = buildDetailedReport({
+      ...input([entry("r1", { author_id: "rita" })]),
+      members: [
+        ...members,
+        {
+          userId: "rita",
+          email: "rita@example.com",
+          role: "contributor",
+          removed: true,
+        },
+      ],
+    });
+    const text = textsOf(report.content).join("");
+
+    expect(text).toContain("rita@example.com (removed)");
+    expect(text).toContain("Details of r1");
+  });
+});

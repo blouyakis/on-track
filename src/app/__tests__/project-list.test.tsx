@@ -213,3 +213,26 @@ describe("ProjectList, signed in", () => {
     expect(links.map((link) => link.textContent)).toEqual(["Capstone"]);
   });
 });
+
+// Access is enforced twice (#81): a project the user was removed from is
+// not listed, whatever the database returns.
+describe("ProjectList, a project the user was removed from", () => {
+  test("is not listed", async () => {
+    fakeSupabase({
+      memberships: [
+        ...MEMBERSHIPS,
+        {
+          project_id: "33333333-cccc-4ccc-8ccc-cccccccccccc",
+          role: "contributor",
+          removed_at: "2026-12-07T10:00:00Z",
+          projects: { name: "Old Team" },
+        },
+      ],
+    });
+
+    render(await ProjectList());
+
+    expect(screen.getByRole("link", { name: "Capstone" })).toBeTruthy();
+    expect(screen.queryByText("Old Team")).toBeNull();
+  });
+});

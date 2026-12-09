@@ -80,7 +80,11 @@ const PLANNED = [
 // Every column list asked of memberships, so a test can see which reads ran.
 const membershipSelects = vi.fn();
 
-function membershipsQuery(role: string | null, plannedFail: boolean) {
+function membershipsQuery(
+  role: string | null,
+  plannedFail: boolean,
+  planned: readonly unknown[] = PLANNED,
+) {
   const chain = query(null);
   let columns = "";
   chain.select = vi.fn((asked: string) => {
@@ -93,7 +97,7 @@ function membershipsQuery(role: string | null, plannedFail: boolean) {
       columns.includes("planned_hours")
         ? plannedFail
           ? { data: null, error: { message: "timeout" } }
-          : { data: PLANNED, error: null }
+          : { data: planned, error: null }
         : { data: role ? { project_id: PROJECT_ID, role } : null, error: null },
     ),
   );
@@ -104,9 +108,12 @@ function fakeSupabase(
   role: string | null,
   membersFail = false,
   plannedFail = false,
+  data: { members?: readonly unknown[]; planned?: readonly unknown[] } = {},
 ) {
   const from = vi.fn((table: string) => {
-    if (table === "memberships") return membershipsQuery(role, plannedFail);
+    if (table === "memberships") {
+      return membershipsQuery(role, plannedFail, data.planned);
+    }
     if (table === "projects") return query({ data: { name: "Capstone" } });
     return query({ data: ENTRIES, error: null });
   });
@@ -115,7 +122,7 @@ function fakeSupabase(
       name === "project_members"
         ? membersFail
           ? { data: null, error: { message: "timeout" } }
-          : { data: MEMBERS, error: null }
+          : { data: data.members ?? MEMBERS, error: null }
         : { data: "K7QXM-2RDTP", error: null },
     ),
   );
@@ -234,6 +241,29 @@ describe("ProjectLog, the Reports section", () => {
       expect(membershipSelects).toHaveBeenCalledWith("user_id, planned_hours");
     },
   );
+
+  // #81 marks a removed contributor; #115 adds planned hours. Both reach the
+  // reports, so the PDFs say "(removed)" and keep that contributor's plan.
+  test("hands the form a removed contributor marked removed, with their planned hours", async () => {
+    fakeSupabase("overseer", false, false, {
+      members: [MEMBERS[0], MEMBERS[1], { ...MEMBERS[2], removed: true }],
+      planned: [
+        ...PLANNED.slice(0, 2),
+        { user_id: "dan-id", planned_hours: 6 },
+      ],
+    });
+
+    render(await ProjectLog(onProject()));
+
+    expect(reportProps().members[2]).toEqual({
+      userId: "dan-id",
+      email: "dan@example.com",
+      role: "contributor",
+      plannedHours: 6,
+      removed: true,
+    });
+    expect(reportProps().members[0]).not.toHaveProperty("removed");
+  });
 
   test("offers no report when the planned hours could not be loaded, since the summary would be wrong", async () => {
     fakeSupabase("contributor", false, true);

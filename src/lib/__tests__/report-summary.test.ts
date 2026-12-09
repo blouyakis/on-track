@@ -382,3 +382,44 @@ describe("buildSummaryReport: a plain object", () => {
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
   });
 });
+
+// A removed contributor's hours still count, marked "(removed)" (#81).
+describe("buildSummaryReport: a removed contributor", () => {
+  test("their row is kept, marked (removed), and their hours count", () => {
+    const rita: ReportMember = { ...contributor("rita"), removed: true };
+    const report = buildSummaryReport(
+      input(
+        [contributor("ana"), rita],
+        [entry("ana", "2026-11-10", 3), entry("rita", "2026-11-11", 1)],
+      ),
+    );
+
+    expect(rowsOf(report)).toEqual([
+      ["ana@example.com", "Not set", "3", "Not set", "75%", "1"],
+      ["rita@example.com (removed)", "Not set", "1", "Not set", "25%", "1"],
+      ["Total", "Not set", "4", "Not set", "100%", "2"],
+    ]);
+  });
+
+  // #115: planned hours stay on a removed contributor's row, and count in
+  // the totals, as their logged hours do.
+  test("their planned hours and difference still show, and count in the totals", () => {
+    const rita: ReportMember = {
+      ...contributor("rita"),
+      removed: true,
+      plannedHours: 5,
+    };
+    const report = buildSummaryReport(
+      input(
+        [{ ...contributor("ana"), plannedHours: 4 }, rita],
+        [entry("ana", "2026-11-10", 3), entry("rita", "2026-11-11", 1)],
+      ),
+    );
+
+    expect(rowsOf(report)).toEqual([
+      ["ana@example.com", "4", "3", "1", "75%", "1"],
+      ["rita@example.com (removed)", "5", "1", "4", "25%", "1"],
+      ["Total", "9", "4", "5", "100%", "2"],
+    ]);
+  });
+});

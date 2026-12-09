@@ -151,7 +151,7 @@ npm run typecheck    # type check
 
 ## End-to-end tests
 
-The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved. The third covers the overseer path: the seeded overseer signs in, opens the dashboard of "Overseen Demo Project", checks the contributor's logged hours, share and entry counts, and sets their planned hours.
+The end-to-end tests live in `e2e/` and run with [Playwright](https://playwright.dev/) against a production build, never `next dev`. Vitest does not pick them up. The first test covers the contributor path: the seeded contributor signs in, adds an entry to "Demo Project", and sees it in the project log. The second posts an invalid entry before the page hydrates (the app's JavaScript bundles are blocked) and checks that nothing is saved. The third covers the overseer path: the seeded overseer signs in, opens the dashboard of "Overseen Demo Project", checks the contributor's logged hours, share and entry counts, and sets their planned hours. The fourth covers removing a contributor (#81), with a contributor and project of its own ("Membership Demo Project") so it never races the others: the overseer removes the contributor, once keeping the invite code and once replacing it; the contributor loses the project, the old code is refused, rejoining with the current code brings them back with their entry no longer marked "(removed)", and the overseer replaces the code.
 
 One-time setup:
 
@@ -318,10 +318,9 @@ Both happen in a production build.
 - **Cause (Next.js 16.4.6):** under `cacheComponents` the project page is partially prerendered, so Next.js answers the form post by resuming the prerender. React's resume API takes no form state, so `useActionState` renders its initial state, and the action's result is only in the RSC payload that hydration applies. The response carries `x-nextjs-prerender: 1`, and the posted and rendered `$ACTION_KEY` match, so the form's wiring is not the cause.
 - **Workaround:** none planned. The end-to-end test `e2e/rejected-entry-before-hydration.spec.ts` checks the part that does work: an invalid entry posted before hydration is rejected and nothing is saved.
 
-### An invite code cannot be changed, and a member cannot be removed ([#81](https://github.com/blouyakis/on-track/issues/81))
+### The project log and the PDF reports read at most 1000 entries ([#112](https://github.com/blouyakis/on-track/issues/112))
 
-Joining a project needs only its invite code, with no approval from the overseer. If a code is forwarded or leaked, anyone who has it can join as a contributor, and then reads the project's log and sees who its members are, including their email addresses once the log shows who logged each entry.
+The project page reads a project's entries in one request, and the Supabase API returns at most 1000 rows per request (`max_rows` in `supabase/config.toml`). In a project with more than 1000 entries, the log shows only the newest 1000, with no warning, and its filters search only those. The PDF reports are built from the same entries, so they would be incomplete too.
 
-- **No way to recover yet.** The overseer cannot replace the code or remove a member.
-- **Until then:** share an invite code only with the people who should join, and not in a public channel.
-- **Found by** the `security-reviewer` sub-agent in its first run (see `docs/agents/`).
+- **Not affected:** the overseer dashboard reads the entries page by page, so its totals are complete.
+- **Not planned for this project.** A class project team is very unlikely to reach 1000 entries in one project, so we have left it as a known issue. Fixing it means reading the entries page by page on the project page as well.

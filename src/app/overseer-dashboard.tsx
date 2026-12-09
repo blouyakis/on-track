@@ -10,6 +10,7 @@ import {
   type SummaryEntry,
 } from "@/lib/contribution-summary";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS, isEntryType } from "@/lib/entry-types";
+import { memberLabel } from "@/lib/member-label";
 import { projectPath } from "@/lib/project-path";
 import {
   toSummaryMembers,
@@ -24,21 +25,28 @@ import {
 import { createClient } from "@/utils/supabase/server";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
-type MembershipRow = { project_id: string; role: string };
+type MembershipRow = {
+  project_id: string;
+  role: string;
+  removed_at: string | null;
+};
 type ProjectRow = { name: string };
 
 const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 const cellClass = "px-3 py-2 align-top";
 
 // The membership row as the visibility rules in src/lib/ read it. A missing
-// row, or a role the app does not know, is no membership at all.
+// row, or a role the app does not know, is no membership at all. A removed
+// row (#81) is passed on as removed, which the rules also treat as none;
+// Row Level Security normally hides it already.
 function toMemberships(
   userId: string,
   row: MembershipRow | null,
 ): Membership[] {
   if (!row) return [];
   if (row.role !== "contributor" && row.role !== "overseer") return [];
-  return [{ userId, projectId: row.project_id, role: row.role }];
+  const removed = row.removed_at !== null && row.removed_at !== undefined;
+  return [{ userId, projectId: row.project_id, role: row.role, removed }];
 }
 
 // The Supabase client is not typed against the schema yet, so rows are
@@ -49,11 +57,11 @@ function isRecord(row: unknown): row is Record<string, unknown> {
 
 function toMember(row: unknown): ProjectMemberRow | null {
   if (!isRecord(row)) return null;
-  const { user_id, email, role } = row;
+  const { user_id, email, role, removed } = row;
   return typeof user_id === "string" &&
     typeof email === "string" &&
     typeof role === "string"
-    ? { user_id, email, role }
+    ? { user_id, email, role, removed: removed === true }
     : null;
 }
 
@@ -165,7 +173,7 @@ async function dashboardContent(
   // from their membership in it, looked up here.
   const { data: membership, error: membershipError } = await supabase
     .from("memberships")
-    .select("project_id, role")
+    .select("project_id, role, removed_at")
     .eq("user_id", userId)
     .eq("project_id", projectId)
     .limit(1)
@@ -257,7 +265,7 @@ async function dashboardContent(
     contributors,
     rowsOf(entriesResult.data, toSummaryEntry),
   );
-  const emails = new Map(contributors.map((c) => [c.userId, c.email]));
+  const byUser = new Map(contributors.map((c) => [c.userId, c]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -299,22 +307,30 @@ async function dashboardContent(
               </thead>
               <tbody>
                 {summary.contributors.map((row) => {
-                  const email = emails.get(row.userId) ?? "Unknown member";
+                  const member = byUser.get(row.userId);
+                  const email = member?.email ?? "Unknown member";
+                  // A removed contributor still counts, marked "(removed)".
+                  // Their planned hours cannot change until they rejoin.
+                  const removed = member?.removed === true;
                   return (
                     <tr
                       key={row.userId}
                       className="border-b border-zinc-200 dark:border-zinc-800"
                     >
                       <th scope="row" className={`${cellClass} font-medium`}>
-                        {email}
+                        {member ? memberLabel(member) : email}
                       </th>
                       <td className={cellClass}>
-                        <PlannedHoursForm
-                          projectId={projectId}
-                          contributorId={row.userId}
-                          contributorEmail={email}
-                          plannedHours={row.plannedHours}
-                        />
+                        {removed ? (
+                          (row.plannedHours ?? "Not set")
+                        ) : (
+                          <PlannedHoursForm
+                            projectId={projectId}
+                            contributorId={row.userId}
+                            contributorEmail={email}
+                            plannedHours={row.plannedHours}
+                          />
+                        )}
                       </td>
                       <td className={cellClass}>{row.loggedHours}</td>
                       <td className={cellClass}>

@@ -24,6 +24,43 @@ export type DigestAgentRequest = {
   timeoutMs?: number;
 };
 
+const BINARY_PACKAGE = "@anthropic-ai/claude-agent-sdk";
+
+// Resolved at run time from the app's node_modules. The module is fetched
+// with process.getBuiltinModule so the bundler leaves the lookup alone;
+// a bundled require.resolve of a computed name always fails.
+function defaultResolve(id: string): string {
+  const { createRequire } = process.getBuiltinModule("node:module");
+  return createRequire(`${process.cwd()}/`).resolve(id);
+}
+
+/**
+ * Whether the Agent SDK can start here. The SDK runs Claude Code as a native
+ * binary from a per-platform package, looked up the same way the SDK does.
+ * Where it is missing, for example in a deployed function that leaves it
+ * out, the digest is refused before a run is counted, because no request
+ * could be sent.
+ */
+export function digestAgentAvailable(
+  resolve: (id: string) => string = defaultResolve,
+  platform: string = process.platform,
+  arch: string = process.arch,
+): boolean {
+  const variants =
+    platform === "linux"
+      ? [`linux-${arch}`, `linux-${arch}-musl`]
+      : [`${platform}-${arch}`];
+  const binary = platform === "win32" ? "claude.exe" : "claude";
+  return variants.some((variant) => {
+    try {
+      resolve(`${BINARY_PACKAGE}-${variant}/${binary}`);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
 // Only fixed messages go to the server log, never the prompt, the entries,
 // the digest or what the SDK reports back (which can quote them).
 function logFailure(reason: "timeout" | "error"): void {

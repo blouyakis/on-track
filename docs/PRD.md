@@ -68,7 +68,7 @@ Nobody can see a project they do not belong to.
 ### Project digest
 - Any member of a project, Contributor or Overseer, can ask for a digest: a short written summary of the project's recent entries, written by an AI agent.
 - Recent entries are those dated in the last 7 days, today included.
-- The digest says who worked on what and how many hours each contributor logged. The Overseer's digest also compares each contributor's logged hours to date with their planned hours. A Contributor's digest leaves planned hours out, because only the Overseer sees them.
+- The digest says who worked on what, and compares each contributor's logged hours with their planned hours, using the same numbers as the Overseer dashboard and the summary report. This is the same for a Contributor and the Overseer.
 - Entries from removed members are included, marked as from a removed member.
 - Each member can get at most 2 digests per project per day. Each member sees how many they have left today; nobody sees another member's count.
 - The digest is shown on the page and is not saved.
@@ -102,9 +102,9 @@ These are the candidates for test-driven development.
 
 ### Project digest
 - Only a Contributor or the Overseer of a project can get its digest. A user with no membership, including a removed Contributor, gets no digest and no data from the project.
-- The digest is built only from entries the member can already read, and uses planned hours only when the member is the Overseer.
-- Recent entries are those dated no more than 6 days before today, where today is the date in UTC. An entry dated after today, which the entry rules allow near midnight, also counts as recent.
-- A member can get at most 2 digests per project per calendar day in UTC, counted on the server. Digests in one project do not count against another.
+- The digest is built only from entries and planned hours the member can already read.
+- Recent entries are those dated today or in the 6 days before, by entry date. Today is the same as for entries: the date at UTC+14.
+- A member can get at most 2 digests per project per day, counted on the server. A day starts at 00:00 UTC+14, the same "today" as for entries. Digests in one project do not count against another.
 - A digest counts once it is sent to the AI model, whether it succeeds or fails. A request refused before that does not count.
 - At the limit, the request is refused with a message that says the next digest is available tomorrow, and the AI model is not called.
 - With no recent entries, the AI model is not called, the member is told there are no recent entries, and the request does not count.

@@ -73,11 +73,12 @@ function describeRange(range: DateRange): string {
   return "All dates";
 }
 
-// The report title with the OnTrack logo to its left (#120).
+// The report title with the OnTrack logo to its left (#120). The 2pt top
+// margin centres the 26pt logo on the 22pt title's capital letters.
 function titleWithLogo(title: string): Content {
   return {
     columns: [
-      { svg: LOGO_SVG, width: 26, height: 26 },
+      { svg: LOGO_SVG, width: 26, height: 26, margin: [0, 2, 0, 0] },
       { text: title, style: "title", width: "*", margin: [0, 2, 0, 0] },
     ],
     columnGap: 8,

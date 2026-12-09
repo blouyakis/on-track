@@ -1,0 +1,27 @@
+// What the project digest action returns to the page. It lives outside
+// digest-actions.ts because a "use server" file may only export async
+// functions.
+
+export type DigestState = {
+  // idle: nothing asked yet. ready: a digest to show. empty: no recent
+  // entries, so nothing was written and nothing counted. limit: today's
+  // digests are used up. error: something failed; the message says what.
+  status: "idle" | "ready" | "empty" | "limit" | "error";
+  // The digest text, shown on the page only and never saved.
+  digest: string | null;
+  // Said with the digest when the input cap left entries out or shortened
+  // them.
+  notice: string | null;
+  message: string | null;
+  // This member's digests left today in this project, or null when the
+  // action did not learn a new count (the page keeps the one it shows).
+  runsLeft: number | null;
+};
+
+export const initialDigestState: DigestState = {
+  status: "idle",
+  digest: null,
+  notice: null,
+  message: null,
+  runsLeft: null,
+};

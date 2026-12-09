@@ -547,7 +547,7 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Topics discussed:** Ziye's answer to whether PR #119 is final; her plan for merging PR #119, PR #118 and PR #121; the PR #119 migration pushed to the hosted database.
 - **Decisions made:** Barbara proposed in entry 55 to push the PR #119 migration before the merge, with Ziye merging only after Barbara confirms, and Ziye agreed. Ziye confirmed that PR #119 is final and that she will not change its migration file again.
 - **Action items (owner):** Barbara: push the PR #119 migration and tell Ziye (done; see Notes). Ziye: merge PR #119. Ziye's steps for PR #118 and PR #121 after it are already action items in entry 55. Ziye's work on #46 and #48 is already an action item in entries 54 and 55; for #48 she will open a PRD issue as well as the PR, like #107 and PR #108.
-- **Notes:** Completed: Barbara pushed the PR #119 migration to the hosted database, `migration list --remote` shows it, and at 17:04 she told Ziye to merge. This answers the question left open in entry 55. PR #119 was still open when this entry was written. Blockers: none.
+- **Notes:** Completed: Barbara pushed the PR #119 migration to the hosted database after a dry run, `migration list --remote` shows it, and at 17:04 she told Ziye to merge. This answers the question left open in entry 55. PR #119 was still open when this entry was written. Blockers: none.
 
 ### 57 · 2026-12-08 · Async update
 

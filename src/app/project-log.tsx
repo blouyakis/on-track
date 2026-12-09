@@ -161,48 +161,43 @@ async function projectContent(
   const showDashboardLink = canViewSummary(userId, projectId, memberships);
   const showMemberControls = canManageMembers(userId, projectId, memberships);
 
-  const [
-    projectResult,
-    entriesResult,
-    inviteCode,
-    members,
-    plannedResult,
-    digestRunsLeft,
-  ] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("name")
-      .eq("id", projectId)
-      .maybeSingle()
-      .overrideTypes<ProjectRow, { merge: false }>(),
-    supabase
-      .from("entries")
-      .select(
-        "id, author_id, entry_date, hours, type, details, link, attendees, decisions, action_items, created_at",
-      )
-      .eq("project_id", projectId)
-      .order("entry_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .overrideTypes<EntryRow[], { merge: false }>(),
-    // Asked for only when the rules say this user may see it. The database
-    // function checks the same thing again.
-    showInviteCode ? loadInviteCode(supabase, projectId) : null,
-    // Who is on the project, for the name on each entry and the contributor
-    // filter. Read only after the membership check above; the database
-    // function checks the same thing again.
-    loadMembers(supabase, projectId),
-    // Each contributor's planned hours, for the summary report. Members
-    // can read their project's memberships (Row Level Security), so this
-    // works for contributors as well as the overseer.
-    supabase
-      .from("memberships")
-      .select("user_id, planned_hours")
-      .eq("project_id", projectId)
-      .overrideTypes<unknown[], { merge: false }>(),
-    // This member's own digests left today (#48). The database function
-    // counts only the caller's runs.
-    loadDigestRunsLeft(supabase, projectId),
-  ]);
+  // This member's own digests left today (#48), read alongside the rest.
+  // The database function counts only the caller's runs.
+  const digestRunsLeftPromise = loadDigestRunsLeft(supabase, projectId);
+  const [projectResult, entriesResult, inviteCode, members, plannedResult] =
+    await Promise.all([
+      supabase
+        .from("projects")
+        .select("name")
+        .eq("id", projectId)
+        .maybeSingle()
+        .overrideTypes<ProjectRow, { merge: false }>(),
+      supabase
+        .from("entries")
+        .select(
+          "id, author_id, entry_date, hours, type, details, link, attendees, decisions, action_items, created_at",
+        )
+        .eq("project_id", projectId)
+        .order("entry_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .overrideTypes<EntryRow[], { merge: false }>(),
+      // Asked for only when the rules say this user may see it. The database
+      // function checks the same thing again.
+      showInviteCode ? loadInviteCode(supabase, projectId) : null,
+      // Who is on the project, for the name on each entry and the contributor
+      // filter. Read only after the membership check above; the database
+      // function checks the same thing again.
+      loadMembers(supabase, projectId),
+      // Each contributor's planned hours, for the summary report. Members
+      // can read their project's memberships (Row Level Security), so this
+      // works for contributors as well as the overseer.
+      supabase
+        .from("memberships")
+        .select("user_id, planned_hours")
+        .eq("project_id", projectId)
+        .overrideTypes<unknown[], { merge: false }>(),
+    ]);
+  const digestRunsLeft = await digestRunsLeftPromise;
 
   if (plannedResult.error) {
     console.error("Loading planned hours failed:", plannedResult.error.message);
@@ -419,13 +414,20 @@ async function loadDigestRunsLeft(
   supabase: SupabaseClient,
   projectId: string,
 ): Promise<number | null> {
-  const { data, error } = await supabase.rpc("digest_runs_left", {
-    p_project_id: projectId,
-  });
-  const runsLeft: unknown = data;
+  // Started before the other reads and awaited after them, so it never
+  // rejects: a failure only hides the count.
+  try {
+    const { data, error } = await supabase.rpc("digest_runs_left", {
+      p_project_id: projectId,
+    });
+    const runsLeft: unknown = data;
 
-  if (error) console.error("Loading digests left failed:", error.message);
-  return typeof runsLeft === "number" ? runsLeft : null;
+    if (error) console.error("Loading digests left failed:", error.message);
+    return typeof runsLeft === "number" ? runsLeft : null;
+  } catch {
+    console.error("Loading digests left failed.");
+    return null;
+  }
 }
 
 // The members of the project, or null when they cannot be loaded.

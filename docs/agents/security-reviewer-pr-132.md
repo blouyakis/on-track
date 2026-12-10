@@ -2,10 +2,11 @@
 
 - **Reviewed:** pull request [#132](https://github.com/blouyakis/on-track/pull/132), `feat/48-project-digest`, in two runs:
   1. the first run, `069cf86..f30e55f` (merge base with `main` to the head at the time);
-  2. the addendum, `f30e55f..ed0748c` (the test and fix commits for findings 1 and 2).
+  2. the addendum, `f30e55f..ed0748c` (the test and fix commits for findings 1 and 2);
+  3. addendum 2, the non-merge commits `2178aef..1082aec` after the merge of `main` (`8d10ed2`): `server-only`, the `next.config.ts` tracing include for Vercel Large functions, the property tests and the README.
 
-  The commit after `ed0748c` adds only this report.
-- **Run:** Dec 9, 2026, as a sub-agent of the Claude Code session (an Orca worker) that wrote the pull request, with read-only commands. The addendum is a second turn of the same sub-agent.
+  The commits after `ed0748c` and before `2178aef` are this report and the merge of `main`.
+- **Run:** Dec 9, 2026 (first run and addendum) and Dec 10, 2026 (addendum 2, a fresh run), as a sub-agent of the Claude Code session (an Orca worker) that wrote the pull request, with read-only commands. The addendum is a second turn of the same sub-agent.
 - **What was done with the findings:** at the end of this page, below the agent's report.
 - **Below the line:** the agent's report and addendum as it returned them. Only the headings were adjusted to fit this page.
 
@@ -137,6 +138,34 @@ The model still writes a sentence on who is over or under plan, so an injected e
 - How the table looks and reads in a running app.
 - Everything listed under "Not checked" in the first run still applies.
 
+## Addendum 2 (`2178aef..1082aec`)
+
+**Verdict:** No blocking findings, and no non-blocking ones.
+
+### Checked and correct
+
+- **The Vitest alias stays out of the production build** (`vitest.config.mts`)
+  - The alias that points `server-only` to `empty.js` is only in the Vitest config. Nothing in `next.config.ts` or `tsconfig.json` loads that file.
+  - `tsconfig.json` maps only `@/*`.
+  - In the Next.js build, `server-only` resolves through its own package exports, so importing it from a client module still fails the build.
+- **`server-only` is the first import** of `src/app/digest-agent.ts`. Its only importer is `src/app/digest-actions.ts`, and a test checks that it stays first.
+- **Supply chain of `server-only`:**
+  - It is pinned exactly to `0.0.1`.
+  - `package-lock.json` resolves it to the npm registry tarball, with a sha512 integrity hash and no install scripts.
+  - The installed contents match the upstream React marker package. The lock file changes only in the root dependency list and that one entry.
+- **Tracing the binary exposes nothing** (`next.config.ts`)
+  - `outputFileTracingIncludes` adds files only to the server function's trace. Nothing goes into `public/` or the static output, so the binary cannot be downloaded from the site.
+  - The glob is limited to `./node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/**/*`, a published npm package locked with an integrity hash. No project files, env files or source get pulled in.
+  - The dashboard's function also gets the binary. That makes it bigger but opens no new access.
+- **No secrets:** the README names `ANTHROPIC_API_KEY` and `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` without values.
+- **The property test** uses only made-up data, and checks that an entry's `link` is never passed into the digest input.
+
+### Not checked
+
+- The `server-only` tarball's hash against the registry (read-only rules).
+- The Vercel side: whether `VERCEL_SUPPORT_LARGE_FUNCTIONS` is set, and whether the hosted function really includes the binary.
+- The linux-x64 binary itself, which is not installed on this macOS checkout.
+
 ---
 
 ## What was done with the findings
@@ -145,5 +174,5 @@ The model still writes a sentence on who is over or under plan, so an injected e
 - **Finding 2 (hours only in the model's prose):** fixed in the same commits. The digest now shows a "Planned and logged hours, all time" table from the server's numbers, and the prompt asks the model not to list them.
   - **Residual (addendum 3):** kept on purpose. The PRD says the digest compares each contributor's logged hours with their planned hours, so the digest keeps one sentence on it, with the table from code beside it as the check.
   - The ready-state test in `digest-actions.test.ts` now also expects the `hours` field. That is a change of the expected result, not a loosened assertion; it is said in the `4d00121` commit message and in the pull request.
-- **Finding 3 (`server-only`):** not done. The package is not installed, and adding it is a new dependency that needs asking first. The key still never reaches the browser: it has no `NEXT_PUBLIC_` prefix and is read only in the server action.
-- **Finding 4 (no cap across projects):** a question for the owner, listed in the pull request under "Before merging". A spending limit on the Anthropic key is the quickest guard; a cap across projects would need a PRD change first.
+- **Finding 3 (`server-only`):** fixed after the owner approved the package: `server-only@0.0.1`, pinned, imported first in `digest-agent.ts` (`2178aef`, `03f8b2a`, `0d8d404`). Addendum 2 checked it.
+- **Finding 4 (no cap across projects):** the owner keeps the PRD's limit as it is, per member per project, and sets a monthly spending limit on the Anthropic API key. That step is listed in the pull request under "Before merging".

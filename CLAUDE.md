@@ -17,7 +17,8 @@ The product spec is imported above from `docs/PRD.md`. Treat its "Rules the logi
 - **Styling:** Tailwind CSS v4, wired through the `@tailwindcss/turbopack` loader in `next.config.ts` (there is no PostCSS config).
 - **Database:** PostgreSQL on Supabase.
 - **Authentication:** Supabase Auth.
-- **Testing:** Vitest 5 with jsdom and React Testing Library; Playwright for end-to-end tests (added in Project 3).
+- **Testing:** Vitest 5 with jsdom and React Testing Library; Playwright for end-to-end tests (added in Project 3); pgTAP for database tests.
+- **PDF reports:** pdfmake 0.3.15, in the browser only. `src/components/download-pdf.ts` imports it dynamically on the first download, so it stays out of the page bundles, and pure functions in `src/lib/report-document.ts` build the document.
 - **Hosting:** Vercel, with a preview deploy per pull request.
 - **Runtime:** Node 26 (`.nvmrc`). npm is the package manager (`package-lock.json`).
 
@@ -36,12 +37,15 @@ npm run test:coverage # vitest run --coverage (text table + HTML report in cover
 npm run test:e2e     # playwright test (e2e/, against a production build on port 3100; needs the local Supabase stack)
 npx vitest run src/lib/__tests__/sanity.test.ts   # one file
 npx vitest run -t "test runner works"             # one test by name
+npx supabase start   # the local Supabase stack (Docker)
+npx supabase db reset # rebuild the local database from supabase/migrations/, then load supabase/seed.sql
+npx supabase test db # pgTAP tests in supabase/tests/database/ (local stack; not in CI yet)
 ```
 
 ## Architecture decisions
 
 1. **Business rules are pure functions in `src/lib/`.** Visibility, contribution summary, and entry validation take plain data and return plain data. They import nothing from React, Next.js, or Supabase, so they can be unit-tested without a server.
-2. **Roles are per project, not per user.** A membership record links a user to a project with the role `contributor` or `overseer`. Never store a role on the user.
+2. **Roles are per project, not per user.** A membership record links a user to a project with the role `contributor` or `overseer`. Never store a role on the user. When the overseer removes a contributor, the membership row stays with `removed_at` set, so their entries keep their author and still count. A removed membership counts as no membership everywhere: `private.project_role()`, which every Row Level Security policy and database function goes through, returns null for it, and the visibility functions in `src/lib/visibility.ts` treat a `removed` membership as none. Rejoining with the current invite code clears `removed_at` on the same row.
 3. **Access is enforced twice.** Server code calls the visibility functions in `src/lib/` before reading or writing, and Postgres Row Level Security enforces the same rules in the database. The UI hiding a button is never the only protection.
 4. **All input is validated on the server.** Client-side validation is for user experience only. Server actions and route handlers run the validation functions from `src/lib/` again.
 5. **Server Components by default.** Add `"use client"` only for components that need state, effects, or browser APIs.
@@ -75,6 +79,7 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 - Conventional Commit prefixes: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`.
 - Every change reaches `main` through a pull request reviewed by the other partner.
 - Pull request descriptions state the AI disclosure: percent AI-generated, tool used, and what human review was applied.
+- A pull request that adds a file to `supabase/migrations/` says "Adds a migration" in its description. Vercel does not run migrations, so the repo owner pushes it to the hosted database right after the merge (README, "Migrations on the hosted database"). If the migration also works with the code already on `main`, it can be pushed just before the merge instead, so production never runs new code against the old schema.
 
 ## Testing strategy
 
@@ -87,7 +92,8 @@ This repo runs Next.js 16.4 with `cacheComponents: true` and `partialPrefetching
 - **Integration tests** (Vitest) cover server actions and route handlers, with the database layer mocked at the boundary.
 - **Component tests** (React Testing Library) cover forms and conditional rendering by role.
 - **End-to-end tests** (Playwright) cover one full path per role.
-- **Coverage target:** 70% or higher overall, and close to 100% for `src/lib/`.
+- **Database tests** (pgTAP, in `supabase/tests/database/`) cover Row Level Security and every database function. A new table, policy or function gets a test that shows a contributor, a non-member and a signed-out visitor being refused where they should be. Run them with `npx supabase test db`; CI does not run them yet.
+- **Coverage:** `npm run test:coverage`, and so the `test` job in CI, fails below 70% overall or below 95% in `src/lib/`, for lines, statements, branches and functions (`vitest.config.mts`). Aim for close to 100% in `src/lib/`.
 - Run `npm test`, `npm run lint`, `npm run format:check`, and `npm run typecheck` before every commit.
 - The one exception is the red step: a `test:` commit that adds a failing test is expected to fail `npm test`, and may fail `npm run typecheck` only because the code under test does not exist yet. `npm run lint` and `npm run format:check` must still pass.
 - `npm run test:e2e` is not one of those four checks: it needs the local Supabase stack running with the seed loaded, plus a production build. Run it when a change touches a path the end-to-end tests cover; CI runs it on every pull request (the `e2e` job). Setup is in the README's "End-to-end tests" section.
@@ -123,6 +129,34 @@ Inspect them with `/hooks`. To turn them off for yourself, set `"disableAllHooks
 - **It reports and never edits.** Its tool list includes Bash so it can read diffs with `git` and `gh`. The tool list cannot limit Bash to those commands, so the read-only rule is in its instructions; the guard hook and the permission settings apply to it as well.
 
 Evidence of its runs is in `docs/agents/`.
+
+## Skills
+
+Three project skills live in `.claude/skills/`. All three set `disable-model-invocation: true`, so they run only when someone types them, and each lists the few commands it may run without asking in `allowed-tools`. Earlier versions of `/log` and `/add-feature` are kept in their `versions/` folders, and logs of real runs are in `docs/skills/`.
+
+- **`/log`** turns a pasted Slack thread into new entries at the end of `docs/communication-log.md`, and for a standup also writes its file in `docs/sprints/sprint-N/standups/`. `/log fix N` corrects an existing entry. It shows everything for approval before writing a file, and never commits. Keep one open pull request for the communication log at a time.
+- **`/add-feature <issue>`** takes one issue from the board to a pull request: it reads the issue, creates the branch, commits a failing test, the implementation and a refactor for each acceptance criterion, and opens the PR with the AI disclosure. It stops for approval after the plan and before the push, and never merges.
+- **`/open-pr`** pushes the checked-out branch and opens its pull request the same way every time: it checks the branch name and the four pre-commit checks, drafts the description (summary, the one closing keyword, "Adds a migration", acceptance criteria, AI disclosure), and pushes and opens the PR only after a yes. It then checks the closing reference and moves the issue's card to In Review. `/open-pr draft` opens a draft. It never merges and never changes the commits.
+
+## MCP servers
+
+`.mcp.json` configures two project MCP servers. Claude Code asks each person to approve them on first use.
+
+- **`playwright`** drives a real browser against the running app: navigate, fill in forms, click, read the page, take screenshots and read console messages. It runs locally, pinned to `@playwright/mcp@0.0.86`, with `--isolated`, and needs no keys.
+- **`vercel`** reads the app's deploys, build output and production runtime logs, at `https://mcp.vercel.com`. Each person signs in to Vercel with OAuth through `/mcp`, and the credentials stay outside the repo.
+
+A change to `.mcp.json` needs the security reviewer (see "Sub-agents"), and a new server is pinned to a version. Setup notes are in the README's "Claude Code setup" section.
+
+## Memory
+
+Claude Code's auto-memory keeps each person's notes for this project outside the repo, in `~/.claude/projects/<project folder>/memory/`, with an index, `MEMORY.md`, that loads at the start of every session.
+
+- **CLAUDE.md is for everyone:** rules, commands, architecture and conventions. It changes only through a reviewed pull request.
+- **Memory is for one person's working context:** reminders about work in progress, decisions that are not in the repo yet, and how that person likes to work. When a memory turns into a rule for both of us, move it here.
+- **Never put secrets, passwords, invite codes or what a connector returned in memory,** and don't save what the repo or its history already records.
+- **The memory folder depends on where the session starts.** A session started in a folder above the repo, or in another worktree, uses a different folder and does not load these notes.
+
+Evidence of auto-memory in use is in `docs/memory/`.
 
 ## Security
 

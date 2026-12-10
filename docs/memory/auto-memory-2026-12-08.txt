@@ -1,0 +1,71 @@
+# Claude Code auto-memory for this project, captured 2026-12-08
+# Location: ~/.claude/projects/<project folder>/memory/ (outside the repo; the folder name contains the home path, so it is shortened here)
+
+$ ls -1 memory/
+deploy-folder-after-119.md
+log-and-ontrack-together.md
+MEMORY.md
+working-rules.md
+
+$ cat memory/MEMORY.md
+- [Log and OnTrack together](log-and-ontrack-together.md) — remind Barbara to add OnTrack entries whenever the communication log is updated
+- [Working rules](working-rules.md) — Barbara's standing rules: draft-only messages, no commits unless asked, review format, closing keywords, handoff at wrap-up
+- [Deploy folder after #119](deploy-folder-after-119.md) — once #119 merges, put on-track-deploy back on origin/main
+
+$ cat memory/working-rules.md
+---
+name: working-rules
+description: "Barbara's standing rules for OnTrack sessions — reviews, PR text, commits, the log, and the end-of-session handoff"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: dbc8b1f1-9dfc-45f8-b5e1-5e77ddf98847
+  modified: 2026-12-08T22:20:48.375Z
+---
+
+- **Commits and messages:** draft messages to Ziye (GitHub `SeraphimHuang`, she/her) for Barbara to send. Don't commit or push unless she asks.
+- **Reviews:** C.L.E.A.R. with Conventional Comments labels, ending "Reviewed by Barbara with help from Claude Code."
+- **PR text:** never write close/fix/resolve before an issue number unless it should close that issue. Check `closingIssuesReferences` with GraphQL after creating or editing a PR.
+- **Logs, issues and PRs** hold project information only, nothing personal. Partner emails in OnTrack PDF exports are OK.
+- **Communication log:** only one open PR at a time (retro rule 4).
+- **End of session:** rewrite `~/Desktop/Northeastern/CS6983/on-track/session-handoff.md` (outside the repo, never committed), and remind Barbara to `/export` with a full path into that outer folder.
+
+**Why:** Barbara set these on 2026-12-06 in her start prompt, but the start prompt doesn't load in a session started inside the repo; this memory does.
+
+**How to apply:** follow them in every OnTrack session. Read the handoff file at the start and check it against GitHub. See [[log-and-ontrack-together]] for OnTrack entries.
+
+$ cat memory/log-and-ontrack-together.md
+---
+name: log-and-ontrack-together
+description: "Whenever Barbara adds communication log entries (/log), remind her to add the matching OnTrack entries at the same time"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: dbc8b1f1-9dfc-45f8-b5e1-5e77ddf98847
+  modified: 2026-12-08T22:20:50.313Z
+---
+
+When Barbara updates `docs/communication-log.md` (usually with `/log`), remind her to add the matching OnTrack entries on production in the same sitting.
+
+**Why:** Barbara asked for this on 2026-12-08. #30 requires every log entry to also be logged in OnTrack "as it happens", and the two drifted apart in Sprint 1.
+
+**Wording:** follow `~/Desktop/Northeastern/CS6983/on-track/ontrack-backfill-plan.md`. Details end "Hours estimated.", Attendees for meeting-style types are "Barbara, Ziye", and the link goes to the standup file, `docs/communication-log.md`, or the PR for a Work entry.
+
+**How to apply:** Any time a log entry or standup is written, end with a reminder (or offer the Chrome prompt) to enter the OnTrack entries: her own entries only, since Ziye logs hers. Pending as of 2026-12-08: her Dec 8 standup, to go on the draft log PR #122 (branch `docs/log-entries-52-55`), plus its OnTrack entry.
+
+$ cat memory/deploy-folder-after-119.md
+---
+name: deploy-folder-after-119
+description: "After PR #119 merges, remind Barbara to put the on-track-deploy worktree back on origin/main"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: dbc8b1f1-9dfc-45f8-b5e1-5e77ddf98847
+  modified: 2026-12-08T22:05:40.847Z
+---
+
+On 2026-12-08 Barbara pushed #119's migration from `on-track-deploy`, detached at `origin/feat/81-replace-code-remove-member`. Once Ziye merges #119, remind Barbara to run `git fetch origin && git switch --detach origin/main` in `on-track-deploy`, and then check production as both roles.
+
+**Why:** the deploy folder must sit on `main` before the next `db push` (see [[log-and-ontrack-together]] for the other pending reminder).
+
+**How to apply:** when Barbara says #119 has merged, give this reminder first.

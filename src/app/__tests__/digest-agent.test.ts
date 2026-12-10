@@ -297,3 +297,20 @@ describe("runDigestAgent: the agent's folder", () => {
     expect(folders.some((folder) => existsSync(folder))).toBe(false);
   });
 });
+
+// Security review on #132, finding 3: the module that reads the API key is
+// marked server-only, so importing it from a client module fails the build.
+describe("digest-agent.ts", () => {
+  test('imports "server-only" before anything else', async () => {
+    const { readFile } = await import("node:fs/promises");
+    const source = await readFile(
+      join(process.cwd(), "src/app/digest-agent.ts"),
+      "utf8",
+    );
+
+    const firstImport = source
+      .split("\n")
+      .find((line) => line.startsWith("import "));
+    expect(firstImport).toBe('import "server-only";');
+  });
+});

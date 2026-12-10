@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { getProjectDigest } from "@/app/digest-actions";
+import { POST } from "@/app/api/digest/[projectId]/route";
 import { digestAgentAvailable, runDigestAgent } from "@/app/digest-agent";
-import { initialDigestState } from "@/app/digest-state";
+import type { DigestState } from "@/app/digest-state";
 import { createClient } from "@/utils/supabase/server";
 
 // Both boundaries are mocked: the database layer (the Supabase client) and
@@ -172,8 +172,31 @@ function claimCalls(rpc: ReturnType<typeof fakeSupabase>["rpc"]) {
   return rpc.mock.calls.filter(([name]) => name === "claim_digest_run");
 }
 
-function ask(projectId = PROJECT_ID) {
-  return getProjectDigest(projectId, initialDigestState);
+const ORIGIN = "http://localhost:3000";
+
+function digestRequest(
+  projectId: string,
+  headers: Record<string, string> = { origin: ORIGIN, host: "localhost:3000" },
+): Request {
+  return new Request(`${ORIGIN}/api/digest/${projectId}`, {
+    method: "POST",
+    headers,
+  });
+}
+
+// Calls the route handler the way Next.js does, with the params as a promise.
+async function post(
+  projectId = PROJECT_ID,
+  headers?: Record<string, string>,
+): Promise<Response> {
+  return POST(digestRequest(projectId, headers), {
+    params: Promise.resolve({ projectId }),
+  });
+}
+
+async function ask(projectId = PROJECT_ID): Promise<DigestState> {
+  const response = await post(projectId);
+  return (await response.json()) as DigestState;
 }
 
 function sentMessage(): string {
@@ -196,7 +219,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("getProjectDigest: who can get one", () => {
+describe("POST /api/digest/[projectId]: who can get one", () => {
   test("nobody signed in: refused, and nothing is read, counted or sent", async () => {
     const { from, rpc } = fakeSupabase({ user: null });
 
@@ -276,7 +299,7 @@ describe("getProjectDigest: who can get one", () => {
   });
 });
 
-describe("getProjectDigest: what the agent gets", () => {
+describe("POST /api/digest/[projectId]: what the agent gets", () => {
   test("reads only this project's entries", async () => {
     const { tables } = fakeSupabase();
 
@@ -350,7 +373,7 @@ describe("getProjectDigest: what the agent gets", () => {
   });
 });
 
-describe("getProjectDigest: the order of the checks", () => {
+describe("POST /api/digest/[projectId]: the order of the checks", () => {
   test("no recent entries: told so, the model is not called and nothing counts", async () => {
     const { rpc } = fakeSupabase({
       entries: [entry({ entry_date: "2026-11-01" })],
@@ -481,7 +504,7 @@ describe("getProjectDigest: the order of the checks", () => {
   });
 });
 
-describe("getProjectDigest: the result", () => {
+describe("POST /api/digest/[projectId]: the result", () => {
   test("shows the digest with members' names put back, and the runs left", async () => {
     fakeSupabase({ claim: 1 });
 
@@ -596,5 +619,107 @@ describe("getProjectDigest: the result", () => {
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
     expect(logged).not.toContain("Built the digest button");
     expect(logged).not.toContain("SECRET DIGEST TEXT");
+  });
+});
+
+describe("POST /api/digest/[projectId]: HTTP", () => {
+  test("a digest is 200 JSON that no cache may store", async () => {
+    fakeSupabase();
+
+    const response = await post();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  test.each([
+    ["nobody signed in", { user: null }, 401],
+    ["a non-member", { user: { id: "stranger" }, memberships: [] }, 404],
+    ["at the limit", { claim: -1 }, 429],
+    ["no recent entries", { entries: [] }, 200],
+    ["the claim fails", { claimError: { message: "down" } }, 500],
+  ] as const)("%s: status %i", async (_name, options, status) => {
+    fakeSupabase(options as FakeOptions);
+
+    const response = await post();
+
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  test("no API key: 503", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    fakeSupabase();
+
+    expect((await post()).status).toBe(503);
+  });
+
+  test("a model error: 502, and a timeout: 504", async () => {
+    fakeSupabase();
+    agent.mockResolvedValueOnce({ ok: false, reason: "error" });
+    expect((await post()).status).toBe(502);
+
+    fakeSupabase();
+    agent.mockResolvedValueOnce({ ok: false, reason: "timeout" });
+    expect((await post()).status).toBe(504);
+  });
+});
+
+// A server action checks that the request comes from the app's own origin;
+// a route handler has to do it itself, or another site could make a
+// signed-in member's browser spend their digests.
+describe("POST /api/digest/[projectId]: same origin only", () => {
+  const forbidden = {
+    status: "error",
+    message: "The digest could not be made. Try again.",
+    digest: null,
+  };
+
+  test.each([
+    ["no Origin header", { host: "localhost:3000" }],
+    [
+      "another site's Origin",
+      { origin: "https://evil.example", host: "localhost:3000" },
+    ],
+    [
+      "a different port",
+      { origin: "http://localhost:4000", host: "localhost:3000" },
+    ],
+    ["an Origin that is not a URL", { origin: "null", host: "localhost:3000" }],
+    [
+      "a cross-site fetch",
+      {
+        origin: ORIGIN,
+        host: "localhost:3000",
+        "sec-fetch-site": "cross-site",
+      },
+    ],
+  ])(
+    "%s: 403, and nothing is read, counted or sent",
+    async (_name, headers) => {
+      const { from, rpc } = fakeSupabase();
+
+      const response = await post(PROJECT_ID, headers);
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject(forbidden);
+      expect(from).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+      expect(agent).not.toHaveBeenCalled();
+    },
+  );
+
+  test("compares against the forwarded host when a proxy sets one", async () => {
+    fakeSupabase();
+
+    const response = await post(PROJECT_ID, {
+      origin: "https://on-track.example",
+      host: "internal:3000",
+      "x-forwarded-host": "on-track.example",
+      "sec-fetch-site": "same-origin",
+    });
+
+    expect(response.status).toBe(200);
   });
 });

@@ -6,14 +6,17 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { getProjectDigest } from "@/app/digest-actions";
 import type { DigestState } from "@/app/digest-state";
 import { ProjectDigest } from "@/components/project-digest";
+import { requestProjectDigest } from "@/components/request-digest";
 
-// The server action is replaced: these tests cover what the section renders.
-vi.mock("@/app/digest-actions", () => ({ getProjectDigest: vi.fn() }));
+// The request to the digest route is replaced: these tests cover what the
+// section renders.
+vi.mock("@/components/request-digest", () => ({
+  requestProjectDigest: vi.fn(),
+}));
 
-const action = vi.mocked(getProjectDigest);
+const action = vi.mocked(requestProjectDigest);
 
 function result(overrides: Partial<DigestState>): DigestState {
   return {

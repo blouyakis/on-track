@@ -135,7 +135,7 @@ The project digest needs one more variable, which is a secret and stays on the s
 | ------------------- | ---------------------------------------------------------------------------------------------------- |
 | `ANTHROPIC_API_KEY` | An Anthropic API key for the digest's model (Claude Haiku 5.5). Never prefix it with `NEXT_PUBLIC_`. |
 
-Without it the app works as before, and **Get digest** says the digest is not available. The digest runs Claude Code through the Claude Agent SDK, which needs the SDK's native binary for the server's platform at run time. On Vercel that also needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` (see [Known issues](#known-issues)).
+Without it the app works as before, and **Get digest** says the digest is not available. The digest runs Claude Code through the Claude Agent SDK, which needs the SDK's native binary for the server's platform at run time. On Vercel that also needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` at build time, which adds the binary to the digest's function (see [Known issues](#known-issues)).
 
 ## Commands
 
@@ -347,9 +347,16 @@ The project page reads a project's entries in one request, and the Supabase API 
 
 The digest is built with the Claude Agent SDK, which starts Claude Code as a native binary from a per-platform package (`@anthropic-ai/claude-agent-sdk-linux-x64` on Vercel). That binary is about 414 MB unpacked, more than a Vercel function's standard 250 MB limit.
 
-- **What the config does:** the digest runs in its own route handler, `POST /api/digest/[projectId]`, and `next.config.ts` adds the binary to that route's function only, with `outputFileTracingIncludes`. Next.js matches that key as "contains", so the route sits at a path no other route contains. In a local build (with the darwin-arm64 package in place of linux-x64), only the digest route's trace lists the binary, about 405 MB; the project page traces about 3.3 MB and the dashboard about 2.4 MB.
+- **What the config does:** the digest runs in its own route handler, `POST /api/digest/[projectId]`. When `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` is set at build time, `next.config.ts` adds the binary to that route's function only, with `outputFileTracingIncludes`. Next.js matches that key as "contains", so the route sits at a path no other route contains. Without the variable the binary is left out of every function.
+- **Checked in local builds** (reading `.next/server/app/**/*.nft.json`):
+  - **Without the variable:** the digest route traces about 6.5 MB, which is the SDK's JavaScript and no binary.
+  - **With it** (and the darwin-arm64 package in place of linux-x64): about 405 MB.
+  - **The other functions** are the same both ways: the project page about 3.3 MB, the dashboard about 2.4 MB, and none of them has the SDK.
 - **Why a route handler:** a server action runs in the function of the page that uses it, so the binary would go to the project page and, through "contains", to the dashboard. The route handler checks the session and the membership itself, answers only `POST`, is never cached (`Cache-Control: no-store`), and refuses a request whose `Origin` is not the app's own (403), the check a server action would have made for us.
-- **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview and Production. Without it the digest route is over the limit, and Vercel fails the whole build, not only that function: the route keeps the other functions small but does not keep a failed build from stopping the deployment.
+- **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`. The same variable tells `next.config.ts` to add the binary.
+  - **Without the variable:** the build leaves the binary out, so a deploy cannot fail on the function's size. **Get digest** says it is not available, and nothing counts.
+  - **With it but without Large functions:** the digest route would be over the limit, and Vercel would fail the whole build.
+  - **Rollout:** set the variable for **Preview** first. **Production stays without it until a Preview deploy proves the digest works.**
 - **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
 - **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.
 - **If Large functions cannot be used:** replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.

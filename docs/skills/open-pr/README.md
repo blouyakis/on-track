@@ -8,6 +8,7 @@ Issue #116. `/open-pr` takes the branch that is checked out, with its work alrea
 | --- | --- |
 | The skill Claude Code loads | `.claude/skills/open-pr/SKILL.md` |
 | Session log of its first real run | `first-run-session.txt` in this folder (added after the run) |
+| Session log of its second run, which opened PR #133 (Dec 9) | `second-run-session.txt` in this folder |
 
 ## Why
 

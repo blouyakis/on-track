@@ -129,7 +129,7 @@ The project digest needs one more variable, which is a secret and stays on the s
 | ------------------- | ---------------------------------------------------------------------------------------------------- |
 | `ANTHROPIC_API_KEY` | An Anthropic API key for the digest's model (Claude Haiku 5.5). Never prefix it with `NEXT_PUBLIC_`. |
 
-Without it the app works as before, and **Get digest** says the digest is not available. The digest runs Claude Code through the Claude Agent SDK, which needs the SDK's native binary for the server's platform at run time (see [Known issues](#known-issues)).
+Without it the app works as before, and **Get digest** says the digest is not available. The digest runs Claude Code through the Claude Agent SDK, which needs the SDK's native binary for the server's platform at run time. On Vercel that also needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` (see [Known issues](#known-issues)).
 
 ## Commands
 
@@ -337,10 +337,12 @@ The project page reads a project's entries in one request, and the Supabase API 
 - **Not affected:** the overseer dashboard and the project digest read the entries page by page, so their totals are complete.
 - **Not planned for this project.** A class project team is very unlikely to reach 1000 entries in one project, so we have left it as a known issue. Fixing it means reading the entries page by page on the project page as well.
 
-### The project digest may not run on Vercel ([#48](https://github.com/blouyakis/on-track/issues/48))
+### The project digest needs Vercel's Large functions ([#48](https://github.com/blouyakis/on-track/issues/48))
 
-The digest is built with the Claude Agent SDK, which starts Claude Code as a native binary from a per-platform package (`@anthropic-ai/claude-agent-sdk-linux-x64` on Vercel). That binary is about 414 MB unpacked, more than a Vercel function's 250 MB limit, and Next.js does not trace it into the function.
+The digest is built with the Claude Agent SDK, which starts Claude Code as a native binary from a per-platform package (`@anthropic-ai/claude-agent-sdk-linux-x64` on Vercel). That binary is about 414 MB unpacked, more than a Vercel function's standard 250 MB limit.
 
-- **What users see:** where the binary is missing, **Get digest** says "The digest is not available right now. Try again later." Nothing is sent and the attempt does not count toward the daily limit. The rest of the page works as usual.
-- **Where it works:** `npm run dev` and `npm run build` then `npm start`, on any machine where `npm ci` installed the binary.
-- **Options:** run the digest on a host that can hold the binary, or replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.
+- **What the config does:** `next.config.ts` adds the binary to the project page's function with `outputFileTracingIncludes`. Next.js matches that key as "contains", so the dashboard's function gets it too.
+- **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview and Production. Without it the build fails on the function size.
+- **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
+- **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.
+- **If Large functions cannot be used:** replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.

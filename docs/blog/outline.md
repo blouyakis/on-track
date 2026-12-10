@@ -85,7 +85,7 @@ These are the AI-workflow insights the rubric asks for. Each one comes from some
 
 ## Evidence to link
 
-The repo is public, so the post links straight to these. Each link goes in the section shown. "On main" is the state on Dec 8; a "no" link is broken until its pull request merges.
+The repo is public, so the post links straight to these. Each link goes in the section shown. "On main" is the state on Dec 9.
 
 | What | Link | Post section | On main |
 | --- | --- | --- | --- |
@@ -96,19 +96,19 @@ The repo is public, so the post links straight to these. Each link goes in the s
 | Hooks and their evidence | [.claude/hooks](https://github.com/blouyakis/on-track/tree/main/.claude/hooks), [docs/hooks](https://github.com/blouyakis/on-track/tree/main/docs/hooks) | 3 | yes |
 | `/add-feature` v1 to v2 | [docs/skills/add-feature](https://github.com/blouyakis/on-track/tree/main/docs/skills/add-feature) | 4 | yes |
 | `/log` v1 to v2 | [docs/skills/log](https://github.com/blouyakis/on-track/tree/main/docs/skills/log) | 4 | yes |
-| `/open-pr` and its first run | PR [#123](https://github.com/blouyakis/on-track/pull/123) | 4, 9 | no (PR open) |
-| Remove a member: `project_role()` and pgTAP tests | PR [#119](https://github.com/blouyakis/on-track/pull/119) | 5, 6 | no (PR open) |
-| Security reviewer runs | [docs/agents](https://github.com/blouyakis/on-track/tree/main/docs/agents) | 6 | PR #79 run only; #118 and #119 reports arrive with their PRs |
-| The AI review flagging the uncovered commits | PR [#118](https://github.com/blouyakis/on-track/pull/118) | 6 | no (PR open) |
+| `/open-pr` and its first run | [docs/skills/open-pr](https://github.com/blouyakis/on-track/tree/main/docs/skills/open-pr), PR [#123](https://github.com/blouyakis/on-track/pull/123) | 4, 9 | yes |
+| Remove a member: `project_role()` and pgTAP tests | PR [#119](https://github.com/blouyakis/on-track/pull/119) | 5, 6 | yes |
+| Security reviewer runs | [docs/agents](https://github.com/blouyakis/on-track/tree/main/docs/agents) | 6 | yes |
+| The AI review flagging the uncovered commits | PR [#118](https://github.com/blouyakis/on-track/pull/118) | 6 | yes |
 | Parallel worktrees for #33 and #34 | [docs/worktrees](https://github.com/blouyakis/on-track/tree/main/docs/worktrees) | 7 | yes |
 | Playwright MCP run | [docs/hw5](https://github.com/blouyakis/on-track/tree/main/docs/hw5) | 7 | yes |
 | Sprint 1 retrospective | [retrospective.md](https://github.com/blouyakis/on-track/blob/main/docs/sprints/sprint-1/retrospective.md) | 8, 9 | yes |
 
-`docs/memory/` is not linked: its branch (`docs/40-claude-md-memory`) is not pushed yet. Add it to section 8 only once #40's pull request is merged.
+`docs/memory/` is not linked: it arrives with PR #133 (#40). Link it only once that is merged.
 
-**Pictures to make:** a diagram of the setup (CLAUDE.md, hooks, skills, sub-agent, MCP, CI, the two of us) for section 2; one screenshot of the app as an overseer; the OnTrack summary report PDF from our own project.
+**Pictures:** the setup diagram for section 2 is `docs/blog/setup-diagram.png`, drawn from `setup-diagram.svg`; upload the PNG to dev.to when publishing. Still to make: one screenshot of the app as an overseer; the OnTrack summary report PDF from our own project.
 
-PRs #118, #119 and #123 are still open on Dec 8. Pull request links work either way, but file links under `main` do not; check all three are merged before publishing.
+PRs #118, #119 and #123 are all merged.
 
 ## Questions for Ziye and next steps
 
@@ -123,10 +123,11 @@ Questions for Ziye:
 
 Next steps:
 
-- [ ] Barbara: push `docs/40-claude-md-memory` and open its pull request, so the memory evidence can be linked
-- [ ] Barbara: total the AI-disclosure percentages from the merged pull requests for the opening claim
-- [ ] Barbara: write the full draft from this outline, by Dec 12
-- [ ] Barbara: draw the setup diagram for section 2
-- [ ] Ziye: edit the draft and write or revise section 7, by Dec 13
-- [ ] Both: re-check every number and link on publishing day, including that #118, #119 and #123 are merged
+- [x] Barbara: push `docs/40-claude-md-memory` and open its pull request (#133), so the memory evidence can be linked
+- [x] Barbara: total the AI-disclosure percentages from the merged pull requests for the opening claim
+- [x] Barbara: write the full draft from this outline, by Dec 12
+- [x] Barbara: draw the setup diagram for section 2
+- [x] Ziye: revise section 7
+- [ ] Ziye: review the whole post once PR #124 is marked ready, by Dec 13
+- [ ] Both: re-check every number and link on publishing day
 - [ ] Barbara: publish, add the link to the README (#42), and save it for the showcase form (#45), by Dec 14

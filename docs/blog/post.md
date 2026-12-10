@@ -29,7 +29,7 @@ Three rules did most of the work:
 
 We did not write this file once. It started as the output of `/init` on Nov 18, was rewritten the same day, and had 12 more commits by Dec 2, as the project added tools, tests and rules.
 
-*[Diagram: CLAUDE.md, hooks, skills, sub-agent, MCP servers, CI, and the two of us]*
+![Diagram of our Claude Code setup in three steps. Before it starts, Claude reads CLAUDE.md, the PRD and the skills. While it works, hooks, a security-reviewer sub-agent and MCP servers check it. Before it merges, a pull request goes through CI and the AI review. Barbara and Ziye write the rules, approve the plan and the push, and review every pull request.](setup-diagram.png)
 
 ## Guardrails that do not depend on Claude remembering
 
@@ -50,6 +50,8 @@ A skill is a reusable set of instructions that runs as a slash command. We wrote
 The first version was not good enough, and we only learned that by using it. Its search for an existing pull request matched four unrelated ones. A database command hung, waiting for input that no one could give. Another session switched branches in the middle of a run, and one commit landed in the wrong place. Version 2 was written from what those first two runs got wrong, and it now checks the branch before every commit.
 
 [`/log`](https://github.com/blouyakis/on-track/tree/main/docs/skills/log) turns a pasted Slack thread into an entry in our communication log. Its first version could only append. Then one entry was filed as a review when it was really a standup, and `/log` had no way to correct it; we fixed it by hand. Version 2 added `/log fix`, which shows every change as a before and after diff.
+
+[`/open-pr`](https://github.com/blouyakis/on-track/tree/main/docs/skills/open-pr) pushes a finished branch and opens its pull request the same way every time.
 
 All three share one pattern: the skill shows its work and waits for a yes before it writes or pushes. `/add-feature` stops twice, after the plan and before the push. Those stops kept us reviewing instead of rubber-stamping.
 

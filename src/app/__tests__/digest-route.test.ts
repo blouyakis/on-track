@@ -655,6 +655,24 @@ describe("POST /api/digest/[projectId]: HTTP", () => {
     expect((await post()).status).toBe(503);
   });
 
+  // Where the build left the binary out (no VERCEL_SUPPORT_LARGE_FUNCTIONS):
+  // 503 with the "not available" message, and nothing is counted or sent.
+  test("no binary on this server: 503, and nothing counts", async () => {
+    vi.mocked(digestAgentAvailable).mockReturnValueOnce(false);
+    const { rpc } = fakeSupabase();
+
+    const response = await post();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      status: "error",
+      message: "The digest is not available right now. Try again later.",
+      runsLeft: null,
+    });
+    expect(claimCalls(rpc)).toHaveLength(0);
+    expect(agent).not.toHaveBeenCalled();
+  });
+
   test("a model error: 502, and a timeout: 504", async () => {
     fakeSupabase();
     agent.mockResolvedValueOnce({ ok: false, reason: "error" });

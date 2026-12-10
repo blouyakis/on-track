@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
 // The one place OnTrack calls an AI model (#48). It runs only on the server:
-// it is imported by the digest server action and nothing in the browser.
+// it is imported by the digest route's service (digest-service.ts) and
+// nothing in the browser.
 // Tests mock this module at its boundary.
 //
 // The agent is given as little as possible: no tools (built-in or MCP), no

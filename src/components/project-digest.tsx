@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { getProjectDigest } from "@/app/digest-actions";
 import { initialDigestState, type DigestState } from "@/app/digest-state";
+import { requestProjectDigest } from "@/components/request-digest";
 
 const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 const errorClass = "text-sm text-red-700 dark:text-red-400";
@@ -39,7 +39,7 @@ export function ProjectDigest({
     startTransition(async () => {
       let next: DigestState;
       try {
-        next = await getProjectDigest(projectId, state);
+        next = await requestProjectDigest(projectId);
       } catch {
         next = {
           ...initialDigestState,

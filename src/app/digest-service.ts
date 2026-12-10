@@ -1,5 +1,4 @@
-"use server";
-
+import "server-only";
 import { digestAgentAvailable, runDigestAgent } from "@/app/digest-agent";
 import type { DigestState } from "@/app/digest-state";
 import { loadMemberships } from "@/app/membership-lookup";
@@ -29,12 +28,22 @@ const LIMIT_MESSAGE = `You've used today's ${DAILY_DIGEST_LIMIT} digests. Try ag
 const MODEL_ERROR_MESSAGE = `The digest could not be written. This attempt counts toward today's ${DAILY_DIGEST_LIMIT}.`;
 const TIMEOUT_MESSAGE = `The digest took too long. This attempt counts toward today's ${DAILY_DIGEST_LIMIT}.`;
 
-function failure(
+// What the digest route answers: the state the page shows, and the HTTP
+// status that goes with it.
+export type DigestOutcome = { state: DigestState; httpStatus: number };
+
+export const FORBIDDEN_MESSAGE = FAILED_MESSAGE;
+
+export function failure(
   message: string,
+  httpStatus: number,
   status: DigestState["status"] = "error",
   runsLeft: number | null = null,
-): DigestState {
-  return { status, digest: null, notice: null, message, runsLeft };
+): DigestOutcome {
+  return {
+    state: { status, digest: null, notice: null, message, runsLeft },
+    httpStatus,
+  };
 }
 
 // The Supabase client is not typed against the schema yet, so each row is
@@ -143,20 +152,19 @@ async function loadAllEntries(
  * member (PRD "Project digest"). The project id is a request only: who is
  * asking comes from the session and what they may read from their
  * membership. The checks run in the PRD's order, and a run is counted in
- * the database just before the model is called.
+ * the database just before the model is called. Only the route handler at
+ * /api/digest/[projectId] calls this, so only that route's function
+ * carries the Agent SDK's binary.
  */
 export async function getProjectDigest(
   projectId: string,
-  // useActionState passes the previous state; a digest does not need it.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _previous: DigestState,
-): Promise<DigestState> {
+): Promise<DigestOutcome> {
   // 1. Who is asking? Never assume the page already checked.
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return failure(SIGN_IN_MESSAGE);
+  if (!user) return failure(SIGN_IN_MESSAGE, 401);
 
   // 2. A current member of this project, contributor or overseer. A removed
   // contributor counts as no membership.
@@ -165,7 +173,7 @@ export async function getProjectDigest(
       ? await loadMemberships(supabase, projectId, [user.id])
       : [];
   if (!canReadProject(user.id, projectId, memberships)) {
-    return failure(NO_ACCESS_MESSAGE);
+    return failure(NO_ACCESS_MESSAGE, 404);
   }
 
   // 3. Only what this member can already read: the project's entries (Row
@@ -182,7 +190,7 @@ export async function getProjectDigest(
     entriesResult.error ?? membersResult.error ?? plannedResult.error;
   if (loadError) {
     console.error("Loading data for a digest failed:", loadError.message);
-    return failure(FAILED_MESSAGE);
+    return failure(FAILED_MESSAGE, 500);
   }
 
   const input = buildDigestInput({
@@ -194,18 +202,18 @@ export async function getProjectDigest(
 
   // 4. No recent entries: nothing to describe, checked before the limit,
   // and it does not count.
-  if (input.recentCount === 0) return failure(NO_RECENT_MESSAGE, "empty");
+  if (input.recentCount === 0) return failure(NO_RECENT_MESSAGE, 200, "empty");
 
   // 5. No key, or no way to run the agent on this server: the request
   // cannot be sent, so it does not count.
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     console.error("The project digest has no API key configured.");
-    return failure(UNAVAILABLE_MESSAGE);
+    return failure(UNAVAILABLE_MESSAGE, 503);
   }
   if (!digestAgentAvailable()) {
     console.error("The project digest agent cannot run on this server.");
-    return failure(UNAVAILABLE_MESSAGE);
+    return failure(UNAVAILABLE_MESSAGE, 503);
   }
 
   // 6. Count the run, atomically, in the database. At the limit, refuse
@@ -216,11 +224,11 @@ export async function getProjectDigest(
   );
   if (claimError) {
     console.error("Counting a digest run failed:", claimError.message);
-    return failure(FAILED_MESSAGE);
+    return failure(FAILED_MESSAGE, 500);
   }
   const runsLeft: unknown = claimed;
-  if (typeof runsLeft !== "number") return failure(NO_ACCESS_MESSAGE);
-  if (runsLeft < 0) return failure(LIMIT_MESSAGE, "limit", 0);
+  if (typeof runsLeft !== "number") return failure(NO_ACCESS_MESSAGE, 404);
+  if (runsLeft < 0) return failure(LIMIT_MESSAGE, 429, "limit", 0);
 
   // 7. The run has counted from here on, whatever the model does.
   const result = await runDigestAgent({
@@ -229,25 +237,26 @@ export async function getProjectDigest(
     apiKey,
   });
   if (!result.ok) {
-    return failure(
-      result.reason === "timeout" ? TIMEOUT_MESSAGE : MODEL_ERROR_MESSAGE,
-      "error",
-      runsLeft,
-    );
+    return result.reason === "timeout"
+      ? failure(TIMEOUT_MESSAGE, 504, "error", runsLeft)
+      : failure(MODEL_ERROR_MESSAGE, 502, "error", runsLeft);
   }
 
   const labels = new Map(input.names.map((n) => [n.alias, n.label]));
   return {
-    status: "ready",
-    digest: restoreMemberNames(result.text, input.names),
-    notice: digestNotice(input),
-    message: null,
-    runsLeft,
-    hours: input.hours.map((row) => ({
-      member: labels.get(row.member) ?? row.member,
-      plannedHours: row.plannedHours,
-      loggedHours: row.loggedHours,
-      plannedMinusLogged: row.plannedMinusLogged,
-    })),
+    httpStatus: 200,
+    state: {
+      status: "ready",
+      digest: restoreMemberNames(result.text, input.names),
+      notice: digestNotice(input),
+      message: null,
+      runsLeft,
+      hours: input.hours.map((row) => ({
+        member: labels.get(row.member) ?? row.member,
+        plannedHours: row.plannedHours,
+        loggedHours: row.loggedHours,
+        plannedMinusLogged: row.plannedMinusLogged,
+      })),
+    },
   };
 }

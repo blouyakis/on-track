@@ -1,6 +1,6 @@
-// What the project digest action returns to the page. It lives outside
-// digest-actions.ts because a "use server" file may only export async
-// functions.
+// What the digest route (/api/digest/[projectId]) answers, as JSON, and the
+// page shows. It lives apart from the route so the browser code can import
+// it without the server code.
 
 // One contributor's all-time planned and logged hours, the same numbers as
 // the overseer dashboard, worked out on the server and shown as a table.
@@ -23,7 +23,7 @@ export type DigestState = {
   notice: string | null;
   message: string | null;
   // This member's digests left today in this project, or null when the
-  // action did not learn a new count (the page keeps the one it shows).
+  // route did not learn a new count (the page keeps the one it shows).
   runsLeft: number | null;
   // With a digest only: the hours comparison from code, not from the
   // model's text, so an entry cannot make the digest misstate them.

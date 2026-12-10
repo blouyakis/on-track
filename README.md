@@ -26,6 +26,7 @@ flowchart TB
     proxy["proxy.ts<br/>refreshes the session, redirects signed-out visitors"]
     pages["Server Components<br/>home, project log, sign-in, sign-up"]
     actions["Server actions<br/>auth, projects, entries"]
+    digest["Route handler<br/>POST /api/digest/[projectId]"]
     lib["src/lib: pure rules<br/>visibility, validation, filters, summary"]
   end
 
@@ -37,12 +38,17 @@ flowchart TB
   ui -->|"page requests and form posts"| proxy
   proxy --> pages
   proxy --> actions
+  proxy --> digest
+  digest -->|"same checks, then read as the signed-in user"| db
   proxy -->|"checks the session"| auth
   pages -->|"1. ask the rules"| lib
   actions -->|"1. ask the rules"| lib
   pages -->|"2. read as the signed-in user"| db
   actions -->|"2. write as the signed-in user"| db
   actions -->|"sign up, sign in, sign out"| auth
+
+  anthropic["Anthropic API<br/>Claude Haiku 5.5, through the Agent SDK"]
+  digest -->|"recent entries as data, no tools"| anthropic
 
   subgraph cicd["GitHub: CI/CD"]
     pr["Pull request"]
@@ -150,7 +156,7 @@ npm run typecheck    # type check
 | Layer       | Tool                  | What it covers                                                                   | Run it                                              |
 | ----------- | --------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Unit        | Vitest                | The pure rules in `src/lib/`, written test first                                 | `npm test`                                          |
-| Integration | Vitest                | Server actions and pages, with the database mocked at the boundary               | `npm test`                                          |
+| Integration | Vitest                | Server actions, the digest route and pages, with the database mocked             | `npm test`                                          |
 | Component   | React Testing Library | Forms, and what each role sees                                                   | `npm test`                                          |
 | Database    | pgTAP                 | What the database enforces itself: Row Level Security and the database functions | `npx supabase test db` (local stack, not in CI yet) |
 | End-to-end  | Playwright            | Full paths through a production build                                            | `npm run test:e2e`                                  |
@@ -341,8 +347,9 @@ The project page reads a project's entries in one request, and the Supabase API 
 
 The digest is built with the Claude Agent SDK, which starts Claude Code as a native binary from a per-platform package (`@anthropic-ai/claude-agent-sdk-linux-x64` on Vercel). That binary is about 414 MB unpacked, more than a Vercel function's standard 250 MB limit.
 
-- **What the config does:** `next.config.ts` adds the binary to the project page's function with `outputFileTracingIncludes`. Next.js matches that key as "contains", so the dashboard's function gets it too.
-- **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview and Production. Without it the build fails on the function size.
+- **What the config does:** the digest runs in its own route handler, `POST /api/digest/[projectId]`, and `next.config.ts` adds the binary to that route's function only, with `outputFileTracingIncludes`. Next.js matches that key as "contains", so the route sits at a path no other route contains. In a local build (with the darwin-arm64 package in place of linux-x64), only the digest route's trace lists the binary, about 405 MB; the project page traces about 3.3 MB and the dashboard about 2.4 MB.
+- **Why a route handler:** a server action runs in the function of the page that uses it, so the binary would go to the project page and, through "contains", to the dashboard. The route handler checks the session and the membership itself, answers only `POST`, is never cached (`Cache-Control: no-store`), and refuses a request whose `Origin` is not the app's own (403), the check a server action would have made for us.
+- **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview and Production. Without it the digest route is over the limit, and Vercel fails the whole build, not only that function: the route keeps the other functions small but does not keep a failed build from stopping the deployment.
 - **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
 - **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.
 - **If Large functions cannot be used:** replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.

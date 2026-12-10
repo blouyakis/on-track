@@ -602,3 +602,48 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Decisions made:** Barbara asked in entry 57 whether ticking the boxes on Ziye's #33, #34, #39 and #107 is OK, and Ziye agreed; Ziye also agreed with closing #112 as "not planned". Ziye confirmed that entries 52 to 54 and 56 describe her side correctly. On Barbara's blog questions (entry 58 and `docs/blog/outline.md`): Ziye edited Barbara's draft of section 7 instead of rewriting it; section 7 names Orca, which Barbara asked in the outline's "Questions for Ziye"; the post uses one dev.to account, Barbara's, with both names; and #48 stays out of the post for now.
 - **Action items (owner):** Barbara: keep the PR #128 line in CLAUDE.md when opening the #40 PR, if PR #128 merges first. Barbara: mark PR #124 ready for review. Ziye: then review the whole post. Ziye: add a short part about #48 to the post once #48 merges.
 - **Notes:** Section 7 now names Orca and covers how Ziye used a coordinator session to run several worktrees at once (`d88dfc2`, entry 61). Since it describes the coordinator as something the team did, Ziye also took the coordinator out of the post's "What we would change"; Barbara has not replied to that edit yet. Blockers: none.
+
+### 63 · 2026-12-09 · Review
+
+- **Time (ET):** 16:25
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's reviews of PR #121, PR #126, PR #127, PR #128 and PR #130; the PDF report header (#131); her check of entries 59, 60 and 62.
+- **Decisions made:** Ziye asked in entry 62 that the property-test line from PR #128 stay in CLAUDE.md when the #40 PR opens, and Barbara agreed. Barbara proposed that the PDF reports match the app header, with the logo and "OnTrack" on top and the report name beside the project name below, and that the font be chosen together; still open.
+- **Action items (owner):** Ziye: tick the CLAUDE.md box on PR #127, then merge PR #127, PR #121 and PR #130 (merged on Dec 9). Both: choose the font for #131.
+- **Notes:** Completed: Barbara approved all five PRs on Dec 9 at 16:10 ET and merged PR #128 (https://github.com/blouyakis/on-track/pull/128) and PR #126 (https://github.com/blouyakis/on-track/pull/126) at 16:24 ET, so #48 could start. She confirmed that entries 59, 60 and 62 describe her side correctly, and opened #131 (https://github.com/blouyakis/on-track/issues/131) so the header change would not hold up PR #121. Ziye merged PR #130, PR #127 and PR #121 at 21:45 to 21:47 ET. Blockers: none.
+
+### 64 · 2026-12-09 · Planning
+
+- **Time (ET):** 22:52 to 22:56
+- **Format:** Async (Slack)
+- **Topics discussed:** the two blog images from our own OnTrack project, the overseer dashboard and the summary report; finishing our entries first; planned hours; showing the hours split.
+- **Decisions made:** Barbara proposed finishing all OnTrack entries by Dec 13 so the hours split is accurate, with Ziye then taking the dashboard screenshot with the emails covered, and Ziye agreed. Ziye also agreed to the post showing the hours split.
+- **Action items (owner):** Both: finish adding OnTrack entries by Dec 13. Ziye: set planned hours for both, then take the dashboard screenshot. Barbara: download the summary report after that, for publishing on Dec 14. Ziye: review PR #133.
+- **Notes:** Ziye asked whether the planned hours can be an estimate; answered in entry 66. Blockers: none.
+
+### 65 · 2026-12-09 · Planning
+
+- **Time (ET):** 22:53 to 23:00
+- **Format:** Async (Slack)
+- **Topics discussed:** testing the project digest (#48, PR #132) on Vercel: the Agent SDK's program is about 405 MB and the normal function limit is 250 MB; the Large functions beta; the Preview settings; the migration; a fallback if it fails.
+- **Decisions made:** Ziye proposed testing Large functions on PR #132's preview, with the settings on Preview only, and Barbara agreed. Barbara proposed pushing the migration before the test, since Get digest needs it, with no more edits to that file, and Ziye agreed.
+- **Action items (owner):** Barbara: push the migration, set the Preview variables, redeploy and try Get digest (done; see entry 66). Ziye: if it fails, ask the professor about using the Messages API (not needed; see entry 66).
+- **Notes:** The program is built in only when `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` is set, so Production deploys as usual without it. The digest has its own route, so only that function is large. An earlier preview listed the function at 199 MB; Ziye was not sure whether that was the compressed size. Blockers: none.
+
+### 66 · 2026-12-10 · Async update
+
+- **Time (ET):** 00:12
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's test of the project digest on PR #132's preview; a build setting to avoid; the digest's "open" action items; planned hours.
+- **Decisions made:** Ziye asked in entry 64 whether planned hours can be an estimate, and Barbara agreed, leaving the numbers to Ziye. Barbara suggested changing the digest's "open" action items to "Action items logged this week"; still open.
+- **Action items (owner):** Ziye: choose the planned hours for both; setting them is already an action item in entry 64. Ziye: leave `VERCEL_ANALYZE_BUILD_OUTPUT` unset, and mark PR #132 ready. Barbara: review PR #132, and add the Production variables before it merges.
+- **Notes:** Completed: Get digest works on PR #132's preview (https://github.com/blouyakis/on-track/pull/132), on Vercel's free plan, so the fallback in entry 65 is not needed. A build with `VERCEL_ANALYZE_BUILD_OUTPUT` on failed with the 250 MB limit error, listing the function at 401 MB uncompressed; the build worked once it was removed. Blockers: none.
+
+### 67 · 2026-12-10 · Standup
+
+- **Time (ET):** 00:17
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's standup for Dec 9: reviews and merges, the production check for #81, PR #133, the digest test and the blog; next, reviewing PR #132, log entries, #131 and the blog.
+- **Decisions made:** None; informational. The decisions are recorded in entries 64 to 66.
+- **Action items (owner):** Barbara: merge PR #133 once Ziye approves it. Barbara: add these log entries and her OnTrack entries. Reviewing PR #132, the #131 font and the blog images are already action items in entries 63, 64 and 66.
+- **Notes:** Completed: Barbara's reviews and merges are in entry 63. She checked removing a member, rejoining and replacing the invite code in production, and ticked #81's boxes. She opened PR #133 (https://github.com/blouyakis/on-track/pull/133, #40), the CLAUDE.md update and auto-memory evidence, using `/open-pr` for the second time. The digest migration is live in production, after all 163 database tests passed locally, and the digest test is in entry 66. On the blog (PR #124), she added the setup diagram and an updated outline. Blockers: none; PR #133 waits for Ziye's review, and PR #132 for her to mark it ready.

@@ -54,6 +54,21 @@ describe("DIGEST_SYSTEM_PROMPT", () => {
   test("tells the model it has no tools and must not open links", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/links/i);
   });
+
+  // The log does not record when an action item is done, so the digest
+  // cannot know which ones are still open. It lists them as logged.
+  test("lists action items as logged this week, under their own heading", () => {
+    expect(DIGEST_SYSTEM_PROMPT).toContain("Action items logged this week");
+  });
+
+  test("never calls action items open or outstanding", () => {
+    expect(DIGEST_SYSTEM_PROMPT).not.toMatch(
+      /\b(open|outstanding|pending) action items\b/i,
+    );
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(
+      /does not record whether an action item is done/i,
+    );
+  });
 });
 
 describe("digestUserMessage", () => {

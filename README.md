@@ -357,6 +357,8 @@ The digest is built with the Claude Agent SDK, which starts Claude Code as a nat
   - **Without the variable:** the build leaves the binary out, so a deploy cannot fail on the function's size. **Get digest** says it is not available, and nothing counts.
   - **With it but without Large functions:** the digest route would be over the limit, and Vercel would fail the whole build.
   - **Rollout:** set the variable for **Preview** first. **Production stays without it until a Preview deploy proves the digest works.**
+  - **Verified on Preview** by Barbara on Dec 9, 2026: with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` on the Hobby plan, the digest function is about 199 MB compressed (about 401 MB uncompressed), and **Get digest** works.
+  - **Don't set `VERCEL_ANALYZE_BUILD_OUTPUT`.** With it, the build failed on the 250 MB limit; it passed again once the variable was removed.
 - **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
 - **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.
 - **If Large functions cannot be used:** replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.

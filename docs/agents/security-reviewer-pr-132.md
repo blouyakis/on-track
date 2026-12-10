@@ -3,10 +3,11 @@
 - **Reviewed:** pull request [#132](https://github.com/blouyakis/on-track/pull/132), `feat/48-project-digest`, in two runs:
   1. the first run, `069cf86..f30e55f` (merge base with `main` to the head at the time);
   2. the addendum, `f30e55f..ed0748c` (the test and fix commits for findings 1 and 2);
-  3. addendum 2, the non-merge commits `2178aef..1082aec` after the merge of `main` (`8d10ed2`): `server-only`, the `next.config.ts` tracing include for Vercel Large functions, the property tests and the README.
+  3. addendum 2, the non-merge commits `2178aef..1082aec` after the merge of `main` (`8d10ed2`): `server-only`, the `next.config.ts` tracing include for Vercel Large functions, the property tests and the README;
+  4. addendum 3, `5057ca1..4e5bb1e`: the digest moved from a server action to its own route handler, `POST /api/digest/[projectId]`, so that only that function carries the Agent SDK's binary.
 
   The commits after `ed0748c` and before `2178aef` are this report and the merge of `main`.
-- **Run:** Dec 9, 2026 (first run and addendum) and Dec 10, 2026 (addendum 2, a fresh run), as a sub-agent of the Claude Code session (an Orca worker) that wrote the pull request, with read-only commands. The addendum is a second turn of the same sub-agent.
+- **Run:** Dec 9, 2026 (first run and addendum) and Dec 10, 2026 (addendum 2 and addendum 3, each a fresh run), as a sub-agent of the Claude Code session (an Orca worker) that wrote the pull request, with read-only commands. The addendum is a second turn of the same sub-agent.
 - **What was done with the findings:** at the end of this page, below the agent's report.
 - **Below the line:** the agent's report and addendum as it returned them. Only the headings were adjusted to fit this page.
 
@@ -166,13 +167,51 @@ The model still writes a sentence on who is over or under plan, so an injected e
 - The Vercel side: whether `VERCEL_SUPPORT_LARGE_FUNCTIONS` is set, and whether the hosted function really includes the binary.
 - The linux-x64 binary itself, which is not installed on this macOS checkout.
 
+## Addendum 3 (`5057ca1..4e5bb1e`)
+
+**Verdict:** No blocking findings, and no non-blocking ones. The range is 4 commits and 12 files. It changes no migration, workflow, `.mcp.json`, `package.json` or `package-lock.json`.
+
+### Checked and correct
+
+- **Same origin** (`src/app/api/digest/[projectId]/route.ts:19-32`)
+  - **What the check does:** when `Sec-Fetch-Site` is present, it must be `same-origin`. `Origin` is required, and its host must equal `x-forwarded-host ?? host`. `Origin: null`, or any other value that is not a URL, is refused.
+  - **Order:** it runs before anything is read, counted or sent.
+  - **Spoofing `x-forwarded-host`:** a browser cannot use it against a member. A cross-site page cannot forge `Origin`. A custom header triggers a CORS preflight, which fails because the route sends no `Access-Control-Allow-*` headers. A client that is not a browser would already need the member's cookie.
+  - **Failure direction:** a host that does not match refuses the request rather than allowing it.
+  - **Not needed:** a CSRF token or a content-type rule, since the route reads no body.
+  - **Tests:** the unit tests and the e2e spec (a real cross-site POST gets 403, a GET gets 405) cover it.
+- **Identity and membership** (`src/app/digest-service.ts:162-177`)
+  - The user comes from the session. The membership is looked up on the server, and a removed contributor counts as having no membership.
+  - The order of checks is the same as before.
+- **No leaks in the status codes**
+  - **401:** says only whether the caller is signed in.
+  - **404:** a non-member, a project that does not exist and a malformed id all get the same 404 with the same message.
+  - **500, 503, 429, 502 and 504:** only a member can reach them.
+  - **Refusals carry no data:** none of them includes a digest, a notice or the project's name.
+- **No caching:** the route exports only `POST` and sets `Cache-Control: no-store`. The client fetch uses `cache: "no-store"`.
+- **Logging:** only fixed strings or a Supabase `error.message`. No prompt, entry text or digest.
+- **Server-only boundary:** `digest-service.ts` imports `server-only`. The browser imports only `digest-state.ts` and `request-digest.ts`.
+- **Client:** `toDigestState` checks the shape of every field. The project id goes through `encodeURIComponent`. The digest is still rendered as React text.
+- **Trace config:** it adds only the SDK's native binary, and only to the digest route's function.
+- **Secrets:** the only credentials are the seed's local demo user, which four other e2e specs already contain.
+- **The proxy:** it redirects a signed-out POST to `/sign-in`, and the page then shows the generic failure message. That is not a security problem, because the route checks the session itself.
+
+### Not checked
+
+- Whether Vercel always sets `x-forwarded-host` and `host` at its edge.
+- The deployed `SameSite` attribute of the Supabase auth cookies.
+- What the running app answers to `OPTIONS` and `HEAD`.
+- The database rules, which this range does not change.
+- Whether the tests pass: running them is outside the read-only rules. The worker ran them: all 1151 unit tests and all 5 e2e specs pass.
+
 ---
 
 ## What was done with the findings
 
 - **Finding 1 (shared temp folder):** fixed in `4d00121` (test) and `ed0748c` (fix), and confirmed by the addendum. The folder is made synchronously so the 30-second timeout covers only the model call.
 - **Finding 2 (hours only in the model's prose):** fixed in the same commits. The digest now shows a "Planned and logged hours, all time" table from the server's numbers, and the prompt asks the model not to list them.
-  - **Residual (addendum 3):** kept on purpose. The PRD says the digest compares each contributor's logged hours with their planned hours, so the digest keeps one sentence on it, with the table from code beside it as the check.
+  - **Residual (finding 3 of the first addendum):** kept on purpose. The PRD says the digest compares each contributor's logged hours with their planned hours, so the digest keeps one sentence on it, with the table from code beside it as the check.
   - The ready-state test in `digest-actions.test.ts` now also expects the `hours` field. That is a change of the expected result, not a loosened assertion; it is said in the `4d00121` commit message and in the pull request.
 - **Finding 3 (`server-only`):** fixed after the owner approved the package: `server-only@0.0.1`, pinned, imported first in `digest-agent.ts` (`2178aef`, `03f8b2a`, `0d8d404`). Addendum 2 checked it.
 - **Finding 4 (no cap across projects):** the owner keeps the PRD's limit as it is, per member per project, and sets a monthly spending limit on the Anthropic API key. That step is listed in the pull request under "Before merging".
+- **Addendum 3:** no findings, so nothing to fix. The "Not checked" items are about hosted behavior, and the preview deployment will show them once the env vars are set.

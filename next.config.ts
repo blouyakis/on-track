@@ -8,6 +8,17 @@ const nextConfig: NextConfig = {
   // per-platform package at run time (#48). Bundled, that lookup cannot
   // work, so the SDK is loaded from node_modules instead.
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
+  // Next.js does not trace that binary, so it is added to the route whose
+  // server action runs the digest: the project page. Next.js matches these
+  // keys as "contains", so the dashboard under it gets the binary too.
+  // Only the linux-x64 glibc build is listed, the one npm installs on
+  // Vercel. It is about 414 MB, over the standard 250 MB limit, so it needs
+  // Vercel's Large functions (VERCEL_SUPPORT_LARGE_FUNCTIONS=1).
+  outputFileTracingIncludes: {
+    "/projects/\\[projectId\\]": [
+      "./node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/**/*",
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {

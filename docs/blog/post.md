@@ -1,6 +1,6 @@
 # Two humans, one Claude: building a team app with guardrails, not just prompts
 
-*847 tests, every change through a reviewed pull request: the Claude Code setup behind OnTrack*
+*1,160 tests, and a partner's review on every pull request into main: the Claude Code setup behind OnTrack*
 
 By Barbara Louyakis and Ziye Huang
 
@@ -8,7 +8,7 @@ Every team project ends with the same questions: who did what, when, and how lon
 
 Two of us built it in four weeks, from Nov 17 to Dec 15, with Next.js 16, Supabase and Vercel, for a graduate course on AI coding. We also used it to log our own project. It is live at [on-track-gamma-two.vercel.app](https://on-track-gamma-two.vercel.app), and the code is at [blouyakis/on-track](https://github.com/blouyakis/on-track).
 
-Claude Code wrote most of the code. Our pull requests state how much of each change was AI-generated: 57 of our 58 merged pull requests give a figure, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
+Claude Code wrote most of the code. Our pull requests state how much of each change was AI-generated: 70 of our 71 merged pull requests give a figure, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
 
 ## The repo is the prompt
 
@@ -59,7 +59,7 @@ All three share one pattern: the skill shows its work and waits for a yes before
 
 The visibility rules are plain functions with unit tests. Postgres Row Level Security enforces the same rules in the database, and database tests show a non-member, a contributor and a signed-out visitor each being refused.
 
-Keeping business rules as pure functions made test-driven development with Claude easy. We had 427 tests on Nov 30 and 847 on Dec 6, with 97% line coverage.
+Keeping business rules as pure functions made test-driven development with Claude easy. We had 427 tests on Nov 30, 847 on Dec 6 and 1,160 on Dec 10, with 97% line coverage.
 
 The design paid off when we added a way to remove a member. Every database policy asks one function, `private.project_role()`, what role the current user has. Removing a member added a single condition to that function. Every policy followed, and none of them was edited ([PR #119](https://github.com/blouyakis/on-track/pull/119)).
 
@@ -105,6 +105,7 @@ A few shorter ones, all from our [Sprint 1 retrospective](https://github.com/blo
 
 1. **Turn every repeated manual step into a skill or a check on day one,** not after it fails twice. Our third skill, `/open-pr`, came out of our retrospective, after one pull request was linked to the same issue twice. It checks the branch, drafts the description, verifies the closing keyword and moves the board card ([PR #123](https://github.com/blouyakis/on-track/pull/123)). We should have had it in week one.
 2. **Run the database tests in CI.** Access rules that live in the database deserve the same gate as the ones in TypeScript.
+3. **Log work the day it happens.** When we back-filled our log, we had to estimate hours from pull requests and Slack threads, some of them more than two weeks old. Logging the same day would have been quicker, and the hours would have been real.
 
 If you are starting a project with Claude Code, spend the first day on the setup, not the first feature. Write down the rules, then make a hook or a check enforce the ones that matter. Make your skills stop and ask. Keep a human on every pull request. A better prompt was never what made us trust the code. We trusted it because every change had to get past the tests, the hooks and both of us.
 

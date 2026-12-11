@@ -27,7 +27,7 @@ Recommended: 1, with 4 as the subtitle. The numbers in 4 must be re-checked on t
 
 ## Outline of the post
 
-Nine sections. Each line is the point the section makes; the indented lines are what backs it up.
+Ten sections. Each line is the point the section makes; the indented lines are what backs it up.
 
 1. **Opening: what OnTrack is and why we built it** (Barbara, ~150 words)
    - A shared contribution log: who did what, when, for how long, and what was decided. Overseers see a per-contributor summary; anyone on a project downloads PDF reports.
@@ -56,13 +56,17 @@ Nine sections. Each line is the point the section makes; the indented lines are 
    - Worktrees isolate code, not the database: both shared one local Supabase stack and competed for its ports, which Ziye at first sorted out by hand.
    - The coordinator: one Orca session starts a worker per issue with no open dependencies, gives each the same plan, implement, review and fix steps, and sorts out ports and test runs between them. By Ziye's estimate, at least two to three times faster. Review still gates every merge.
    - Playwright MCP let Claude check the running app. It showed the app accepting a future date: the PRD had the rule, but it was not built yet, so the unit tests were green. The rule shipped in #73.
-8. **What did not work** (both, ~250 words): the "did not work" rows marked 8 in "Insights the post must carry", then the short list.
-9. **What we would change, and closing** (both, ~200 words)
+8. **An AI feature inside the app: the project digest** (Ziye, ~200 words)
+   - The digest (#48, PR #132): any member gets a short summary of the last 7 days, written by Claude Haiku 5.5 through the Claude Agent SDK.
+   - Choose the model for the job: a summary of structured entries does not need a large model, so Haiku balances cost and quality.
+   - Most of the work was taking things away: no tools, no MCP servers, no settings, one turn; no emails or links in the prompt, members sent as "Member 1", "Member 2" and the names put back by the server. The model gets only what its one job needs.
+9. **What did not work** (both, ~250 words): the "did not work" rows marked 9 in "Insights the post must carry", then the short list.
+10. **What we would change, and closing** (both, ~200 words)
    - The two changes from "Insights the post must carry", then a one-paragraph takeaway for a reader starting their own project.
 
 ## Insights the post must carry
 
-These are the AI-workflow insights the rubric asks for. Each one comes from something that happened, with its source. "Where" is the post section; "list" means one line in the closing list of section 8, with a link.
+These are the AI-workflow insights the rubric asks for. Each one comes from something that happened, with its source. "Where" is the post section; "list" means one line in the closing list of section 9, with a link.
 
 | Insight | Kind | Source | Where |
 | --- | --- | --- | --- |
@@ -71,17 +75,19 @@ These are the AI-workflow insights the rubric asks for. Each one comes from some
 | Real runs, not the first draft, made the skills good: `/add-feature` v2 and `/log` v2 both came from failures in use. | Worked | `docs/skills/*/README.md`, Sprint 1 retro | 4 |
 | Business rules as pure functions made TDD with Claude easy: 847 tests on Dec 6, up from 427 on Nov 30. | Worked | Sprint 1 retro | 5 |
 | Deploying on Nov 30, a week before Sprint 1 ended, surfaced what only production shows: email confirmation, hosted migrations. | Worked | Sprint 1 retro | list |
+| Choose the model for the job: a short summary of structured entries runs on Haiku, the small, cheap model. | Worked | PR #132 (#48) | 8 |
+| With an AI feature, most of the work is taking things away: no tools, no settings, and no private data the model does not need. | Worked | PR #132, `src/app/digest-agent.ts` | 8 |
 | An AI reviewer only checks what it is shown; commits added after its run went unreviewed until the AI review caught the gap. | Did not work | PR #118 (AI review, Dec 7) | 6 |
 | A rule can hold in one layer and be missing in the other: only the database kept removed members out until the reviewer noticed. | Did not work | PR #119, `docs/agents/security-reviewer-pr-119.md` | 6 |
 | Worktrees isolate code but not the local database. | Did not work | Ziye's retro notes | 7 |
-| CI did not run the database tests, so the reviewer ran all 135 by hand; one run showed a migration relied on grants it did not restate. | Did not work | PR #119 review | 8 |
-| Steps that live only in our heads (pushing migrations, moving board cards, ticking criteria) slipped until a skill or a memory held them. | Did not work | Sprint 1 retro, `/open-pr` | 8 |
-| The AI review failed for a day when the console credit ran out, and a `@claude review` comment did not clear the failed check; re-running the job did. | Did not work | Sprint 1 retro | 8 |
-| We built a log tool and still back-filled about 90 entries in two days. The tool does not make the habit. | Did not work | Sprint 1 retro | 8 |
+| CI did not run the database tests, so the reviewer ran all 135 by hand; one run showed a migration relied on grants it did not restate. | Did not work | PR #119 review | 9 |
+| Steps that live only in our heads (pushing migrations, moving board cards, ticking criteria) slipped until a skill or a memory held them. | Did not work | Sprint 1 retro, `/open-pr` | 9 |
+| The AI review failed for a day when the console credit ran out, and a `@claude review` comment did not clear the failed check; re-running the job did. | Did not work | Sprint 1 retro | 9 |
+| We built a log tool and still back-filled about 90 entries in two days. The tool does not make the habit. | Did not work | Sprint 1 retro | 9 |
 | Where a session starts decides what it knows: started outside the repo, it did not load the skills; on an old branch, it loaded an old `/log`. | Did not work | Sprint 1 retro | list |
 | A required check can fail for a reason neither of us caused: a dev-only advisory blocked every merge for a day and a half. | Did not work | Sprint 1 retro (#88, #89) | list |
-| Turn every repeated manual step into a skill or a check on day one, not after it fails twice. | Would change | `/open-pr` (#116) | 9 |
-| Run the database tests in CI. | Would change | Open follow-up from #104 | 9 |
+| Turn every repeated manual step into a skill or a check on day one, not after it fails twice. | Would change | `/open-pr` (#116) | 10 |
+| Run the database tests in CI. | Would change | Open follow-up from #104 | 10 |
 
 ## Evidence to link
 
@@ -96,19 +102,20 @@ The repo is public, so the post links straight to these. Each link goes in the s
 | Hooks and their evidence | [.claude/hooks](https://github.com/blouyakis/on-track/tree/main/.claude/hooks), [docs/hooks](https://github.com/blouyakis/on-track/tree/main/docs/hooks) | 3 | yes |
 | `/add-feature` v1 to v2 | [docs/skills/add-feature](https://github.com/blouyakis/on-track/tree/main/docs/skills/add-feature) | 4 | yes |
 | `/log` v1 to v2 | [docs/skills/log](https://github.com/blouyakis/on-track/tree/main/docs/skills/log) | 4 | yes |
-| `/open-pr` and its first run | [docs/skills/open-pr](https://github.com/blouyakis/on-track/tree/main/docs/skills/open-pr), PR [#123](https://github.com/blouyakis/on-track/pull/123) | 4, 9 | yes |
+| `/open-pr` and its first run | [docs/skills/open-pr](https://github.com/blouyakis/on-track/tree/main/docs/skills/open-pr), PR [#123](https://github.com/blouyakis/on-track/pull/123) | 4, 10 | yes |
 | Remove a member: `project_role()` and pgTAP tests | PR [#119](https://github.com/blouyakis/on-track/pull/119) | 5, 6 | yes |
 | Security reviewer runs | [docs/agents](https://github.com/blouyakis/on-track/tree/main/docs/agents) | 6 | yes |
 | The AI review flagging the uncovered commits | PR [#118](https://github.com/blouyakis/on-track/pull/118) | 6 | yes |
 | Parallel worktrees for #33 and #34 | [docs/worktrees](https://github.com/blouyakis/on-track/tree/main/docs/worktrees) | 7 | yes |
 | Playwright MCP run | [docs/hw5](https://github.com/blouyakis/on-track/tree/main/docs/hw5) | 7 | yes |
-| Sprint 1 retrospective | [retrospective.md](https://github.com/blouyakis/on-track/blob/main/docs/sprints/sprint-1/retrospective.md) | 8, 9 | yes |
+| The project digest | Issue [#48](https://github.com/blouyakis/on-track/issues/48), PR [#132](https://github.com/blouyakis/on-track/pull/132) | 8 | yes |
+| Sprint 1 retrospective | [retrospective.md](https://github.com/blouyakis/on-track/blob/main/docs/sprints/sprint-1/retrospective.md) | 9, 10 | yes |
 
 `docs/memory/` is not linked: it arrives with PR #133 (#40). Link it only once that is merged.
 
 **Pictures:** the setup diagram for section 2 is `docs/blog/setup-diagram.png`, drawn from `setup-diagram.svg`; upload the PNG to dev.to when publishing. Still to make: one screenshot of the app as an overseer; the OnTrack summary report PDF from our own project.
 
-PRs #118, #119 and #123 are all merged.
+PRs #118, #119, #123 and #132 are all merged.
 
 ## Questions for Ziye and next steps
 
@@ -119,7 +126,7 @@ Questions for Ziye:
 - ~~Will you write section 7 (worktrees and the Playwright MCP) yourself, or edit Barbara's draft of it?~~ Answered: Ziye edits Barbara's draft.
 - ~~Should section 7 name Orca, since it created the worktrees and ran the sessions?~~ Answered: yes, name Orca.
 - ~~dev.to under one account with both names, or each on our own?~~ Answered: one account, Barbara's, with both names.
-- ~~Should the post mention #48 (the project digest), or only what has shipped by the time it goes live?~~ Answered: mention #48 only after it merges; Ziye will add it then.
+- ~~Should the post mention #48 (the project digest), or only what has shipped by the time it goes live?~~ Answered: mention #48 only after it merges; Ziye will add it then. Added as section 8 on Dec 11.
 
 Next steps:
 
@@ -128,6 +135,7 @@ Next steps:
 - [x] Barbara: write the full draft from this outline, by Dec 12
 - [x] Barbara: draw the setup diagram for section 2
 - [x] Ziye: revise section 7
+- [x] Ziye: add section 8 on the project digest (#48), once PR #132 merged
 - [ ] Ziye: review the whole post once PR #124 is marked ready, by Dec 13
 - [ ] Both: re-check every number and link on publishing day
 - [ ] Barbara: publish, add the link to the README (#42), and save it for the showcase form (#45), by Dec 14

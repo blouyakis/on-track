@@ -48,13 +48,12 @@ const planned = fc.array(
 
 const text = (max: number) => fc.string({ maxLength: max });
 
-const entry: fc.Arbitrary<DigestSourceEntry> = fc.record({
+const sourceEntry: fc.Arbitrary<DigestSourceEntry> = fc.record({
   author_id: userId,
   entry_date: isoDate,
   hours: fc.integer({ min: 1, max: 2400 }).map((h) => h / 100),
   type: fc.constantFrom(...ENTRY_TYPES),
   details: text(MAX_DETAILS_CHARS + 50),
-  link: fc.option(fc.webUrl(), { nil: null }),
   attendees: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
   decisions: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
   action_items: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
@@ -63,10 +62,23 @@ const entry: fc.Arbitrary<DigestSourceEntry> = fc.record({
     .map((s) => new Date(Date.UTC(2026, 10, 1) + s * 1000).toISOString()),
 });
 
+// A row as the database returns it may still carry its link; the digest
+// must leave it out.
+const entry = fc
+  .tuple(sourceEntry, fc.option(fc.webUrl(), { nil: null }))
+  .map(([e, link]) => ({ ...e, link }));
+
+// The all-time hours rows: author and hours only (#137).
+const hoursEntry = fc.record({
+  author_id: userId,
+  hours: fc.integer({ min: 1, max: 2400 }).map((h) => h / 100),
+});
+
 const input = fc.record({
   members,
   planned,
   entries: fc.array(entry, { maxLength: 90 }),
+  hoursEntries: fc.array(hoursEntry, { maxLength: 90 }),
   today: isoDate,
 });
 
@@ -119,13 +131,15 @@ describe("buildDigestInput, for any project", () => {
   test("compares the dashboard's all-time numbers for every contributor", () => {
     fc.assert(
       fc.property(input, (args) => {
+        // The dashboard sums every entry; the digest gets the same entries'
+        // author and hours from its all-time read.
         const dashboard = summarizeContributions(
           toSummaryMembers(args.members, args.planned),
-          args.entries.map((e) => ({
+          args.hoursEntries.map((e) => ({
             authorId: e.author_id,
-            entryDate: e.entry_date,
+            entryDate: "2026-11-01",
             hours: e.hours,
-            type: e.type as (typeof ENTRY_TYPES)[number],
+            type: "work" as const,
           })),
         );
         const hours = buildDigestInput(args).hours;

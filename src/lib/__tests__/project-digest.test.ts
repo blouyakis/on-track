@@ -41,10 +41,19 @@ function fixedAliases(): () => string {
   return () => queue.shift() ?? "M-ZZZZZZ";
 }
 
+type HoursRow = { author_id: string; hours: number };
+
 function build(
-  args: Omit<Parameters<typeof buildDigestInput>[0], "newAlias">,
+  args: Omit<
+    Parameters<typeof buildDigestInput>[0],
+    "newAlias" | "hoursEntries"
+  > & { hoursEntries?: HoursRow[] },
 ): ReturnType<typeof buildDigestInput> {
-  return buildDigestInput({ newAlias: fixedAliases(), ...args });
+  return buildDigestInput({
+    newAlias: fixedAliases(),
+    hoursEntries: [],
+    ...args,
+  });
 }
 
 let created = 0;
@@ -56,7 +65,6 @@ function entry(overrides: Partial<DigestSourceEntry> = {}): DigestSourceEntry {
     hours: 1,
     type: "work",
     details: "Wrote the digest tests.",
-    link: null,
     attendees: null,
     decisions: null,
     action_items: null,
@@ -139,13 +147,15 @@ describe("buildDigestInput: which entries are described", () => {
     expect(input.recentCount).toBe(0);
   });
 
-  // The agent does not open links, so it is never given them.
+  // The agent does not open links, so it is never given them, even when a
+  // row read from the database still has its link.
   test("never passes an entry's link", () => {
+    const row = { ...entry(), link: "https://example.com/secret" };
     const input = build({
       members,
       planned,
       today: TODAY,
-      entries: [entry({ link: "https://example.com/secret" })],
+      entries: [row],
     });
 
     expect(JSON.stringify(input)).not.toContain("example.com/secret");
@@ -264,9 +274,10 @@ describe("buildDigestInput: the hours comparison", () => {
       members,
       planned,
       today: TODAY,
-      entries: [
-        entry({ author_id: "cara", entry_date: "2026-10-01", hours: 3 }),
-        entry({ author_id: "cara", entry_date: TODAY, hours: 2.5 }),
+      entries: [entry({ author_id: "cara", entry_date: TODAY, hours: 2.5 })],
+      hoursEntries: [
+        { author_id: "cara", hours: 3 },
+        { author_id: "cara", hours: 2.5 },
       ],
     });
 
@@ -286,9 +297,8 @@ describe("buildDigestInput: the hours comparison", () => {
       members,
       planned,
       today: TODAY,
-      entries: [
-        entry({ author_id: "carl", entry_date: "2026-11-20", hours: 4 }),
-      ],
+      entries: [],
+      hoursEntries: [{ author_id: "carl", hours: 4 }],
     });
 
     expect(input.hours).toContainEqual({
@@ -298,6 +308,25 @@ describe("buildDigestInput: the hours comparison", () => {
       loggedHours: 4,
       plannedMinusLogged: 4.5,
     });
+  });
+
+  // #137: the entry text is read only for the 7-day window, and the hours
+  // from a separate all-time read of author and hours. The recent entries
+  // are not counted again.
+  test("takes the logged hours from the all-time hours rows only", () => {
+    const input = build({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ author_id: "cara", hours: 2 })],
+      hoursEntries: [
+        { author_id: "cara", hours: 2 },
+        { author_id: "cara", hours: 1.25 },
+        { author_id: "carl", hours: 0.5 },
+      ],
+    });
+
+    expect(input.hours.map((h) => h.loggedHours)).toEqual([3.25, 0.5]);
   });
 
   test("leaves the overseer out of the comparison, like the dashboard", () => {

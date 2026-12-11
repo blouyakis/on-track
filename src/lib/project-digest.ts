@@ -274,9 +274,9 @@ function escapeRegExp(text: string): string {
 /**
  * Puts each member's name back where the digest uses their alias. Only this
  * digest's own aliases are replaced, so any other text, such as a "Member 1"
- * typed into an entry, stays as it is. A "Member" or "Members" just before
- * an alias is dropped with it, so "Members M-AAAAAA and M-BBBBBB" reads as
- * the two names.
+ * typed into an entry, stays as it is. A "Member" or "Members" that starts
+ * a sentence, line or list item just before an alias is dropped with it, so
+ * "Members M-AAAAAA and M-BBBBBB" reads as the two names.
  */
 export function restoreMemberNames(
   text: string,
@@ -288,8 +288,11 @@ export function restoreMemberNames(
     names.map((n) => [n.alias, n.label]),
   );
   const alternatives = names.map((n) => escapeRegExp(n.alias)).join("|");
+  // "Member" or "Members" goes with the alias only where nothing qualifies
+  // it: at the start of the text, a line, a sentence, a list item or a
+  // bracket. "Removed member M-…" and "team members M-…" keep the word.
   const pattern = new RegExp(
-    `(?:\\b[Mm]embers? )?\\b(${alternatives})\\b`,
+    `(?:(?<=(?:^|[\\n.!?:;(*•-])[ \\t]*)[Mm]embers? )?\\b(${alternatives})\\b`,
     "g",
   );
   // Every alias the pattern can match is in byAlias.

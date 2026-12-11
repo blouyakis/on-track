@@ -36,12 +36,13 @@ describe.each([
     expect(first).toMatchObject({ columnGap: 8 });
   });
 
-  // OnTrack is set like the old title (22pt Inter semibold), so the 2pt
-  // drop from #120 still centres the logo on its capital letters, checked
-  // on a rendered PDF (#131).
-  test("sets OnTrack in the title style and drops the logo 2pt to centre it", () => {
+  // Measured on a rendered PDF (#131): OnTrack's capital letters (22pt
+  // Inter semibold) run from 64.0pt to 79.9pt down the page, centred at
+  // 72.0pt. With the 2pt drop from #120 the logo's centre was at 71.0pt,
+  // 1pt high; a 3pt drop centres it.
+  test("sets OnTrack in the title style and drops the logo 3pt to centre it", () => {
     expect(columns[1]).toMatchObject({ style: "title" });
-    expect(columns[0]).toMatchObject({ margin: [0, 2, 0, 0] });
+    expect(columns[0]).toMatchObject({ margin: [0, 3, 0, 0] });
   });
 
   test("puts the report's name beside the project name on the next line", () => {

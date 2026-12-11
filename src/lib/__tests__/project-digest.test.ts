@@ -32,13 +32,15 @@ const planned = [
 const TODAY = "2026-12-09";
 
 // Fixed aliases, in member order, so the tests can name them. The server
-// passes nothing and gets random ones (randomAlias).
+// passes nothing and gets random ones (randomAlias). Past the three, each
+// call gives a new alias, so a longer member list cannot loop forever.
 const A1 = "M-AAAAAA";
 const A2 = "M-BBBBBB";
 const A3 = "M-CCCCCC";
 function fixedAliases(): () => string {
   const queue = [A1, A2, A3];
-  return () => queue.shift() ?? "M-ZZZZZZ";
+  let extra = 0;
+  return () => queue.shift() ?? `M-EXTRA${(extra += 1)}`;
 }
 
 type HoursRow = { author_id: string; hours: number };
@@ -247,13 +249,14 @@ describe("buildDigestInput: members are named by alias", () => {
 
   test("draws again when a random alias repeats", () => {
     const queue = [A1, A1, A2, A3];
+    let extra = 0;
     const input = buildDigestInput({
       members,
       planned,
       today: TODAY,
       entries: [],
       hoursEntries: [],
-      newAlias: () => queue.shift() ?? "M-ZZZZZZ",
+      newAlias: () => queue.shift() ?? `M-EXTRA${(extra += 1)}`,
     });
 
     expect(input.names.map((n) => n.alias)).toEqual([A1, A2, A3]);

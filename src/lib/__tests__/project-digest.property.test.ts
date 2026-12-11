@@ -95,7 +95,9 @@ describe("buildDigestInput, for any project", () => {
     );
   });
 
-  test("never sends a link, an email address or an over-long field", () => {
+  // Entry text (details and meeting fields) is sent as written, apart from
+  // shortening, so an email address or link typed there is sent too (#137).
+  test("never sends the link field, an email address as the author, or an over-long field", () => {
     fc.assert(
       fc.property(input, (args) => {
         for (const e of buildDigestInput(args).entries) {

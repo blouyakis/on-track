@@ -104,26 +104,57 @@ type FakeOptions = {
 };
 
 // A query builder whose every method returns itself and which resolves,
-// when awaited, to the rows for its table. Like the API, range(from, to)
-// returns only the rows in that page.
+// when awaited, to the rows for its table. Like the API, gte and lte keep
+// only the matching rows, range(from, to) returns only the rows in that
+// page, and select returns only the columns it names.
 function builder(result: Result) {
   const calls: { method: string; args: unknown[] }[] = [];
   const chain: Record<string, unknown> = {};
   let page: [number, number] | null = null;
-  for (const method of ["select", "eq", "in", "order", "limit", "range"]) {
+  let columns: string[] | null = null;
+  const filters: ((row: Row) => boolean)[] = [];
+  for (const method of [
+    "select",
+    "eq",
+    "in",
+    "gte",
+    "lte",
+    "order",
+    "limit",
+    "range",
+  ]) {
     chain[method] = vi.fn((...args: unknown[]) => {
       calls.push({ method, args });
+      const [column, value] = args as [string, string];
       if (method === "range") page = [Number(args[0]), Number(args[1])];
+      if (method === "select") columns = column.split(",").map((c) => c.trim());
+      if (method === "gte") filters.push((row) => String(row[column]) >= value);
+      if (method === "lte") filters.push((row) => String(row[column]) <= value);
       return chain;
     });
   }
-  chain.then = (resolve: (value: Result) => unknown) =>
-    resolve(
-      page && Array.isArray(result.data)
-        ? { ...result, data: result.data.slice(page[0], page[1] + 1) }
-        : result,
+  chain.then = (resolve: (value: Result) => unknown) => {
+    if (!Array.isArray(result.data)) return resolve(result);
+    let data = (result.data as Row[]).filter((row) =>
+      filters.every((keep) => keep(row)),
     );
+    if (page) data = data.slice(page[0], page[1] + 1);
+    const picked = columns;
+    if (picked && !picked.includes("*")) {
+      data = data.map((row) =>
+        Object.fromEntries(
+          Object.entries(row).filter(([key]) => picked.includes(key)),
+        ),
+      );
+    }
+    return resolve({ ...result, data });
+  };
   return { chain, calls };
+}
+
+function selected(made: ReturnType<typeof builder>): string {
+  const call = made.calls.find((c) => c.method === "select");
+  return String(call?.args[0] ?? "");
 }
 
 function fakeSupabase({
@@ -354,6 +385,67 @@ describe("POST /api/digest/[projectId]: what the agent gets", () => {
     expect(tables.entries.length).toBeGreaterThan(1);
     expect(sentMessage()).toContain('"loggedHours":1502');
   });
+
+  // #137: the entry text is read only for the last 7 days; the all-time
+  // hours need only each entry's author and hours.
+  test("reads entry text only for the last 7 days, and only author and hours for all time", async () => {
+    const { tables } = fakeSupabase({
+      entries: [
+        entry({ details: "Recent work" }),
+        entry({ details: "Old work", entry_date: "2026-10-01" }),
+      ],
+    });
+
+    await ask();
+
+    const withText = tables.entries.filter((q) =>
+      selected(q).includes("details"),
+    );
+    const hoursOnly = tables.entries.filter(
+      (q) => !selected(q).includes("details"),
+    );
+    expect(withText.length).toBeGreaterThan(0);
+    for (const q of withText) {
+      expect(q.calls).toContainEqual({
+        method: "gte",
+        args: ["entry_date", "2026-12-04"],
+      });
+      expect(q.calls).toContainEqual({
+        method: "lte",
+        args: ["entry_date", TODAY],
+      });
+    }
+    expect(hoursOnly.length).toBeGreaterThan(0);
+    for (const q of hoursOnly) expect(selected(q)).toBe("author_id, hours");
+  });
+
+  // PRD: "today" is the date at UTC+14, the same as for entries.
+  test.each([
+    ["2026-12-09T09:59:59Z", "2026-12-03", "2026-12-09"],
+    ["2026-12-09T10:00:00Z", "2026-12-04", "2026-12-10"],
+  ])(
+    "at %s the text is read from %s to %s (today at UTC+14)",
+    async (now, from, to) => {
+      vi.setSystemTime(new Date(now));
+      const { tables } = fakeSupabase({
+        entries: [entry({ entry_date: from })],
+      });
+
+      await ask();
+
+      const withText = tables.entries.find((q) =>
+        selected(q).includes("details"),
+      );
+      expect(withText?.calls).toContainEqual({
+        method: "gte",
+        args: ["entry_date", from],
+      });
+      expect(withText?.calls).toContainEqual({
+        method: "lte",
+        args: ["entry_date", to],
+      });
+    },
+  );
 
   test("sends only recent entries but compares all-time hours", async () => {
     fakeSupabase({

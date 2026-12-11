@@ -12,6 +12,7 @@ import {
   MAX_MEETING_FIELD_CHARS,
   buildDigestInput,
   recentWindow,
+  restoreMemberNames,
   type DigestSourceEntry,
 } from "@/lib/project-digest";
 import { toSummaryMembers } from "@/lib/summary-members";
@@ -134,6 +135,46 @@ describe("buildDigestInput, for any project", () => {
         expect(hours.map((h) => h.plannedMinusLogged)).toEqual(
           dashboard.contributors.map((c) => c.difference),
         );
+      }),
+    );
+  });
+});
+
+// #137: only this digest's own aliases are replaced. Text the model copies
+// from an entry, such as "Member 1" or "Members 2 and 3", never gets a
+// member's name.
+describe("restoreMemberNames, for any text", () => {
+  const typedLabel = fc
+    .tuple(
+      fc.constantFrom("Member", "Members", "member", "members"),
+      fc.integer({ min: 0, max: 99 }),
+    )
+    .map(([word, n]) => `${word} ${n}`);
+  const typedText = fc
+    .array(fc.oneof(typedLabel, fc.string({ maxLength: 20 })), {
+      maxLength: 10,
+    })
+    .map((parts) => parts.join(" "));
+
+  test("leaves text without this digest's aliases as it is", () => {
+    fc.assert(
+      fc.property(input, typedText, (args, text) => {
+        const { names } = buildDigestInput(args);
+        fc.pre(names.every((n) => !text.includes(n.alias)));
+        expect(restoreMemberNames(text, names)).toBe(text);
+      }),
+    );
+  });
+
+  test("puts back every alias, so none is left in the digest", () => {
+    fc.assert(
+      fc.property(input, typedText, (args, text) => {
+        const { names } = buildDigestInput(args);
+        const digest = [text, ...names.map((n) => n.alias)].join(" and ");
+        const restored = restoreMemberNames(digest, names);
+        for (const { alias } of names) {
+          expect(restored.includes(alias)).toBe(false);
+        }
       }),
     );
   });

@@ -17,8 +17,8 @@ const nextConfig: NextConfig = {
   // on (VERCEL_SUPPORT_LARGE_FUNCTIONS=1 at build time). Without the
   // variable the build leaves the binary out and cannot fail on its size;
   // the digest then says it is not available, and nothing is counted.
-  // Production stays without the variable until a Preview deploy proves the
-  // digest works with it.
+  // Preview and Production both build with the variable (Preview verified on
+  // Dec 9, 2026; Production since Dec 10). See the README's Known issues.
   outputFileTracingIncludes:
     process.env.VERCEL_SUPPORT_LARGE_FUNCTIONS === "1"
       ? {

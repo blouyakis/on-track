@@ -99,8 +99,24 @@ function shorten(text: string, max: number): Shortened {
     : { text, shortened: false };
 }
 
-function aliasFor(index: number): string {
-  return `Member ${index + 1}`;
+// Members are named to the model by a random alias, new for every digest
+// (#137): "M-" and 6 letters or digits, leaving out 0, O, 1, I and L so
+// that the model copies it exactly. Nobody can guess one or type it by
+// accident, so a "Member 1" typed into an entry is never taken for a member.
+const ALIAS_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const ALIAS_LENGTH = 6;
+
+/** A new random member alias, such as "M-K7Q2PX". */
+export function randomAlias(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(ALIAS_LENGTH));
+  // 256 is not a multiple of 31, so the first letters are a little more
+  // likely; that does not matter for an alias that only has to be unguessable
+  // for one run.
+  const code = Array.from(
+    bytes,
+    (b) => ALIAS_ALPHABET[b % ALIAS_ALPHABET.length],
+  ).join("");
+  return `M-${code}`;
 }
 
 /**
@@ -115,18 +131,24 @@ export function buildDigestInput({
   planned,
   entries,
   today,
+  newAlias = randomAlias,
 }: {
   members: readonly ProjectMemberRow[];
   planned: readonly PlannedHoursRow[];
   entries: readonly DigestSourceEntry[];
   today: string;
+  // Where the aliases come from; tests pass fixed ones.
+  newAlias?: () => string;
 }): DigestInput {
   const aliases = new Map<string, string>();
+  const used = new Set<string>();
   const removed = new Set<string>();
   const names: DigestName[] = [];
   for (const member of members) {
     if (aliases.has(member.user_id)) continue;
-    const alias = aliasFor(aliases.size);
+    let alias = newAlias();
+    while (used.has(alias)) alias = newAlias();
+    used.add(alias);
     aliases.set(member.user_id, alias);
     if (member.removed === true) removed.add(member.user_id);
     names.push({ alias, label: memberLabel(member) });
@@ -237,17 +259,31 @@ export function digestNotice({
   return parts.length === 0 ? null : parts.join(" ");
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
- * Puts each member's name back where the digest uses their alias. An alias
- * the map does not know is left as it is.
+ * Puts each member's name back where the digest uses their alias. Only this
+ * digest's own aliases are replaced, so any other text, such as a "Member 1"
+ * typed into an entry, stays as it is. A "Member" or "Members" just before
+ * an alias is dropped with it, so "Members M-AAAAAA and M-BBBBBB" reads as
+ * the two names.
  */
 export function restoreMemberNames(
   text: string,
   names: readonly DigestName[],
 ): string {
-  const byAlias = new Map(names.map((n) => [n.alias, n.label]));
-  return text.replace(
-    /\bMember (\d+)\b/g,
-    (match) => byAlias.get(match) ?? match,
+  // With no aliases the pattern below would match at every word boundary.
+  if (names.length === 0) return text;
+  const byAlias: Record<string, string> = Object.fromEntries(
+    names.map((n) => [n.alias, n.label]),
   );
+  const alternatives = names.map((n) => escapeRegExp(n.alias)).join("|");
+  const pattern = new RegExp(
+    `(?:\\b[Mm]embers? )?\\b(${alternatives})\\b`,
+    "g",
+  );
+  // Every alias the pattern can match is in byAlias.
+  return text.replace(pattern, (_match, alias: string) => byAlias[alias]);
 }

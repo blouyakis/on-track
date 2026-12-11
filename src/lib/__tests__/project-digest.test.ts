@@ -472,6 +472,12 @@ describe("restoreMemberNames", () => {
     );
   });
 
+  test("leaves the text as it is when there are no aliases", () => {
+    expect(restoreMemberNames("Members of the team met.", [])).toBe(
+      "Members of the team met.",
+    );
+  });
+
   test("does not match an alias inside a longer code", () => {
     expect(restoreMemberNames(`${A1}X and X${A1}`, names)).toBe(
       `${A1}X and X${A1}`,

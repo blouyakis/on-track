@@ -665,3 +665,21 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Decisions made:** Ziye offered three font options for #131 in entry 68, and Barbara chose Inter in both the app and the PDFs.
 - **Action items (owner):** Ziye: switch the app to Inter for #131. Ziye: include PR #127 and PR #132 in her OnTrack entries. Ziye: correct the README's privacy wording in a small follow-up.
 - **Notes:** Completed: Barbara approved PR #132 (https://github.com/blouyakis/on-track/pull/132) and merged it on Dec 10 at 19:23 ET, which closed #48, and Get digest works in production. Both Production variables are set, and the API key has a $10 monthly limit. Her review suggestions are non-blocking; the main one is that the README should say that names, emails and links typed into entries do go to Anthropic. Blockers: none.
+
+### 70 · 2026-12-11 · Standup
+
+- **Time (ET):** 04:16
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's standup: three PRs opened before the freeze, PR #139 (#131), PR #138 (#136) and PR #140 (#137), ready for Barbara's review; next, her OnTrack entries and the digest part of the blog.
+- **Decisions made:** None; informational. Barbara's Production variables and spending limit are recorded in entry 69.
+- **Action items (owner):** Barbara: review PR #139, PR #138 and PR #140. Ziye: update her OnTrack entries; including PR #127 and PR #132 is already an action item in entry 69. Ziye: add a short part about #48 to the blog, already an action item in entry 68 (done; see entry 71).
+- **Notes:** Completed: Ziye opened three PRs on Dec 11 between 00:28 and 00:44 ET, with CI passing on all three; they cover entry 69's action items on Inter and the README wording. PR #139 (https://github.com/blouyakis/on-track/pull/139, #131) switches the app to Inter like the PDFs, removing Geist and the leftover Arial rule; both PDF reports now start with the logo and "OnTrack" on one line, then the report name beside the project name, with the logo centered on "OnTrack"; screenshots are in the PR. PR #138 (https://github.com/blouyakis/on-track/pull/138, #136) makes the README say plainly what the digest sends to Anthropic, including anything typed into an entry, and describes the current Preview and Production state. PR #140 (https://github.com/blouyakis/on-track/pull/140, #137) gives the digest random aliases, so a "Member 2" typed into an entry is never turned into a real name; it also renames the property test and reads entry text only for the last 7 days, and Ziye checked it with the real model on the Preview. Blockers: none.
+
+### 71 · 2026-12-11 · Async update
+
+- **Time (ET):** 13:18
+- **Format:** Async (Slack)
+- **Topics discussed:** the project digest section Ziye added to the blog post and its outline (PR #124); her request that Barbara look at it and mark PR #124 ready for review.
+- **Decisions made:** None; informational.
+- **Action items (owner):** Barbara: look at the digest section and mark PR #124 ready for review. Ziye's review of the whole post is already an action item in entry 62.
+- **Notes:** Completed: Ziye added a section on the project digest (#48) to `docs/blog/post.md` and `docs/blog/outline.md` on the PR #124 branch (https://github.com/blouyakis/on-track/pull/124), which does entry 68's action item. PR #124 is still a draft. Blockers: none.

@@ -235,6 +235,7 @@ describe("buildDigestInput: members are named by alias", () => {
       planned,
       today: TODAY,
       entries: [],
+      hoursEntries: [],
     });
 
     const aliases = input.names.map((n) => n.alias);
@@ -251,6 +252,7 @@ describe("buildDigestInput: members are named by alias", () => {
       planned,
       today: TODAY,
       entries: [],
+      hoursEntries: [],
       newAlias: () => queue.shift() ?? "M-ZZZZZZ",
     });
 

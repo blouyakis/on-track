@@ -25,18 +25,25 @@ export const MAX_DIGEST_ENTRIES = 60;
 export const MAX_DETAILS_CHARS = 600;
 export const MAX_MEETING_FIELD_CHARS = 300;
 
-// An entry row as the server reads it from the entries table.
+// A recent entry row as the server reads it from the entries table. The
+// link is not read: the agent never gets links.
 export type DigestSourceEntry = {
   author_id: string;
   entry_date: string;
   hours: number;
   type: string;
   details: string;
-  link: string | null;
   attendees: string | null;
   decisions: string | null;
   action_items: string | null;
   created_at: string;
+};
+
+// One entry's author and hours, read for all dates to compare logged hours
+// with planned hours. Nothing else of an older entry is read (#137).
+export type DigestHoursEntry = {
+  author_id: string;
+  hours: number;
 };
 
 // One recent entry as the model gets it. The author is an alias, never an
@@ -123,19 +130,23 @@ export function randomAlias(): string {
  * What the model is given for one digest: the recent entries of this
  * project (newest first, capped, members named by alias, no links) and each
  * contributor's all-time planned and logged hours, removed contributors
- * included and marked. `entries` must already be only this project's
- * entries that the member may read.
+ * included and marked. `entries` need only cover the 7-day window; any
+ * outside it are ignored. `hoursEntries` is every entry's author and hours,
+ * all dates, and alone decides the logged hours. Both must already be only
+ * this project's entries that the member may read.
  */
 export function buildDigestInput({
   members,
   planned,
   entries,
+  hoursEntries,
   today,
   newAlias = randomAlias,
 }: {
   members: readonly ProjectMemberRow[];
   planned: readonly PlannedHoursRow[];
   entries: readonly DigestSourceEntry[];
+  hoursEntries: readonly DigestHoursEntry[];
   today: string;
   // Where the aliases come from; tests pass fixed ones.
   newAlias?: () => string;
@@ -197,20 +208,17 @@ export function buildDigestInput({
   });
 
   const contributors = toSummaryMembers(members, planned);
+  // The same sum as the dashboard's. The date range is not used, and the
+  // type only counts entries by type, which the digest does not send; the
+  // database allows only the listed types, so the dashboard drops none.
   const summary = summarizeContributions(
     contributors,
-    entries.flatMap((e) =>
-      isEntryType(e.type)
-        ? [
-            {
-              authorId: e.author_id,
-              entryDate: e.entry_date,
-              hours: Number(e.hours),
-              type: e.type,
-            },
-          ]
-        : [],
-    ),
+    hoursEntries.map((e) => ({
+      authorId: e.author_id,
+      entryDate: today,
+      hours: Number(e.hours),
+      type: "work" as const,
+    })),
   );
   const hours = summary.contributors.map((row, i): DigestHours => ({
     member: aliases.get(row.userId) ?? "",

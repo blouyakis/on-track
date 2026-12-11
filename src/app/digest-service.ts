@@ -101,8 +101,6 @@ function toEntry(row: unknown): DigestSourceEntry | null {
     hours,
     type: r.type,
     details: r.details,
-    // The agent never gets links, so they are not even read.
-    link: null,
     attendees: text(r.attendees),
     decisions: text(r.decisions),
     action_items: text(r.action_items),
@@ -197,6 +195,7 @@ export async function getProjectDigest(
     members: rows(membersResult.data, toMember),
     planned: rows(plannedResult.data, toPlanned),
     entries: rows(entriesResult.data, toEntry),
+    hoursEntries: rows(entriesResult.data, toEntry),
     today: todayForEntries(new Date()),
   });
 

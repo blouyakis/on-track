@@ -75,8 +75,9 @@ function describeRange(range: DateRange): string {
 
 // The OnTrack logo with "OnTrack" beside it, as the app header shows them
 // (#120, #131). The 3pt top margin centres the 26pt logo on the 22pt
-// name's capital letters, measured on a rendered PDF. A function, not a constant: pdfmake changes the
-// nodes it renders, so each document gets its own.
+// name's capital letters, measured on a rendered PDF. A function, not a
+// constant: pdfmake changes the nodes it renders, so each document gets
+// its own.
 function brandLine(): Content {
   return {
     columns: [

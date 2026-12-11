@@ -497,6 +497,30 @@ describe("restoreMemberNames", () => {
     );
   });
 
+  // Code review on #137: "member" that another word qualifies stays, so a
+  // removed member is still called one and the sentence still reads.
+  test("keeps a member word that another word qualifies", () => {
+    expect(
+      restoreMemberNames(
+        `Removed member ${A2} logged 3 hours. Both team members ${A1} and ${A3} attended.`,
+        names,
+      ),
+    ).toBe(
+      "Removed member carl@example.com (removed) logged 3 hours. Both team members cara@example.com and zed@example.com attended.",
+    );
+  });
+
+  test("drops the member word at the start of a line or list item", () => {
+    expect(
+      restoreMemberNames(
+        `Summary:\n- Member ${A1}: tests.\n* Members ${A2} and ${A3}: review.\n(Member ${A1}) again`,
+        names,
+      ),
+    ).toBe(
+      "Summary:\n- cara@example.com: tests.\n* carl@example.com (removed) and zed@example.com: review.\n(cara@example.com) again",
+    );
+  });
+
   test("leaves an alias it does not know as it is", () => {
     expect(restoreMemberNames("M-QQQQQQ did it.", names)).toBe(
       "M-QQQQQQ did it.",

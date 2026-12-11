@@ -199,6 +199,14 @@ async function ask(projectId = PROJECT_ID): Promise<DigestState> {
   return (await response.json()) as DigestState;
 }
 
+// The alias the model was given for the first recent entry's author. The
+// aliases are random per run (#137), so the fake model reads them back.
+function firstAuthorAlias(userMessage: string): string {
+  const match = /"author":"([^"]+)"/.exec(userMessage);
+  if (!match) throw new Error("no entry author in the message");
+  return match[1];
+}
+
 function sentMessage(): string {
   const call = agent.mock.calls.at(-1);
   if (!call) throw new Error("the agent was not called");
@@ -211,7 +219,10 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key-not-real");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  agent.mockResolvedValue({ ok: true, text: "Member 1 built the button." });
+  agent.mockImplementation(async ({ userMessage }) => ({
+    ok: true,
+    text: `${firstAuthorAlias(userMessage)} built the button.`,
+  }));
 });
 
 afterEach(() => {
@@ -554,6 +565,23 @@ describe("POST /api/digest/[projectId]: the result", () => {
       loggedHours: 3,
       plannedMinusLogged: 7,
     });
+  });
+
+  // #137: a "Member 1" typed into an entry is not an alias, so the digest
+  // never puts a real member's name on it.
+  test("never puts a member's name on a Member N typed into an entry", async () => {
+    fakeSupabase({
+      entries: [entry({ details: "Member 1 broke the build, not me." })],
+    });
+    agent.mockResolvedValue({
+      ok: true,
+      text: "Member 1 broke the build, says an entry.",
+    });
+
+    const state = await ask();
+
+    expect(state.digest).toBe("Member 1 broke the build, says an entry.");
+    expect(sentMessage()).not.toMatch(/"author":"Member \d+"/);
   });
 
   test("gives no hours with a refusal or an error", async () => {

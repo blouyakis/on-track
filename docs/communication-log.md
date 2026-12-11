@@ -632,7 +632,7 @@ Project information only. Leave out anything personal, such as schedules, availa
 
 ### 66 · 2026-12-10 · Async update
 
-- **Time (ET):** 00:12
+- **Time (ET):** 00:08
 - **Format:** Async (Slack)
 - **Topics discussed:** Barbara's test of the project digest on PR #132's preview; a build setting to avoid; the digest's "open" action items; planned hours.
 - **Decisions made:** Ziye asked in entry 64 whether planned hours can be an estimate, and Barbara agreed, leaving the numbers to Ziye. Barbara suggested changing the digest's "open" action items to "Action items logged this week"; still open.
@@ -647,3 +647,21 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Decisions made:** None; informational. The decisions are recorded in entries 64 to 66.
 - **Action items (owner):** Barbara: merge PR #133 once Ziye approves it. Barbara: add these log entries and her OnTrack entries. Reviewing PR #132, the #131 font and the blog images are already action items in entries 63, 64 and 66.
 - **Notes:** Completed: Barbara's reviews and merges are in entry 63. She checked removing a member, rejoining and replacing the invite code in production, and ticked #81's boxes. She opened PR #133 (https://github.com/blouyakis/on-track/pull/133, #40), the CLAUDE.md update and auto-memory evidence, using `/open-pr` for the second time. The digest migration is live in production, after all 163 database tests passed locally, and the digest test is in entry 66. On the blog (PR #124), she added the setup diagram and an updated outline. Blockers: none; PR #133 waits for Ziye's review, and PR #132 for her to mark it ready.
+
+### 68 · 2026-12-10 · Standup
+
+- **Time (ET):** 03:04
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's standup for Dec 9: merges, PR #132 ready for review, #46 and #131; next, the blog and her OnTrack entries. Also, her requests before PR #132 merges and three font options for #131.
+- **Decisions made:** Barbara suggested in entry 66 that the digest say "Action items logged this week", and Ziye agreed and changed it in PR #132. The #131 font is in entry 69.
+- **Action items (owner):** Ziye: add a short part about #48 to the blog (PR #124). Ziye: finish the coding work, then add her OnTrack entries by Dec 13, set the planned hours, export the records and take the dashboard screenshot. Barbara: review PR #132, add the Production variables and set a monthly spending limit on the API key before it merges (done; see entry 69). Barbara: choose a font for #131 (done; see entry 69). Ziye's review of the whole post is already an action item in entry 62.
+- **Notes:** Completed: Ziye's merges of PR #130, PR #127 and PR #121 are in entry 63. She ticked the boxes on #46. On PR #132 (https://github.com/blouyakis/on-track/pull/132, #48), she made the wording change, replaced the `VERCEL_ANALYZE_BUILD_OUTPUT` line with a warning not to set it, tested Get digest on the latest preview, and marked the PR ready. She reviewed, approved and merged PR #133 (https://github.com/blouyakis/on-track/pull/133, #40) and PR #134 (https://github.com/blouyakis/on-track/pull/134, log entries 63 to 67). On #131 (https://github.com/blouyakis/on-track/issues/131), she found that the app renders in Arial, which cannot be embedded in the PDFs, and offered Inter in both, Geist in both, or Inter in the PDFs only. Blockers: none.
+
+### 69 · 2026-12-10 · Async update
+
+- **Time (ET):** 19:32
+- **Format:** Async (Slack)
+- **Topics discussed:** PR #132 merged and the digest working in production; Barbara's review suggestions; the #131 font; what the digest shows is missing from OnTrack. Barbara asked for the font change before the Dec 11 freeze so it is in the blog screenshots, with the PDFs only if time is tight; still open.
+- **Decisions made:** Ziye offered three font options for #131 in entry 68, and Barbara chose Inter in both the app and the PDFs.
+- **Action items (owner):** Ziye: switch the app to Inter for #131. Ziye: include PR #127 and PR #132 in her OnTrack entries. Ziye: correct the README's privacy wording in a small follow-up.
+- **Notes:** Completed: Barbara approved PR #132 (https://github.com/blouyakis/on-track/pull/132) and merged it on Dec 10 at 19:23 ET, which closed #48, and Get digest works in production. Both Production variables are set, and the API key has a $10 monthly limit. Her review suggestions are non-blocking; the main one is that the README should say that names, emails and links typed into entries do go to Anthropic. Blockers: none.

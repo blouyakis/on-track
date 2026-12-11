@@ -85,6 +85,14 @@ The coordinator does not replace review. Each worker opens a draft pull request,
 
 The [Playwright MCP server](https://github.com/blouyakis/on-track/tree/main/docs/hw5) let Claude drive a real browser against the running app. On its first run, Claude submitted an entry dated Dec 31, and the app answered "Entry added." Our PRD says a date cannot be in the future. The unit tests were all green, because the rule had not been built yet and there was nothing to fail. Only a check against the running app could show it. The rule shipped soon after, in [#73](https://github.com/blouyakis/on-track/pull/73).
 
+## An AI feature inside the app: the project digest
+
+Late in the project we added one feature that calls a model itself. Any member can press **Get digest** and get a short summary of the last seven days: who worked on what, and how each person's logged hours compare with their plan. It runs Claude Haiku 5.5 through the Claude Agent SDK (issue [#48](https://github.com/blouyakis/on-track/issues/48), [PR #132](https://github.com/blouyakis/on-track/pull/132)).
+
+We chose the model for the job. A digest summarizes a week of structured entries, and that does not need a large model. Haiku is fast and cheap, and its summaries were good enough, so a larger model would only have cost more.
+
+The surprise was that most of the work was taking things away. The Agent SDK is built for agents that read files, run commands and use tools, so we turned all of that off: no tools, no MCP servers, no settings, one turn. We also took the private data out of the prompt. The model never sees members' email addresses or the entries' links. Members go in as "Member 1" and "Member 2", and the server puts the real names back into the digest before anyone sees it. The entries are our teammates' work, sent to an outside provider, so we gave the model only what its one job needs. What it never has, it cannot leak or misuse.
+
 ## What did not work
 
 **Our CI did not run the database tests.** For the member-removal change, Barbara ran all 135 by hand while reviewing it. One run, on a local database missing an earlier migration, showed a function that signed-out visitors could execute, because the new migration relied on privileges it did not restate.

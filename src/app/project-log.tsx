@@ -5,6 +5,7 @@ import { EntryFilterForm } from "@/components/entry-filter-form";
 import { EntryForm } from "@/components/entry-form";
 import { EntryList, type EntryRow } from "@/components/entry-list";
 import { MemberList } from "@/components/member-list";
+import { ProjectDigest } from "@/components/project-digest";
 import { ReplaceInviteCode } from "@/components/replace-invite-code";
 import { ReportDownload } from "@/components/report-download";
 import { SignedInBar } from "@/components/signed-in-bar";
@@ -160,6 +161,9 @@ async function projectContent(
   const showDashboardLink = canViewSummary(userId, projectId, memberships);
   const showMemberControls = canManageMembers(userId, projectId, memberships);
 
+  // This member's own digests left today (#48), read alongside the rest.
+  // The database function counts only the caller's runs.
+  const digestRunsLeftPromise = loadDigestRunsLeft(supabase, projectId);
   const [projectResult, entriesResult, inviteCode, members, plannedResult] =
     await Promise.all([
       supabase
@@ -193,6 +197,7 @@ async function projectContent(
         .eq("project_id", projectId)
         .overrideTypes<unknown[], { merge: false }>(),
     ]);
+  const digestRunsLeft = await digestRunsLeftPromise;
 
   if (plannedResult.error) {
     console.error("Loading planned hours failed:", plannedResult.error.message);
@@ -302,6 +307,16 @@ async function projectContent(
         )}
       </section>
 
+      {/* Every member, contributor or overseer, can get a digest (#48).
+          The action checks the membership again and does all the work on
+          the server; a failure stays inside this section. */}
+      <section aria-labelledby="project-digest" className="flex flex-col gap-4">
+        <h3 id="project-digest" className="text-lg font-medium">
+          Project digest
+        </h3>
+        <ProjectDigest projectId={projectId} initialRunsLeft={digestRunsLeft} />
+      </section>
+
       {showInviteCode && (
         <section aria-labelledby="invite-code" className="flex flex-col gap-2">
           <h3 id="invite-code" className="text-lg font-medium">
@@ -392,6 +407,27 @@ async function loadInviteCode(
 
   if (error) console.error("Loading the invite code failed:", error.message);
   return typeof inviteCode === "string" ? inviteCode : null;
+}
+
+// The signed-in member's digests left today, or null when it cannot be read.
+async function loadDigestRunsLeft(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<number | null> {
+  // Started before the other reads and awaited after them, so it never
+  // rejects: a failure only hides the count.
+  try {
+    const { data, error } = await supabase.rpc("digest_runs_left", {
+      p_project_id: projectId,
+    });
+    const runsLeft: unknown = data;
+
+    if (error) console.error("Loading digests left failed:", error.message);
+    return typeof runsLeft === "number" ? runsLeft : null;
+  } catch {
+    console.error("Loading digests left failed.");
+    return null;
+  }
 }
 
 // The members of the project, or null when they cannot be loaded.

@@ -26,6 +26,7 @@ flowchart TB
     proxy["proxy.ts<br/>refreshes the session, redirects signed-out visitors"]
     pages["Server Components<br/>home, project log, sign-in, sign-up"]
     actions["Server actions<br/>auth, projects, entries"]
+    digest["Route handler<br/>POST /api/digest/[projectId]"]
     lib["src/lib: pure rules<br/>visibility, validation, filters, summary"]
   end
 
@@ -37,12 +38,17 @@ flowchart TB
   ui -->|"page requests and form posts"| proxy
   proxy --> pages
   proxy --> actions
+  proxy --> digest
+  digest -->|"same checks, then read as the signed-in user"| db
   proxy -->|"checks the session"| auth
   pages -->|"1. ask the rules"| lib
   actions -->|"1. ask the rules"| lib
   pages -->|"2. read as the signed-in user"| db
   actions -->|"2. write as the signed-in user"| db
   actions -->|"sign up, sign in, sign out"| auth
+
+  anthropic["Anthropic API<br/>Claude Haiku 5.5, through the Agent SDK"]
+  digest -->|"recent entries as data, no tools"| anthropic
 
   subgraph cicd["GitHub: CI/CD"]
     pr["Pull request"]
@@ -108,6 +114,10 @@ The home page lists the projects you belong to, with your role in each. Each pro
 
 Only the overseer sees a project's invite code. A project you are not a member of looks the same as one that does not exist.
 
+### Project digest
+
+Any member can press **Get digest** on a project's page for a short AI-written summary of the last 7 days, up to 2 times per project per day. **To write it, the text of the recent entries is sent to an external AI provider (Anthropic).** Members are named to the provider as "Member 1", "Member 2" and so on, never by email address, and links are not sent.
+
 ## Environment variables
 
 Put these in `.env.local`. The file is ignored by git; never commit it.
@@ -118,6 +128,14 @@ Put these in `.env.local`. The file is ignored by git; never commit it.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key printed by the same command                        |
 
 Both are safe to expose to the browser. Access to data is controlled by Row Level Security in the database, not by keeping these values secret.
+
+The project digest needs one more variable, which is a secret and stays on the server:
+
+| Variable            | Value                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY` | An Anthropic API key for the digest's model (Claude Haiku 5.5). Never prefix it with `NEXT_PUBLIC_`. |
+
+Without it the app works as before, and **Get digest** says the digest is not available. The digest runs Claude Code through the Claude Agent SDK, which needs the SDK's native binary for the server's platform at run time. On Vercel that also needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` at build time, which adds the binary to the digest's function (see [Known issues](#known-issues)).
 
 ## Commands
 
@@ -138,7 +156,7 @@ npm run typecheck    # type check
 | Layer       | Tool                  | What it covers                                                                   | Run it                                              |
 | ----------- | --------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Unit        | Vitest                | The pure rules in `src/lib/`, written test first                                 | `npm test`                                          |
-| Integration | Vitest                | Server actions and pages, with the database mocked at the boundary               | `npm test`                                          |
+| Integration | Vitest                | Server actions, the digest route and pages, with the database mocked             | `npm test`                                          |
 | Component   | React Testing Library | Forms, and what each role sees                                                   | `npm test`                                          |
 | Database    | pgTAP                 | What the database enforces itself: Row Level Security and the database functions | `npx supabase test db` (local stack, not in CI yet) |
 | End-to-end  | Playwright            | Full paths through a production build                                            | `npm run test:e2e`                                  |
@@ -322,5 +340,25 @@ Both happen in a production build.
 
 The project page reads a project's entries in one request, and the Supabase API returns at most 1000 rows per request (`max_rows` in `supabase/config.toml`). In a project with more than 1000 entries, the log shows only the newest 1000, with no warning, and its filters search only those. The PDF reports are built from the same entries, so they would be incomplete too.
 
-- **Not affected:** the overseer dashboard reads the entries page by page, so its totals are complete.
+- **Not affected:** the overseer dashboard and the project digest read the entries page by page, so their totals are complete.
 - **Not planned for this project.** A class project team is very unlikely to reach 1000 entries in one project, so we have left it as a known issue. Fixing it means reading the entries page by page on the project page as well.
+
+### The project digest needs Vercel's Large functions ([#48](https://github.com/blouyakis/on-track/issues/48))
+
+The digest is built with the Claude Agent SDK, which starts Claude Code as a native binary from a per-platform package (`@anthropic-ai/claude-agent-sdk-linux-x64` on Vercel). That binary is about 414 MB unpacked, more than a Vercel function's standard 250 MB limit.
+
+- **What the config does:** the digest runs in its own route handler, `POST /api/digest/[projectId]`. When `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` is set at build time, `next.config.ts` adds the binary to that route's function only, with `outputFileTracingIncludes`. Next.js matches that key as "contains", so the route sits at a path no other route contains. Without the variable the binary is left out of every function.
+- **Checked in local builds** (reading `.next/server/app/**/*.nft.json`):
+  - **Without the variable:** the digest route traces about 6.5 MB, which is the SDK's JavaScript and no binary.
+  - **With it** (and the darwin-arm64 package in place of linux-x64): about 405 MB.
+  - **The other functions** are the same both ways: the project page about 3.3 MB, the dashboard about 2.4 MB, and none of them has the SDK.
+- **Why a route handler:** a server action runs in the function of the page that uses it, so the binary would go to the project page and, through "contains", to the dashboard. The route handler checks the session and the membership itself, answers only `POST`, is never cached (`Cache-Control: no-store`), and refuses a request whose `Origin` is not the app's own (403), the check a server action would have made for us.
+- **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`. The same variable tells `next.config.ts` to add the binary.
+  - **Without the variable:** the build leaves the binary out, so a deploy cannot fail on the function's size. **Get digest** says it is not available, and nothing counts.
+  - **With it but without Large functions:** the digest route would be over the limit, and Vercel would fail the whole build.
+  - **Rollout:** set the variable for **Preview** first. **Production stays without it until a Preview deploy proves the digest works.**
+  - **Verified on Preview** by Barbara on Dec 9, 2026: with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` on the Hobby plan, the digest function is about 199 MB compressed (about 401 MB uncompressed), and **Get digest** works.
+  - **Don't set `VERCEL_ANALYZE_BUILD_OUTPUT`.** With it, the build failed on the 250 MB limit; it passed again once the variable was removed.
+- **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
+- **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.
+- **If Large functions cannot be used:** replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.

@@ -1,0 +1,412 @@
+import { describe, expect, test } from "vitest";
+import {
+  DAILY_DIGEST_LIMIT,
+  MAX_DETAILS_CHARS,
+  MAX_DIGEST_ENTRIES,
+  MAX_MEETING_FIELD_CHARS,
+  buildDigestInput,
+  digestNotice,
+  recentWindow,
+  restoreMemberNames,
+  type DigestSourceEntry,
+} from "@/lib/project-digest";
+
+// Rows as project_members() returns them, ordered by email.
+const members = [
+  { user_id: "cara", email: "cara@example.com", role: "contributor" },
+  {
+    user_id: "carl",
+    email: "carl@example.com",
+    role: "contributor",
+    removed: true,
+  },
+  { user_id: "olivia", email: "olivia@example.com", role: "overseer" },
+];
+
+const planned = [
+  { user_id: "cara", planned_hours: 10 },
+  { user_id: "carl", planned_hours: "8.5" },
+];
+
+const TODAY = "2026-12-09";
+
+let created = 0;
+function entry(overrides: Partial<DigestSourceEntry> = {}): DigestSourceEntry {
+  created += 1;
+  return {
+    author_id: "cara",
+    entry_date: TODAY,
+    hours: 1,
+    type: "work",
+    details: "Wrote the digest tests.",
+    link: null,
+    attendees: null,
+    decisions: null,
+    action_items: null,
+    created_at: new Date(Date.UTC(2026, 11, 1, 0, 0, created)).toISOString(),
+    ...overrides,
+  };
+}
+
+describe("the daily limit", () => {
+  test("is 2 digests per member per project per day", () => {
+    expect(DAILY_DIGEST_LIMIT).toBe(2);
+  });
+});
+
+describe("recentWindow", () => {
+  // PRD: recent entries are those dated today or in the 6 days before.
+  test("is today and the 6 days before it", () => {
+    expect(recentWindow("2026-12-09")).toEqual({
+      from: "2026-12-03",
+      to: "2026-12-09",
+    });
+  });
+
+  test("crosses month and year boundaries", () => {
+    expect(recentWindow("2027-01-02")).toEqual({
+      from: "2026-12-27",
+      to: "2027-01-02",
+    });
+  });
+
+  test("counts 29 February in a leap year", () => {
+    expect(recentWindow("2028-03-03")).toEqual({
+      from: "2028-02-26",
+      to: "2028-03-03",
+    });
+  });
+});
+
+describe("buildDigestInput: which entries are described", () => {
+  test("keeps entries dated today through 6 days ago, and drops older and later ones", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({ entry_date: "2026-12-02", details: "eight days" }),
+        entry({ entry_date: "2026-12-03", details: "six days" }),
+        entry({ entry_date: "2026-12-09", details: "today" }),
+        entry({ entry_date: "2026-12-10", details: "tomorrow" }),
+      ],
+    });
+
+    expect(input.entries.map((e) => e.details)).toEqual(["today", "six days"]);
+    expect(input.recentCount).toBe(2);
+  });
+
+  test("lists recent entries newest first", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({ entry_date: "2026-12-05", details: "older" }),
+        entry({ entry_date: "2026-12-08", details: "newer" }),
+      ],
+    });
+
+    expect(input.entries.map((e) => e.details)).toEqual(["newer", "older"]);
+  });
+
+  test("has no entries when nothing is recent", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ entry_date: "2026-11-01" })],
+    });
+
+    expect(input.entries).toEqual([]);
+    expect(input.recentCount).toBe(0);
+  });
+
+  // The agent does not open links, so it is never given them.
+  test("never passes an entry's link", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ link: "https://example.com/secret" })],
+    });
+
+    expect(JSON.stringify(input)).not.toContain("example.com/secret");
+  });
+
+  test("passes the meeting fields of a meeting-style entry", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({
+          type: "meeting",
+          attendees: "Cara, Carl",
+          decisions: "Ship Friday",
+          action_items: "Cara writes the README",
+        }),
+      ],
+    });
+
+    expect(input.entries[0]).toMatchObject({
+      type: "Meeting",
+      attendees: "Cara, Carl",
+      decisions: "Ship Friday",
+      actionItems: "Cara writes the README",
+    });
+  });
+});
+
+describe("buildDigestInput: members are named by alias", () => {
+  test("gives each member an alias and never passes an email address", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ author_id: "cara" }), entry({ author_id: "olivia" })],
+    });
+
+    expect(JSON.stringify(input.entries)).not.toContain("@");
+    expect(JSON.stringify(input.hours)).not.toContain("@");
+    expect(input.entries.map((e) => e.author)).toEqual([
+      "Member 3",
+      "Member 1",
+    ]);
+  });
+
+  // PRD: entries from removed members are included, marked as removed.
+  test("includes a removed member's entries, marked as from a removed member", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ author_id: "carl" })],
+    });
+
+    expect(input.entries).toHaveLength(1);
+    expect(input.entries[0].authorRemoved).toBe(true);
+  });
+
+  test("keeps the alias-to-name map out of what the model gets, for putting names back", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [],
+    });
+
+    expect(input.names).toEqual([
+      { alias: "Member 1", label: "cara@example.com" },
+      { alias: "Member 2", label: "carl@example.com (removed)" },
+      { alias: "Member 3", label: "olivia@example.com" },
+    ]);
+  });
+});
+
+describe("buildDigestInput: the hours comparison", () => {
+  // PRD: all-time logged hours against planned hours, the same numbers as
+  // the overseer dashboard. The 7-day window does not apply.
+  test("compares all-time logged hours with planned hours, not just the recent ones", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({ author_id: "cara", entry_date: "2026-10-01", hours: 3 }),
+        entry({ author_id: "cara", entry_date: TODAY, hours: 2.5 }),
+      ],
+    });
+
+    expect(input.hours[0]).toEqual({
+      member: "Member 1",
+      removed: false,
+      plannedHours: 10,
+      loggedHours: 5.5,
+      plannedMinusLogged: 4.5,
+    });
+  });
+
+  // Barbara's review on #126: removed contributors' hours are compared too,
+  // marked as removed, the same as the dashboard's toSummaryMembers.
+  test("compares a removed contributor's hours too, marked as removed", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({ author_id: "carl", entry_date: "2026-11-20", hours: 4 }),
+      ],
+    });
+
+    expect(input.hours).toContainEqual({
+      member: "Member 2",
+      removed: true,
+      plannedHours: 8.5,
+      loggedHours: 4,
+      plannedMinusLogged: 4.5,
+    });
+  });
+
+  test("leaves the overseer out of the comparison, like the dashboard", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [],
+    });
+
+    expect(input.hours.map((h) => h.member)).toEqual(["Member 1", "Member 2"]);
+  });
+
+  test("reports no difference when planned hours are not set", () => {
+    const input = buildDigestInput({
+      members,
+      planned: [],
+      today: TODAY,
+      entries: [],
+    });
+
+    expect(input.hours[0]).toMatchObject({
+      plannedHours: null,
+      plannedMinusLogged: null,
+    });
+  });
+});
+
+describe("buildDigestInput: the input cap", () => {
+  test(`sends at most ${MAX_DIGEST_ENTRIES} entries, the newest, and counts the rest as left out`, () => {
+    const many = Array.from({ length: MAX_DIGEST_ENTRIES + 5 }, (_, i) =>
+      entry({ details: `entry ${i}` }),
+    );
+
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: many,
+    });
+
+    expect(input.entries).toHaveLength(MAX_DIGEST_ENTRIES);
+    expect(input.entries[0].details).toBe(`entry ${MAX_DIGEST_ENTRIES + 4}`);
+    expect(input.omittedCount).toBe(5);
+    expect(input.recentCount).toBe(MAX_DIGEST_ENTRIES + 5);
+  });
+
+  test("leaves nothing out at exactly the cap", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: Array.from({ length: MAX_DIGEST_ENTRIES }, () => entry()),
+    });
+
+    expect(input.omittedCount).toBe(0);
+  });
+
+  test(`shortens details longer than ${MAX_DETAILS_CHARS} characters and counts the entry`, () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({ details: "x".repeat(MAX_DETAILS_CHARS + 50) }),
+        entry({ details: "y".repeat(MAX_DETAILS_CHARS) }),
+      ],
+    });
+
+    const lengths = input.entries.map((e) => e.details.length);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(MAX_DETAILS_CHARS + 1);
+    expect(input.entries.some((e) => e.details.endsWith("…"))).toBe(true);
+    expect(input.shortenedCount).toBe(1);
+  });
+
+  test(`shortens a meeting field longer than ${MAX_MEETING_FIELD_CHARS} characters`, () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({
+          type: "meeting",
+          decisions: "d".repeat(MAX_MEETING_FIELD_CHARS + 1),
+        }),
+      ],
+    });
+
+    expect(input.entries[0].decisions).toHaveLength(
+      MAX_MEETING_FIELD_CHARS + 1,
+    );
+    expect(input.entries[0].decisions?.endsWith("…")).toBe(true);
+    expect(input.shortenedCount).toBe(1);
+  });
+});
+
+describe("digestNotice", () => {
+  test("says nothing when nothing was left out or shortened", () => {
+    expect(
+      digestNotice({ omittedCount: 0, shortenedCount: 0, recentCount: 3 }),
+    ).toBeNull();
+  });
+
+  test("says how many older recent entries were left out", () => {
+    expect(
+      digestNotice({ omittedCount: 5, shortenedCount: 0, recentCount: 65 }),
+    ).toBe(
+      "This digest covers the newest 60 of 65 entries from the last 7 days; 5 older entries were left out.",
+    );
+  });
+
+  test("uses the singular for one entry left out", () => {
+    expect(
+      digestNotice({ omittedCount: 1, shortenedCount: 0, recentCount: 61 }),
+    ).toBe(
+      "This digest covers the newest 60 of 61 entries from the last 7 days; 1 older entry was left out.",
+    );
+  });
+
+  test("says when long entries were shortened", () => {
+    expect(
+      digestNotice({ omittedCount: 0, shortenedCount: 2, recentCount: 4 }),
+    ).toBe("2 long entries were shortened before the digest was written.");
+  });
+
+  test("says both when both happened", () => {
+    expect(
+      digestNotice({ omittedCount: 1, shortenedCount: 1, recentCount: 61 }),
+    ).toBe(
+      "This digest covers the newest 60 of 61 entries from the last 7 days; 1 older entry was left out. 1 long entry was shortened before the digest was written.",
+    );
+  });
+});
+
+describe("restoreMemberNames", () => {
+  const names = [
+    { alias: "Member 1", label: "cara@example.com" },
+    { alias: "Member 2", label: "carl@example.com (removed)" },
+    { alias: "Member 10", label: "zed@example.com" },
+  ];
+
+  test("puts each member's name back in place of their alias", () => {
+    expect(
+      restoreMemberNames(
+        "Member 1 and Member 2 met. Member 1 wrote it.",
+        names,
+      ),
+    ).toBe(
+      "cara@example.com and carl@example.com (removed) met. cara@example.com wrote it.",
+    );
+  });
+
+  test("does not confuse Member 1 with Member 10", () => {
+    expect(restoreMemberNames("Member 10 reviewed.", names)).toBe(
+      "zed@example.com reviewed.",
+    );
+  });
+
+  test("leaves an alias it does not know as it is", () => {
+    expect(restoreMemberNames("Member 7 did it.", names)).toBe(
+      "Member 7 did it.",
+    );
+  });
+});

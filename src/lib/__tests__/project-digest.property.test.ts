@@ -1,0 +1,138 @@
+// Property-based tests for "Project digest" in docs/PRD.md (#48). The
+// example tests in project-digest.test.ts pin exact cases; these check that
+// the rules hold for any members, entries and day.
+
+import fc from "fast-check";
+import { describe, expect, test } from "vitest";
+import { summarizeContributions } from "@/lib/contribution-summary";
+import { ENTRY_TYPES } from "@/lib/entry-types";
+import {
+  MAX_DETAILS_CHARS,
+  MAX_DIGEST_ENTRIES,
+  MAX_MEETING_FIELD_CHARS,
+  buildDigestInput,
+  recentWindow,
+  type DigestSourceEntry,
+} from "@/lib/project-digest";
+import { toSummaryMembers } from "@/lib/summary-members";
+
+const userId = fc.constantFrom("u1", "u2", "u3", "u4", "u5");
+
+const isoDate = fc
+  .integer({ min: 0, max: 60 })
+  .map((day) =>
+    new Date(Date.UTC(2026, 10, 1 + day)).toISOString().slice(0, 10),
+  );
+
+const members = fc.uniqueArray(
+  fc.record({
+    user_id: userId,
+    email: fc.constantFrom("a@x.test", "b@x.test", "c@x.test"),
+    role: fc.constantFrom("contributor", "overseer"),
+    removed: fc.boolean(),
+  }),
+  { selector: (m) => m.user_id, maxLength: 5 },
+);
+
+const planned = fc.array(
+  fc.record({
+    user_id: userId,
+    planned_hours: fc.option(
+      fc.integer({ min: 0, max: 10000 }).map((h) => h / 100),
+      { nil: null },
+    ),
+  }),
+  { maxLength: 5 },
+);
+
+const text = (max: number) => fc.string({ maxLength: max });
+
+const entry: fc.Arbitrary<DigestSourceEntry> = fc.record({
+  author_id: userId,
+  entry_date: isoDate,
+  hours: fc.integer({ min: 1, max: 2400 }).map((h) => h / 100),
+  type: fc.constantFrom(...ENTRY_TYPES),
+  details: text(MAX_DETAILS_CHARS + 50),
+  link: fc.option(fc.webUrl(), { nil: null }),
+  attendees: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
+  decisions: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
+  action_items: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
+  created_at: fc
+    .integer({ min: 0, max: 1_000_000 })
+    .map((s) => new Date(Date.UTC(2026, 10, 1) + s * 1000).toISOString()),
+});
+
+const input = fc.record({
+  members,
+  planned,
+  entries: fc.array(entry, { maxLength: 90 }),
+  today: isoDate,
+});
+
+describe("buildDigestInput, for any project", () => {
+  test("sends at most the cap, and sent plus left out is every recent entry", () => {
+    fc.assert(
+      fc.property(input, (args) => {
+        const result = buildDigestInput(args);
+        expect(result.entries.length).toBeLessThanOrEqual(MAX_DIGEST_ENTRIES);
+        expect(result.entries.length + result.omittedCount).toBe(
+          result.recentCount,
+        );
+      }),
+    );
+  });
+
+  test("sends only entries in the 7-day window, newest first", () => {
+    fc.assert(
+      fc.property(input, (args) => {
+        const { from, to } = recentWindow(args.today);
+        const dates = buildDigestInput(args).entries.map((e) => e.date);
+        for (const date of dates) {
+          expect(date >= from && date <= to).toBe(true);
+        }
+        expect(dates).toEqual([...dates].sort().reverse());
+      }),
+    );
+  });
+
+  test("never sends a link, an email address or an over-long field", () => {
+    fc.assert(
+      fc.property(input, (args) => {
+        for (const e of buildDigestInput(args).entries) {
+          expect(e.author.includes("@")).toBe(false);
+          expect(e.details.length).toBeLessThanOrEqual(MAX_DETAILS_CHARS + 1);
+          for (const field of [e.attendees, e.decisions, e.actionItems]) {
+            expect((field ?? "").length).toBeLessThanOrEqual(
+              MAX_MEETING_FIELD_CHARS + 1,
+            );
+          }
+          expect(Object.keys(e)).not.toContain("link");
+        }
+      }),
+    );
+  });
+
+  // PRD: the same numbers as the overseer dashboard, over all dates.
+  test("compares the dashboard's all-time numbers for every contributor", () => {
+    fc.assert(
+      fc.property(input, (args) => {
+        const dashboard = summarizeContributions(
+          toSummaryMembers(args.members, args.planned),
+          args.entries.map((e) => ({
+            authorId: e.author_id,
+            entryDate: e.entry_date,
+            hours: e.hours,
+            type: e.type as (typeof ENTRY_TYPES)[number],
+          })),
+        );
+        const hours = buildDigestInput(args).hours;
+        expect(hours.map((h) => h.loggedHours)).toEqual(
+          dashboard.contributors.map((c) => c.loggedHours),
+        );
+        expect(hours.map((h) => h.plannedMinusLogged)).toEqual(
+          dashboard.contributors.map((c) => c.difference),
+        );
+      }),
+    );
+  });
+});

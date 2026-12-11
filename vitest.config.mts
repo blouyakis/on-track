@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
@@ -5,6 +6,17 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     tsconfigPaths: true,
+    // "server-only" throws unless it is resolved as a React Server module,
+    // which Next.js does in its server build. Tests run server code without
+    // that condition, so they get the package's own empty module instead.
+    alias: [
+      {
+        find: /^server-only$/,
+        replacement: fileURLToPath(
+          new URL("./node_modules/server-only/empty.js", import.meta.url),
+        ),
+      },
+    ],
   },
   test: {
     environment: "jsdom",

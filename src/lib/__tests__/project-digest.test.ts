@@ -558,6 +558,17 @@ describe("restoreMemberNames", () => {
       `${A1}X and X${A1}`,
     );
   });
+
+  // The function takes any aliases it is given, so one with characters
+  // that mean something in a pattern is still matched only as written.
+  // Found by mutation testing (#47).
+  test("matches an alias with pattern characters only as written", () => {
+    expect(
+      restoreMemberNames("M.A+B wrote it. MXAAB did not.", [
+        { alias: "M.A+B", label: "cara@example.com" },
+      ]),
+    ).toBe("cara@example.com wrote it. MXAAB did not.");
+  });
 });
 
 // Cases found by mutation testing (#47, docs/mutation-testing.md).

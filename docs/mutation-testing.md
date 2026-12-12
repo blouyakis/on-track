@@ -8,13 +8,18 @@ Mutation testing checks whether the tests notice when the code's behavior change
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | First run, `ignoreStatic: true` | 1137 (+141 ignored) | 1018 | 115 | 4 | 0 | 141 | 89.53% |
 | First run, `ignoreStatic: false` | 1278 | 1165 | 109 | 4 | 0 | 0 | 91.16% |
-| **Final run** (`ignoreStatic: false`) | **1280** | **1189** | **89** | **2** | **0** | **0** | **92.89%** |
+| Final run before rebasing, on 52a9170 | 1280 | 1189 | 89 | 2 | 0 | 0 | 92.89% |
+| **Final run** on ec69814 (`ignoreStatic: false`) | **1298** | **1204** | **88** | **2** | **4** | **0** | **93.07%** |
 
-The final run took 3 minutes 40 seconds on an 11-core Mac with `concurrency: 4`, on Dec 11, 2026. Both first runs measured the tests on `main` at 52a9170. The final run has two more mutants because the planned-hours fix (below) changed a regular expression.
+Both first runs measured the tests on `main` at 52a9170. This branch was then rebased onto `main` at ec69814, after #140 (random member aliases in the digest, and the digest's hours from a separate all-time read). The final run measured that, with this branch's tests, and took 3 minutes 43 seconds on an 11-core Mac with `concurrency: 4`, on Dec 11, 2026.
 
-Of the 91 mutants left (89 survived, 2 no coverage), none is a missing test for a rule in the PRD:
+The mutant count changed twice. The planned-hours fix (below) added two, by changing a regular expression. #140 added 18: 12 in contribution-summary.ts and 6 in project-digest.ts.
 
-- **38 are equivalent**: no input can tell them from the real code.
+Stryker counts a timeout as detected. The 4 timeouts are mutants of `randomAlias` that make every alias the same, such as an empty alphabet or a constant code: `buildDigestInput` then draws again forever, looking for an alias it has not used, and the tests time out.
+
+Of the 90 mutants left (88 survived, 2 no coverage), none is a missing test for a rule in the PRD:
+
+- **37 are equivalent**: no input can tell them from the real code.
 - **51 change only presentation**: the PDF layout (46) and the digest prompt's blank lines (5).
 - **2 differ only for years 0000 to 0099** in an entry's date.
 
@@ -25,7 +30,7 @@ Final score per file:
 | File | Score | Killed | Survived | No cov. |
 | --- | ---: | ---: | ---: | ---: |
 | auth-routes.ts | 89.47% | 17 | 2 | 0 |
-| contribution-summary.ts | 96.74% | 89 | 3 | 0 |
+| contribution-summary.ts | 97.12% | 101 | 3 | 0 |
 | credentials.ts | 100% | 65 | 0 | 0 |
 | digest-prompt.ts | 77.27% | 17 | 5 | 0 |
 | entry-filters.ts | 95.20% | 119 | 6 | 0 |
@@ -36,7 +41,7 @@ Final score per file:
 | logo.ts | 100% | 1 | 0 | 0 |
 | member-label.ts | 100% | 6 | 0 | 0 |
 | planned-hours.ts | 98.04% | 50 | 1 | 0 |
-| project-digest.ts | 97.50% | 117 | 1 | 2 |
+| project-digest.ts | 98.41% | 124 (4 timeouts) | 0 | 2 |
 | project-name.ts | 100% | 13 | 0 | 0 |
 | project-path.ts | 100% | 4 | 0 | 0 |
 | report-document.ts | 83.72% | 252 | 49 | 0 |
@@ -87,9 +92,9 @@ With `false`, every mutant is tested, and static ones run against every test. Th
 - Stryker's mutant that drops the `$` anchor survived. That mutant matches `.001` anywhere in the number and so rejects `1.0010`: it was more correct than the code. The only test that kills it is one that expects `1.0010` to be rejected, which needs the fix.
 - The database already stopped the wrong value: `set_planned_hours` rejects a value that `round(p_planned_hours, 2)` would change. So nothing wrong was saved. But the overseer saw the generic save error instead of "Planned hours can have at most two decimal places.", and the server log got a "Setting planned hours failed" line.
 - Fixed test first, with Ziye's approval:
-  - `6b88df7 test:` rejects `1.0010` and `2.0050`, and keeps `1.5`, `1.25` and `1.2500` accepted. It failed with `{ ok: true, value: 1.001 }`.
-  - `890cbc2 fix:` the check is now `/\.\d{2}\d*[1-9]\d*$/`, and the comment states the rule: without its trailing zeros, the number may have at most two decimal places.
-  - `bc901ef test:` rejects `1.0005`, which kills a mutant of the new pattern (`\d*` to `\D*`).
+  - `88e91ea test:` rejects `1.0010` and `2.0050`, and keeps `1.5`, `1.25` and `1.2500` accepted. It failed with `{ ok: true, value: 1.001 }`.
+  - `8efd14e fix:` the check is now `/\.\d{2}\d*[1-9]\d*$/`, and the comment states the rule: without its trailing zeros, the number may have at most two decimal places.
+  - `237c111 test:` rejects `1.0005`, which kills a mutant of the new pattern (`\d*` to `\D*`).
 
 ## Tests added
 
@@ -101,7 +106,8 @@ Each test checks behavior the code already promised, and each one killed at leas
 | project-digest.test.ts | a current member's entries are not marked as from a removed member | `member.removed === true` to `true` |
 | project-digest.test.ts | a member listed twice gets one alias | `aliases.has(...)` to `false` |
 | project-digest.test.ts | an empty meeting field is left out of the digest | `value === ""` to `false`, and `""` to another string |
-| project-digest.test.ts | an entry of an unknown type is described as Other and not counted in the hours | `"Other"` to `""` (was no coverage) |
+| project-digest.test.ts | an entry of an unknown type is described as Other | `"Other"` to `""` (was no coverage) |
+| project-digest.test.ts | `restoreMemberNames` matches an alias with pattern characters, such as `.` and `+`, only as written | `escapeRegExp`'s `"\\$&"` to `""`, added by #140 |
 | digest-prompt.test.ts | the user message is the request line, then the data block on its own lines | the request line to `""`, and `"\n"` to `""` |
 | digest-prompt.test.ts | the system prompt asks for a short plain-text digest under 250 words (PRD: a short written summary) | two prompt lines to `""` (static, found with `ignoreStatic: false`) |
 | uuid.test.ts | an array or object that reads as a UUID is rejected | `typeof value === "string"` to `true` |
@@ -116,17 +122,17 @@ Each test checks behavior the code already promised, and each one killed at leas
 | report-summary.test.ts | the note says the totals count only contributors with planned hours set | the note's last line to `""` |
 | report-summary.test.ts | an entry of an unknown type is left out of the totals | none: this mutant is equivalent (below), but the behavior had no test |
 
-No existing test was changed or removed.
+No existing test was changed or removed. After the rebase onto #140, this branch's four `buildDigestInput` tests use #140's fixed aliases (`M-AAAAAA` and so on) in place of `Member 1`, and the unknown-type test no longer checks the hours: since #140 they come from separate author and hours rows, which carry no type.
 
-## Equivalent mutants (38)
+## Equivalent mutants (37)
 
 No input can tell these from the real code.
 
 | Location | Mutant | Why it is equivalent |
 | --- | --- | --- |
 | auth-routes.ts:12 (2) | `pathname.length > 1` to `true`, or to `>= 1` | The only path of length 1 ending in `/` is `/` itself. Trimmed it is `""`; neither `/` nor `""` is a public path, so the redirect is the same. |
-| contribution-summary.ts:54, 55; entry-filters.ts:36, 37 (4) | `range.from !== undefined` to `true` (and `to`) | A string compared with `undefined` by `<` or `>` is always false, so the check returns the same. |
-| contribution-summary.ts:70 | tie-break `a.index - b.index` to `a.index + b.index` | `Array.prototype.sort` is stable and the list is already in index order, so ties keep index order with either comparator. In V8 the result was the same for every case tried, from 2 to 29 tied contributors, and the existing test `[34, 33, 33]` passes under both. |
+| contribution-summary.ts:47, 48; entry-filters.ts:36, 37 (4) | `range.from !== undefined` to `true` (and `to`) | A string compared with `undefined` by `<` or `>` is always false, so the check returns the same. |
+| contribution-summary.ts:63 | tie-break `a.index - b.index` to `a.index + b.index` | `Array.prototype.sort` is stable and the list is already in index order, so ties keep index order with either comparator. In V8 the result was the same for every case tried, from 2 to 29 tied contributors, and the existing test `[34, 33, 33]` passes under both. |
 | entry-filters.ts:108, 109; report-range.ts:27, 28 (8) | `x !== ""` to `true`, or `""` to `"Stryker was here!"` | The next check, `isIsoDate(x)`, is false for `""` anyway. |
 | entry-types.ts:46 | `typeof value === "string"` to `true` | `ENTRY_TYPES.includes(value)` is false for anything that is not one of the strings. |
 | entry-validation.ts:35, 36 (2) | the month or the day check to `true` | `Date.UTC` only moves the month when the day overflows, which also changes the day, and only moves the year when the month is over 12, which also changes the year. So the other two checks catch every case these would. |
@@ -136,8 +142,8 @@ No input can tell these from the real code.
 | invite-code.ts:14 | `/\s+/g` to `/\s/g` | With the `g` flag, both remove every space. |
 | iso-date.ts:3 (2) | the shape pattern's `^` or `$` dropped | The date parser and the `toISOString().startsWith(value)` check reject the extra text (tried `x2026-01-05`, `12026-01-05`, `+2026-01-05`, `2026-01-05x`, `2026-01-05Z`). Removing the whole check is killed (`2026-01`). |
 | planned-hours.ts:34 | the new pattern's `$` dropped | The text already matched the hours pattern, so `\d*` at the end reaches the last digit either way. |
-| project-digest.ts:168, 194 (2, no coverage) | `?? ""` to another string | Unreachable: every entry passed `aliases.has(author_id)`, and every contributor comes from `members`, so the alias is always there. |
-| project-digest.ts:190; report-document.ts:207, 209 (3) | an unknown-type entry, or a made-up string, passed on to `summarizeContributions` | `summarizeContributions` skips an entry whose type is not listed or whose author is not a contributor (contribution-summary.ts:104, 107), so the totals are the same. |
+| project-digest.ts:201, 222 (2, no coverage) | `?? ""` to another string | Unreachable: every entry passed `aliases.has(author_id)`, and every contributor comes from `members`, so the alias is always there. |
+| report-document.ts:207, 209 (2) | an unknown-type entry, or a made-up string, passed on to `summarizeContributions` | `summarizeContributions` skips an entry whose type is not listed or whose author is not a contributor (contribution-summary.ts:140, 104), so the totals are the same. |
 | report-document.ts:119 | the table layout's name `"ontrackTable"` to `""` | The name is only used through the constant, in the table and in the layouts the loader registers, so both change together. |
 | report-file-name.ts:15 (2) | `^-+` to `^-`, or `-+$` to `-$` | The replace before it turns each run of other characters into one dash, so there is never more than one dash at either end. |
 | sort-entries.ts:16 | `<` to `<=` | Only reached when the two dates differ. |

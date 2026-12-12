@@ -169,7 +169,7 @@ npm run typecheck    # type check
 
 **Coverage:** 96.66% of lines overall (96.59% statements, 94.29% branches, 93.1% functions), with 663 tests, on Dec 4. Every file in `src/lib/` is at 100%.
 
-**Mutation score:** 92.89% of 1280 mutants in `src/lib/` killed on Dec 11 (89.53% on the first run, with a different setting; 91.16% on the first run with the final one). Of the 91 still alive, 38 are equivalent, 51 change only how a report or the digest prompt is laid out, and 2 differ only for dates before the year 100. Mutation testing found one bug, now fixed. The write-up is in [docs/mutation-testing.md](docs/mutation-testing.md).
+**Mutation score:** 93.07% of 1298 mutants in `src/lib/` detected on Dec 11, on `main` at ec69814 (89.53% on the first run, with a different setting; 91.16% on the first run with the final one, both on 52a9170). Of the 90 still alive, 37 are equivalent, 51 change only how a report or the digest prompt is laid out, and 2 differ only for dates before the year 100. Mutation testing found one bug, now fixed. The write-up is in [docs/mutation-testing.md](docs/mutation-testing.md).
 
 `npm run test:coverage` fails, and so does the `test` job in CI, when coverage drops below 70% overall or below 95% in `src/lib/`, for any of lines, statements, branches or functions. Both are measured over all their files together, not file by file. The thresholds are in `vitest.config.mts`. `npm test` runs without coverage, so it does not check them.
 

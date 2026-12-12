@@ -76,7 +76,7 @@ These are the AI-workflow insights the rubric asks for. Each one comes from some
 | Business rules as pure functions made TDD with Claude easy: 847 tests on Dec 6, up from 427 on Nov 30. | Worked | Sprint 1 retro | 5 |
 | Deploying on Nov 30, a week before Sprint 1 ended, surfaced what only production shows: email confirmation, hosted migrations. | Worked | Sprint 1 retro | list |
 | Choose the model for the job: a short summary of structured entries runs on Haiku, the small, cheap model. | Worked | PR #132 (#48) | 8 |
-| With an AI feature, most of the work is taking things away: no tools, no settings, and private data kept out where we could. | Worked | PR #132, `src/app/digest-agent.ts` | 8 |
+| With an AI feature, most of the work is taking things away: no tools, no settings, and private data kept out where we could. | Worked | PR #132, `src/app/digest-agent.ts`; #137 (PR #140) | 8 |
 | An AI reviewer only checks what it is shown; commits added after its run went unreviewed until the AI review caught the gap. | Did not work | PR #118 (AI review, Dec 7) | 6 |
 | A rule can hold in one layer and be missing in the other: only the database kept removed members out until the reviewer noticed. | Did not work | PR #119, `docs/agents/security-reviewer-pr-119.md` | 6 |
 | Worktrees isolate code but not the local database. | Did not work | Ziye's retro notes | 7 |

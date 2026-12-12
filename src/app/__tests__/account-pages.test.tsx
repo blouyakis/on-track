@@ -46,7 +46,9 @@ function fakeSupabase({
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user }, error: null }),
       getClaims: vi.fn().mockResolvedValue({
-        data: user ? { claims: { sub: user.id, amr } } : null,
+        data: user
+          ? { claims: { sub: user.id, email: user.email, amr } }
+          : null,
         error: null,
       }),
     },
@@ -125,6 +127,17 @@ describe("reset password page", () => {
     expect(
       screen.getByRole("button", { name: "Save new password" }),
     ).toBeTruthy();
+  });
+
+  // A reset link opened for someone else's account would be obvious.
+  test("says whose password is being reset", async () => {
+    fakeSupabase();
+
+    render(await ResetPasswordContent());
+
+    expect(screen.getByText(/^Choosing a new password for/).textContent).toBe(
+      "Choosing a new password for bobbi@example.com.",
+    );
   });
 
   test("shows no form when the session is not from a recent reset link", async () => {

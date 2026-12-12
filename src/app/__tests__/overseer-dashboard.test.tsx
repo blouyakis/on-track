@@ -283,6 +283,29 @@ describe("OverseerDashboard, the summary", () => {
     expect(cells[2]).toBe("-1");
   });
 
+  // Red for over plan (#43), with the minus sign and a note below the table,
+  // so color is not the only signal.
+  test("marks an over-plan difference and explains it below the table", async () => {
+    fakeSupabase({
+      planned: ok([
+        { user_id: "cara-id", planned_hours: 3 },
+        { user_id: "carl-id", planned_hours: 10 },
+      ]),
+    });
+
+    render(await OverseerDashboard(onProject()));
+
+    const over = rowFor("cara@example.com").getAllByRole("cell")[2];
+    const under = rowFor("carl@example.com").getAllByRole("cell")[2];
+    expect(over.getAttribute("data-over-plan")).toBe("true");
+    expect(under.getAttribute("data-over-plan")).toBeNull();
+    expect(
+      screen.getByText(
+        "A negative difference means more hours logged than planned, shown in red.",
+      ),
+    ).toBeTruthy();
+  });
+
   test("shows the total logged hours", async () => {
     fakeSupabase();
 

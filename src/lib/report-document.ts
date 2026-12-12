@@ -73,13 +73,16 @@ function describeRange(range: DateRange): string {
   return "All dates";
 }
 
-// The report title with the OnTrack logo to its left (#120). The 2pt top
-// margin centres the 26pt logo on the 22pt title's capital letters.
-function titleWithLogo(title: string): Content {
+// The OnTrack logo with "OnTrack" beside it, as the app header shows them
+// (#120, #131). The 3pt top margin centres the 26pt logo on the 22pt
+// name's capital letters, measured on a rendered PDF. A function, not a
+// constant: pdfmake changes the nodes it renders, so each document gets
+// its own.
+function brandLine(): Content {
   return {
     columns: [
-      { svg: LOGO_SVG, width: 26, height: 26, margin: [0, 2, 0, 0] },
-      { text: title, style: "title", width: "*", margin: [0, 2, 0, 0] },
+      { svg: LOGO_SVG, width: 26, height: 26, margin: [0, 3, 0, 0] },
+      { text: "OnTrack", style: "title", width: "*", margin: [0, 2, 0, 0] },
     ],
     columnGap: 8,
   };
@@ -135,8 +138,8 @@ export const REPORT_TABLE_LAYOUTS: Record<string, CustomTableLayout> = {
 
 function heading(title: string, input: ReportInput): Content[] {
   return [
-    titleWithLogo(title),
-    { text: input.projectName, style: "project" },
+    brandLine(),
+    { text: [title, " · ", input.projectName], style: "project" },
     { text: describeRange(input.range), style: "meta" },
     { text: `Generated on ${input.generatedOn}`, style: "meta" },
     {

@@ -25,24 +25,37 @@ describe.each([
   const first = content[0];
   const columns = first.columns as Node[];
 
-  test("starts with the logo, then the title beside it", () => {
+  test("starts with the logo, then OnTrack beside it", () => {
     expect(columns).toHaveLength(2);
     expect(columns[0]).toMatchObject({ svg: LOGO_SVG });
-    expect(textsOf(columns[1])).toEqual([title]);
+    expect(textsOf(columns[1])).toEqual(["OnTrack"]);
   });
 
-  test("draws the logo as a 26pt square, 8pt from the title", () => {
+  test("draws the logo as a 26pt square, 8pt from OnTrack", () => {
     expect(columns[0]).toMatchObject({ width: 26, height: 26 });
     expect(first).toMatchObject({ columnGap: 8 });
   });
 
-  // The 22pt Inter title from #118: 2pt down centres the logo on its
-  // capital letters, checked on a rendered PDF.
-  test("drops the logo 2pt so it centres on the 22pt title", () => {
-    expect(columns[0]).toMatchObject({ margin: [0, 2, 0, 0] });
+  // Measured on a rendered PDF (#131): OnTrack's capital letters (22pt
+  // Inter semibold) run from 64.0pt to 79.9pt down the page, centred at
+  // 72.0pt. With the 2pt drop from #120 the logo's centre was at 71.0pt,
+  // 1pt high; a 3pt drop centres it.
+  test("sets OnTrack in the title style and drops the logo 3pt to centre it", () => {
+    expect(columns[1]).toMatchObject({ style: "title" });
+    expect(columns[0]).toMatchObject({ margin: [0, 3, 0, 0] });
   });
 
-  test("still reads the title first", () => {
-    expect(textsOf(content)[0]).toBe(title);
+  test("puts the report's name beside the project name on the next line", () => {
+    expect(content[1]).toMatchObject({ style: "project" });
+    expect(textsOf(content[1])).toEqual([title, " · ", "Capstone"]);
+  });
+
+  test("reads OnTrack, then the report's name, then the project", () => {
+    expect(textsOf(content).slice(0, 4)).toEqual([
+      "OnTrack",
+      title,
+      " · ",
+      "Capstone",
+    ]);
   });
 });

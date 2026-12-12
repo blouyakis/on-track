@@ -1,4 +1,4 @@
-import { summarizeContributions } from "./contribution-summary";
+import { contributorHours } from "./contribution-summary";
 import { ENTRY_TYPE_LABELS, isEntryType } from "./entry-types";
 import { memberLabel } from "./member-label";
 import { sortNewestFirst } from "./sort-entries";
@@ -208,19 +208,16 @@ export function buildDigestInput({
   });
 
   const contributors = toSummaryMembers(members, planned);
-  // The same sum as the dashboard's. The date range is not used, and the
-  // type only counts entries by type, which the digest does not send; the
-  // database allows only the listed types, so the dashboard drops none.
-  const summary = summarizeContributions(
+  // contributorHours is the dashboard's own sum, over every row given, and
+  // takes no date range, so these stay all-time numbers.
+  const logged = contributorHours(
     contributors,
     hoursEntries.map((e) => ({
       authorId: e.author_id,
-      entryDate: today,
       hours: Number(e.hours),
-      type: "work" as const,
     })),
   );
-  const hours = summary.contributors.map((row, i): DigestHours => ({
+  const hours = logged.map((row, i): DigestHours => ({
     member: aliases.get(row.userId) ?? "",
     removed: contributors[i].removed === true,
     plannedHours: row.plannedHours,

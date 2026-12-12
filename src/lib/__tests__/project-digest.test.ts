@@ -6,6 +6,7 @@ import {
   MAX_MEETING_FIELD_CHARS,
   buildDigestInput,
   digestNotice,
+  randomAlias,
   recentWindow,
   restoreMemberNames,
   type DigestSourceEntry,
@@ -30,6 +31,33 @@ const planned = [
 
 const TODAY = "2026-12-09";
 
+// Fixed aliases, in member order, so the tests can name them. The server
+// passes nothing and gets random ones (randomAlias). Past the three, each
+// call gives a new alias, so a longer member list cannot loop forever.
+const A1 = "M-AAAAAA";
+const A2 = "M-BBBBBB";
+const A3 = "M-CCCCCC";
+function fixedAliases(): () => string {
+  const queue = [A1, A2, A3];
+  let extra = 0;
+  return () => queue.shift() ?? `M-EXTRA${(extra += 1)}`;
+}
+
+type HoursRow = { author_id: string; hours: number };
+
+function build(
+  args: Omit<
+    Parameters<typeof buildDigestInput>[0],
+    "newAlias" | "hoursEntries"
+  > & { hoursEntries?: HoursRow[] },
+): ReturnType<typeof buildDigestInput> {
+  return buildDigestInput({
+    newAlias: fixedAliases(),
+    hoursEntries: [],
+    ...args,
+  });
+}
+
 let created = 0;
 function entry(overrides: Partial<DigestSourceEntry> = {}): DigestSourceEntry {
   created += 1;
@@ -39,7 +67,6 @@ function entry(overrides: Partial<DigestSourceEntry> = {}): DigestSourceEntry {
     hours: 1,
     type: "work",
     details: "Wrote the digest tests.",
-    link: null,
     attendees: null,
     decisions: null,
     action_items: null,
@@ -80,7 +107,7 @@ describe("recentWindow", () => {
 
 describe("buildDigestInput: which entries are described", () => {
   test("keeps entries dated today through 6 days ago, and drops older and later ones", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -97,7 +124,7 @@ describe("buildDigestInput: which entries are described", () => {
   });
 
   test("lists recent entries newest first", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -111,7 +138,7 @@ describe("buildDigestInput: which entries are described", () => {
   });
 
   test("has no entries when nothing is recent", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -122,20 +149,22 @@ describe("buildDigestInput: which entries are described", () => {
     expect(input.recentCount).toBe(0);
   });
 
-  // The agent does not open links, so it is never given them.
+  // The agent does not open links, so it is never given them, even when a
+  // row read from the database still has its link.
   test("never passes an entry's link", () => {
-    const input = buildDigestInput({
+    const row = { ...entry(), link: "https://example.com/secret" };
+    const input = build({
       members,
       planned,
       today: TODAY,
-      entries: [entry({ link: "https://example.com/secret" })],
+      entries: [row],
     });
 
     expect(JSON.stringify(input)).not.toContain("example.com/secret");
   });
 
   test("passes the meeting fields of a meeting-style entry", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -160,7 +189,7 @@ describe("buildDigestInput: which entries are described", () => {
 
 describe("buildDigestInput: members are named by alias", () => {
   test("gives each member an alias and never passes an email address", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -169,15 +198,12 @@ describe("buildDigestInput: members are named by alias", () => {
 
     expect(JSON.stringify(input.entries)).not.toContain("@");
     expect(JSON.stringify(input.hours)).not.toContain("@");
-    expect(input.entries.map((e) => e.author)).toEqual([
-      "Member 3",
-      "Member 1",
-    ]);
+    expect(input.entries.map((e) => e.author)).toEqual([A3, A1]);
   });
 
   // PRD: entries from removed members are included, marked as removed.
   test("includes a removed member's entries, marked as from a removed member", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -189,7 +215,7 @@ describe("buildDigestInput: members are named by alias", () => {
   });
 
   test("keeps the alias-to-name map out of what the model gets, for putting names back", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -197,10 +223,51 @@ describe("buildDigestInput: members are named by alias", () => {
     });
 
     expect(input.names).toEqual([
-      { alias: "Member 1", label: "cara@example.com" },
-      { alias: "Member 2", label: "carl@example.com (removed)" },
-      { alias: "Member 3", label: "olivia@example.com" },
+      { alias: A1, label: "cara@example.com" },
+      { alias: A2, label: "carl@example.com (removed)" },
+      { alias: A3, label: "olivia@example.com" },
     ]);
+  });
+
+  // #137: an alias nobody can guess or type by accident, so a "Member 1"
+  // typed into an entry is never taken for a member.
+  test("gives each member a different random alias by default", () => {
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [],
+      hoursEntries: [],
+    });
+
+    const aliases = input.names.map((n) => n.alias);
+    expect(new Set(aliases).size).toBe(members.length);
+    for (const alias of aliases) {
+      expect(alias).toMatch(/^M-[A-HJKMNP-Z2-9]{6}$/);
+    }
+  });
+
+  test("draws again when a random alias repeats", () => {
+    const queue = [A1, A1, A2, A3];
+    let extra = 0;
+    const input = buildDigestInput({
+      members,
+      planned,
+      today: TODAY,
+      entries: [],
+      hoursEntries: [],
+      newAlias: () => queue.shift() ?? `M-EXTRA${(extra += 1)}`,
+    });
+
+    expect(input.names.map((n) => n.alias)).toEqual([A1, A2, A3]);
+  });
+});
+
+describe("randomAlias", () => {
+  test("is M- and 6 letters or digits that are hard to confuse", () => {
+    for (let i = 0; i < 50; i++) {
+      expect(randomAlias()).toMatch(/^M-[A-HJKMNP-Z2-9]{6}$/);
+    }
   });
 });
 
@@ -208,18 +275,19 @@ describe("buildDigestInput: the hours comparison", () => {
   // PRD: all-time logged hours against planned hours, the same numbers as
   // the overseer dashboard. The 7-day window does not apply.
   test("compares all-time logged hours with planned hours, not just the recent ones", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
-      entries: [
-        entry({ author_id: "cara", entry_date: "2026-10-01", hours: 3 }),
-        entry({ author_id: "cara", entry_date: TODAY, hours: 2.5 }),
+      entries: [entry({ author_id: "cara", entry_date: TODAY, hours: 2.5 })],
+      hoursEntries: [
+        { author_id: "cara", hours: 3 },
+        { author_id: "cara", hours: 2.5 },
       ],
     });
 
     expect(input.hours[0]).toEqual({
-      member: "Member 1",
+      member: A1,
       removed: false,
       plannedHours: 10,
       loggedHours: 5.5,
@@ -230,17 +298,16 @@ describe("buildDigestInput: the hours comparison", () => {
   // Barbara's review on #126: removed contributors' hours are compared too,
   // marked as removed, the same as the dashboard's toSummaryMembers.
   test("compares a removed contributor's hours too, marked as removed", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
-      entries: [
-        entry({ author_id: "carl", entry_date: "2026-11-20", hours: 4 }),
-      ],
+      entries: [],
+      hoursEntries: [{ author_id: "carl", hours: 4 }],
     });
 
     expect(input.hours).toContainEqual({
-      member: "Member 2",
+      member: A2,
       removed: true,
       plannedHours: 8.5,
       loggedHours: 4,
@@ -248,19 +315,55 @@ describe("buildDigestInput: the hours comparison", () => {
     });
   });
 
+  // #137: the entry text is read only for the 7-day window, and the hours
+  // from a separate all-time read of author and hours. The recent entries
+  // are not counted again.
+  test("takes the logged hours from the all-time hours rows only", () => {
+    const input = build({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ author_id: "cara", hours: 2 })],
+      hoursEntries: [
+        { author_id: "cara", hours: 2 },
+        { author_id: "cara", hours: 1.25 },
+        { author_id: "carl", hours: 0.5 },
+      ],
+    });
+
+    expect(input.hours.map((h) => h.loggedHours)).toEqual([3.25, 0.5]);
+  });
+
+  // Code review on #140: a user listed twice gets one hours row, so the
+  // removed mark must follow the user, not the row's position.
+  test("marks the right contributor as removed when a member is listed twice", () => {
+    const input = build({
+      members: [members[0], members[0], members[1]],
+      planned,
+      today: TODAY,
+      entries: [],
+      hoursEntries: [{ author_id: "carl", hours: 4 }],
+    });
+
+    expect(input.hours).toEqual([
+      expect.objectContaining({ member: A1, removed: false }),
+      expect.objectContaining({ member: A2, removed: true, loggedHours: 4 }),
+    ]);
+  });
+
   test("leaves the overseer out of the comparison, like the dashboard", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
       entries: [],
     });
 
-    expect(input.hours.map((h) => h.member)).toEqual(["Member 1", "Member 2"]);
+    expect(input.hours.map((h) => h.member)).toEqual([A1, A2]);
   });
 
   test("reports no difference when planned hours are not set", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned: [],
       today: TODAY,
@@ -280,7 +383,7 @@ describe("buildDigestInput: the input cap", () => {
       entry({ details: `entry ${i}` }),
     );
 
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -294,7 +397,7 @@ describe("buildDigestInput: the input cap", () => {
   });
 
   test("leaves nothing out at exactly the cap", () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -305,7 +408,7 @@ describe("buildDigestInput: the input cap", () => {
   });
 
   test(`shortens details longer than ${MAX_DETAILS_CHARS} characters and counts the entry`, () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -322,7 +425,7 @@ describe("buildDigestInput: the input cap", () => {
   });
 
   test(`shortens a meeting field longer than ${MAX_MEETING_FIELD_CHARS} characters`, () => {
-    const input = buildDigestInput({
+    const input = build({
       members,
       planned,
       today: TODAY,
@@ -382,31 +485,77 @@ describe("digestNotice", () => {
 
 describe("restoreMemberNames", () => {
   const names = [
-    { alias: "Member 1", label: "cara@example.com" },
-    { alias: "Member 2", label: "carl@example.com (removed)" },
-    { alias: "Member 10", label: "zed@example.com" },
+    { alias: A1, label: "cara@example.com" },
+    { alias: A2, label: "carl@example.com (removed)" },
+    { alias: A3, label: "zed@example.com" },
   ];
 
   test("puts each member's name back in place of their alias", () => {
     expect(
-      restoreMemberNames(
-        "Member 1 and Member 2 met. Member 1 wrote it.",
-        names,
-      ),
+      restoreMemberNames(`${A1} and ${A2} met. ${A1} wrote it.`, names),
     ).toBe(
       "cara@example.com and carl@example.com (removed) met. cara@example.com wrote it.",
     );
   });
 
-  test("does not confuse Member 1 with Member 10", () => {
-    expect(restoreMemberNames("Member 10 reviewed.", names)).toBe(
-      "zed@example.com reviewed.",
+  // #137: someone may type "Member 1" into an entry, and the model may
+  // repeat it. It is not an alias, so no member's name replaces it.
+  test("never replaces a typed Member N with a member's name", () => {
+    expect(
+      restoreMemberNames("Member 1 and Members 2 and 3 said hi.", names),
+    ).toBe("Member 1 and Members 2 and 3 said hi.");
+  });
+
+  test("restores plural forms, dropping the Member or Members before an alias", () => {
+    expect(
+      restoreMemberNames(
+        `Members ${A1} and ${A2} paired. Member ${A3} reviewed. members ${A1}, ${A3} met.`,
+        names,
+      ),
+    ).toBe(
+      "cara@example.com and carl@example.com (removed) paired. zed@example.com reviewed. cara@example.com, zed@example.com met.",
+    );
+  });
+
+  // Code review on #137: "member" that another word qualifies stays, so a
+  // removed member is still called one and the sentence still reads.
+  test("keeps a member word that another word qualifies", () => {
+    expect(
+      restoreMemberNames(
+        `Removed member ${A2} logged 3 hours. Both team members ${A1} and ${A3} attended.`,
+        names,
+      ),
+    ).toBe(
+      "Removed member carl@example.com (removed) logged 3 hours. Both team members cara@example.com and zed@example.com attended.",
+    );
+  });
+
+  test("drops the member word at the start of a line or list item", () => {
+    expect(
+      restoreMemberNames(
+        `Summary:\n- Member ${A1}: tests.\n* Members ${A2} and ${A3}: review.\n(Member ${A1}) again`,
+        names,
+      ),
+    ).toBe(
+      "Summary:\n- cara@example.com: tests.\n* carl@example.com (removed) and zed@example.com: review.\n(cara@example.com) again",
     );
   });
 
   test("leaves an alias it does not know as it is", () => {
-    expect(restoreMemberNames("Member 7 did it.", names)).toBe(
-      "Member 7 did it.",
+    expect(restoreMemberNames("M-QQQQQQ did it.", names)).toBe(
+      "M-QQQQQQ did it.",
+    );
+  });
+
+  test("leaves the text as it is when there are no aliases", () => {
+    expect(restoreMemberNames("Members of the team met.", [])).toBe(
+      "Members of the team met.",
+    );
+  });
+
+  test("does not match an alias inside a longer code", () => {
+    expect(restoreMemberNames(`${A1}X and X${A1}`, names)).toBe(
+      `${A1}X and X${A1}`,
     );
   });
 });

@@ -7,11 +7,9 @@ export type SummaryMember = {
   plannedHours: number | null;
 };
 
-export type SummaryEntry = {
-  authorId: string;
+export type SummaryEntry = HoursEntry & {
   // ISO date, YYYY-MM-DD.
   entryDate: string;
-  hours: number;
   type: EntryType;
 };
 
@@ -21,12 +19,7 @@ export type DateRange = {
   to?: string;
 };
 
-export type ContributorSummary = {
-  userId: string;
-  plannedHours: number | null;
-  loggedHours: number;
-  // Planned minus logged; negative when over plan, null when planned is unset.
-  difference: number | null;
+export type ContributorSummary = ContributorHours & {
   // Whole percent of the total logged hours.
   sharePercent: number;
   // Every entry type is present, with 0 for types the contributor did not log.
@@ -72,9 +65,62 @@ function sharePercents(hundredths: readonly number[]): number[] {
   return shares;
 }
 
-type Tally = { hundredths: number; countsByType: Record<EntryType, number> };
+// One entry's author and hours, with no date or type (#137).
+export type HoursEntry = {
+  authorId: string;
+  hours: number;
+};
 
-const emptyTally = (): Tally => ({ hundredths: 0, countsByType: zeroCounts() });
+export type ContributorHours = {
+  userId: string;
+  plannedHours: number | null;
+  loggedHours: number;
+  // Planned minus logged; negative when over plan, null when planned is unset.
+  difference: number | null;
+};
+
+type HoursTally = { member: SummaryMember; hundredths: number };
+
+// Whether an entry's hours count. The database and entry validation already
+// reject the rest. summarizeContributions counts by type only the entries
+// that pass this, so its counts and its hours agree.
+const hasHours = (entry: HoursEntry): boolean => entry.hours > 0;
+
+// The one hours sum behind the dashboard and the digest: one tally per user,
+// in `members` order, a user listed twice keeping their first membership.
+// Rows by authors not in `members`, or without hasHours, add nothing.
+function sumHours(
+  members: readonly SummaryMember[],
+  entries: readonly HoursEntry[],
+): HoursTally[] {
+  const tallies = new Map<string, HoursTally>();
+  for (const member of members) {
+    if (!tallies.has(member.userId)) {
+      tallies.set(member.userId, { member, hundredths: 0 });
+    }
+  }
+  for (const entry of entries) {
+    const tally = tallies.get(entry.authorId);
+    if (tally === undefined || !hasHours(entry)) continue;
+    tally.hundredths += toHundredths(entry.hours);
+  }
+  return [...tallies.values()];
+}
+
+function toContributorHours({
+  member,
+  hundredths,
+}: HoursTally): ContributorHours {
+  return {
+    userId: member.userId,
+    plannedHours: member.plannedHours,
+    loggedHours: fromHundredths(hundredths),
+    difference:
+      member.plannedHours === null
+        ? null
+        : fromHundredths(toHundredths(member.plannedHours) - hundredths),
+  };
+}
 
 /**
  * Per-contributor totals for one project: date range bounds are inclusive and
@@ -88,40 +134,42 @@ export function summarizeContributions(
   entries: readonly SummaryEntry[],
   range: DateRange = {},
 ): ContributionSummary {
-  // One row per user, in `members` order; a user listed more than once keeps
-  // only their first membership. Each row owns its tally, so no lookup can miss.
-  const tallies = new Map<string, Tally>();
-  const rows: { member: SummaryMember; tally: Tally }[] = [];
-  for (const member of members) {
-    if (tallies.has(member.userId)) continue;
-    const tally = emptyTally();
-    tallies.set(member.userId, tally);
-    rows.push({ member, tally });
+  // Entries of an unknown type are skipped too, which keeps the counts
+  // finite whatever the caller.
+  const counted = entries.filter(
+    (e) => inRange(e.entryDate, range) && hasHours(e) && isEntryType(e.type),
+  );
+  const tallies = sumHours(members, counted);
+
+  const rowOf = new Map(tallies.map((t, i) => [t.member.userId, i]));
+  const counts = tallies.map(() => zeroCounts());
+  for (const entry of counted) {
+    const row = rowOf.get(entry.authorId);
+    if (row !== undefined) counts[row][entry.type] += 1;
   }
 
-  for (const entry of entries) {
-    const tally = tallies.get(entry.authorId);
-    if (tally === undefined || !inRange(entry.entryDate, range)) continue;
-    // The database and entry validation already reject these; skipping them
-    // here keeps the shares at 100 and the counts finite whatever the caller.
-    if (!(entry.hours > 0) || !isEntryType(entry.type)) continue;
-    tally.hundredths += toHundredths(entry.hours);
-    tally.countsByType[entry.type] += 1;
-  }
-
-  const shares = sharePercents(rows.map((r) => r.tally.hundredths));
-  const contributors = rows.map(({ member, tally }, i) => ({
-    userId: member.userId,
-    plannedHours: member.plannedHours,
-    loggedHours: fromHundredths(tally.hundredths),
-    difference:
-      member.plannedHours === null
-        ? null
-        : fromHundredths(toHundredths(member.plannedHours) - tally.hundredths),
+  const shares = sharePercents(tallies.map((t) => t.hundredths));
+  const contributors = tallies.map((tally, i) => ({
+    ...toContributorHours(tally),
     sharePercent: shares[i],
-    countsByType: { ...tally.countsByType },
+    countsByType: counts[i],
   }));
-  const totalHundredths = rows.reduce((sum, r) => sum + r.tally.hundredths, 0);
+  const totalHundredths = tallies.reduce((sum, t) => sum + t.hundredths, 0);
 
   return { totalLoggedHours: fromHundredths(totalHundredths), contributors };
+}
+
+/**
+ * Each contributor's logged hours and planned minus logged, summed over every
+ * row given, from the same sum as summarizeContributions. It takes no dates
+ * or types, so the digest's all-time comparison cannot be narrowed to a range
+ * by mistake (#137). Its numbers equal summarizeContributions with no date
+ * range for entries of the listed types; summarizeContributions also drops
+ * an entry of any other type, which the database does not allow.
+ */
+export function contributorHours(
+  members: readonly SummaryMember[],
+  entries: readonly HoursEntry[],
+): ContributorHours[] {
+  return sumHours(members, entries).map(toContributorHours);
 }

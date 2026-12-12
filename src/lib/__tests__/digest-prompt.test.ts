@@ -51,6 +51,16 @@ describe("DIGEST_SYSTEM_PROMPT", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/removed/i);
   });
 
+  // #137: aliases are random codes such as M-K7Q2PX. The model writes each
+  // one out in full, so the server can put every name back, and it never
+  // takes a "Member N" typed into an entry for a member.
+  test("asks for each alias written out in full, never merged into a plural", () => {
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/M-[A-Z0-9]{6}/);
+    expect(DIGEST_SYSTEM_PROMPT).not.toMatch(/"Member \d+"/);
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/each alias/i);
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/plural/i);
+  });
+
   test("tells the model it has no tools and must not open links", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/links/i);
   });

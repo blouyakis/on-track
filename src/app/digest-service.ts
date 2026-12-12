@@ -8,7 +8,9 @@ import {
   DAILY_DIGEST_LIMIT,
   buildDigestInput,
   digestNotice,
+  recentWindow,
   restoreMemberNames,
+  type DigestHoursEntry,
   type DigestSourceEntry,
 } from "@/lib/project-digest";
 import type { PlannedHoursRow, ProjectMemberRow } from "@/lib/summary-members";
@@ -101,13 +103,20 @@ function toEntry(row: unknown): DigestSourceEntry | null {
     hours,
     type: r.type,
     details: r.details,
-    // The agent never gets links, so they are not even read.
-    link: null,
     attendees: text(r.attendees),
     decisions: text(r.decisions),
     action_items: text(r.action_items),
     created_at: r.created_at,
   };
+}
+
+function toHoursEntry(row: unknown): DigestHoursEntry | null {
+  const r = record(row);
+  if (!r) return null;
+  const hours = Number(r.hours);
+  return typeof r.author_id === "string" && Number.isFinite(hours)
+    ? { author_id: r.author_id, hours }
+    : null;
 }
 
 function rows<T>(data: unknown, parse: (row: unknown) => T | null): T[] {
@@ -118,33 +127,65 @@ function rows<T>(data: unknown, parse: (row: unknown) => T | null): T[] {
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-// The API returns at most 1000 rows per request (`max_rows`), so the entries
+// The API returns at most 1000 rows per request (`max_rows`), so entries
 // are read page by page, ordered by id, until a page comes back empty, the
-// same as the overseer dashboard. Otherwise the all-time hours would not
-// match the dashboard's.
+// same as the overseer dashboard (#112). Otherwise the all-time hours would
+// not match the dashboard's.
 const ENTRIES_PAGE_SIZE = 1000;
 
-async function loadAllEntries(
-  supabase: SupabaseClient,
-  projectId: string,
+type Page = PromiseLike<{
+  data: unknown;
+  error: { message: string } | null;
+}>;
+
+async function loadPaged(
+  page: (from: number, to: number) => Page,
 ): Promise<{ data: unknown[] | null; error: { message: string } | null }> {
   const all: unknown[] = [];
   for (;;) {
-    const { data, error } = await supabase
+    const { data, error } = await page(
+      all.length,
+      all.length + ENTRIES_PAGE_SIZE - 1,
+    );
+    if (error) return { data: null, error };
+    if (!Array.isArray(data) || data.length === 0) {
+      return { data: all, error: null };
+    }
+    all.push(...(data as unknown[]));
+  }
+}
+
+// The text of the entries in the 7-day window only (#137): older entries'
+// text is never read.
+function loadRecentEntries(
+  supabase: SupabaseClient,
+  projectId: string,
+  window: { from: string; to: string },
+) {
+  return loadPaged((from, to) =>
+    supabase
       .from("entries")
       .select(
         "author_id, entry_date, hours, type, details, attendees, decisions, action_items, created_at",
       )
       .eq("project_id", projectId)
+      .gte("entry_date", window.from)
+      .lte("entry_date", window.to)
       .order("id")
-      .range(all.length, all.length + ENTRIES_PAGE_SIZE - 1);
-    if (error) return { data: null, error };
-    const page: unknown = data;
-    if (!Array.isArray(page) || page.length === 0) {
-      return { data: all, error: null };
-    }
-    all.push(...page);
-  }
+      .range(from, to),
+  );
+}
+
+// Every entry's author and hours, all dates, for the hours comparison.
+function loadAllHours(supabase: SupabaseClient, projectId: string) {
+  return loadPaged((from, to) =>
+    supabase
+      .from("entries")
+      .select("author_id, hours")
+      .eq("project_id", projectId)
+      .order("id")
+      .range(from, to),
+  );
 }
 
 /**
@@ -178,16 +219,25 @@ export async function getProjectDigest(
 
   // 3. Only what this member can already read: the project's entries (Row
   // Level Security applies to this client), its members and planned hours.
-  const [entriesResult, membersResult, plannedResult] = await Promise.all([
-    loadAllEntries(supabase, projectId),
-    supabase.rpc("project_members", { p_project_id: projectId }),
-    supabase
-      .from("memberships")
-      .select("user_id, planned_hours")
-      .eq("project_id", projectId),
-  ]);
+  // Entry text is read for the last 7 days only; all dates give only each
+  // entry's author and hours. "Today" is the date at UTC+14, as for entries.
+  const today = todayForEntries(new Date());
+  const window = recentWindow(today);
+  const [entriesResult, hoursResult, membersResult, plannedResult] =
+    await Promise.all([
+      loadRecentEntries(supabase, projectId, window),
+      loadAllHours(supabase, projectId),
+      supabase.rpc("project_members", { p_project_id: projectId }),
+      supabase
+        .from("memberships")
+        .select("user_id, planned_hours")
+        .eq("project_id", projectId),
+    ]);
   const loadError =
-    entriesResult.error ?? membersResult.error ?? plannedResult.error;
+    entriesResult.error ??
+    hoursResult.error ??
+    membersResult.error ??
+    plannedResult.error;
   if (loadError) {
     console.error("Loading data for a digest failed:", loadError.message);
     return failure(FAILED_MESSAGE, 500);
@@ -197,7 +247,8 @@ export async function getProjectDigest(
     members: rows(membersResult.data, toMember),
     planned: rows(plannedResult.data, toPlanned),
     entries: rows(entriesResult.data, toEntry),
-    today: todayForEntries(new Date()),
+    hoursEntries: rows(hoursResult.data, toHoursEntry),
+    today,
   });
 
   // 4. No recent entries: nothing to describe, checked before the limit,

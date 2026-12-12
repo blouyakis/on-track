@@ -12,6 +12,7 @@ import {
   MAX_MEETING_FIELD_CHARS,
   buildDigestInput,
   recentWindow,
+  restoreMemberNames,
   type DigestSourceEntry,
 } from "@/lib/project-digest";
 import { toSummaryMembers } from "@/lib/summary-members";
@@ -47,13 +48,12 @@ const planned = fc.array(
 
 const text = (max: number) => fc.string({ maxLength: max });
 
-const entry: fc.Arbitrary<DigestSourceEntry> = fc.record({
+const sourceEntry: fc.Arbitrary<DigestSourceEntry> = fc.record({
   author_id: userId,
   entry_date: isoDate,
   hours: fc.integer({ min: 1, max: 2400 }).map((h) => h / 100),
   type: fc.constantFrom(...ENTRY_TYPES),
   details: text(MAX_DETAILS_CHARS + 50),
-  link: fc.option(fc.webUrl(), { nil: null }),
   attendees: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
   decisions: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
   action_items: fc.option(text(MAX_MEETING_FIELD_CHARS + 20), { nil: null }),
@@ -62,10 +62,23 @@ const entry: fc.Arbitrary<DigestSourceEntry> = fc.record({
     .map((s) => new Date(Date.UTC(2026, 10, 1) + s * 1000).toISOString()),
 });
 
+// A row as the database returns it may still carry its link; the digest
+// must leave it out.
+const entry = fc
+  .tuple(sourceEntry, fc.option(fc.webUrl(), { nil: null }))
+  .map(([e, link]) => ({ ...e, link }));
+
+// The all-time hours rows: author and hours only (#137).
+const hoursEntry = fc.record({
+  author_id: userId,
+  hours: fc.integer({ min: 1, max: 2400 }).map((h) => h / 100),
+});
+
 const input = fc.record({
   members,
   planned,
   entries: fc.array(entry, { maxLength: 90 }),
+  hoursEntries: fc.array(hoursEntry, { maxLength: 90 }),
   today: isoDate,
 });
 
@@ -95,7 +108,9 @@ describe("buildDigestInput, for any project", () => {
     );
   });
 
-  test("never sends a link, an email address or an over-long field", () => {
+  // Entry text (details and meeting fields) is sent as written, apart from
+  // shortening, so an email address or link typed there is sent too (#137).
+  test("never sends the link field, an email address as the author, or an over-long field", () => {
     fc.assert(
       fc.property(input, (args) => {
         for (const e of buildDigestInput(args).entries) {
@@ -116,13 +131,15 @@ describe("buildDigestInput, for any project", () => {
   test("compares the dashboard's all-time numbers for every contributor", () => {
     fc.assert(
       fc.property(input, (args) => {
+        // The dashboard sums every entry; the digest gets the same entries'
+        // author and hours from its all-time read.
         const dashboard = summarizeContributions(
           toSummaryMembers(args.members, args.planned),
-          args.entries.map((e) => ({
+          args.hoursEntries.map((e) => ({
             authorId: e.author_id,
-            entryDate: e.entry_date,
+            entryDate: "2026-11-01",
             hours: e.hours,
-            type: e.type as (typeof ENTRY_TYPES)[number],
+            type: "work" as const,
           })),
         );
         const hours = buildDigestInput(args).hours;
@@ -132,6 +149,46 @@ describe("buildDigestInput, for any project", () => {
         expect(hours.map((h) => h.plannedMinusLogged)).toEqual(
           dashboard.contributors.map((c) => c.difference),
         );
+      }),
+    );
+  });
+});
+
+// #137: only this digest's own aliases are replaced. Text the model copies
+// from an entry, such as "Member 1" or "Members 2 and 3", never gets a
+// member's name.
+describe("restoreMemberNames, for any text", () => {
+  const typedLabel = fc
+    .tuple(
+      fc.constantFrom("Member", "Members", "member", "members"),
+      fc.integer({ min: 0, max: 99 }),
+    )
+    .map(([word, n]) => `${word} ${n}`);
+  const typedText = fc
+    .array(fc.oneof(typedLabel, fc.string({ maxLength: 20 })), {
+      maxLength: 10,
+    })
+    .map((parts) => parts.join(" "));
+
+  test("leaves text without this digest's aliases as it is", () => {
+    fc.assert(
+      fc.property(input, typedText, (args, text) => {
+        const { names } = buildDigestInput(args);
+        fc.pre(names.every((n) => !text.includes(n.alias)));
+        expect(restoreMemberNames(text, names)).toBe(text);
+      }),
+    );
+  });
+
+  test("puts back every alias, so none is left in the digest", () => {
+    fc.assert(
+      fc.property(input, typedText, (args, text) => {
+        const { names } = buildDigestInput(args);
+        const digest = [text, ...names.map((n) => n.alias)].join(" and ");
+        const restored = restoreMemberNames(digest, names);
+        for (const { alias } of names) {
+          expect(restored.includes(alias)).toBe(false);
+        }
       }),
     );
   });

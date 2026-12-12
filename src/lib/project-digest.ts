@@ -1,4 +1,4 @@
-import { summarizeContributions } from "./contribution-summary";
+import { contributorHours } from "./contribution-summary";
 import { ENTRY_TYPE_LABELS, isEntryType } from "./entry-types";
 import { memberLabel } from "./member-label";
 import { sortNewestFirst } from "./sort-entries";
@@ -25,18 +25,25 @@ export const MAX_DIGEST_ENTRIES = 60;
 export const MAX_DETAILS_CHARS = 600;
 export const MAX_MEETING_FIELD_CHARS = 300;
 
-// An entry row as the server reads it from the entries table.
+// A recent entry row as the server reads it from the entries table. The
+// link is not read: the agent never gets links.
 export type DigestSourceEntry = {
   author_id: string;
   entry_date: string;
   hours: number;
   type: string;
   details: string;
-  link: string | null;
   attendees: string | null;
   decisions: string | null;
   action_items: string | null;
   created_at: string;
+};
+
+// One entry's author and hours, read for all dates to compare logged hours
+// with planned hours. Nothing else of an older entry is read (#137).
+export type DigestHoursEntry = {
+  author_id: string;
+  hours: number;
 };
 
 // One recent entry as the model gets it. The author is an alias, never an
@@ -99,34 +106,60 @@ function shorten(text: string, max: number): Shortened {
     : { text, shortened: false };
 }
 
-function aliasFor(index: number): string {
-  return `Member ${index + 1}`;
+// Members are named to the model by a random alias, new for every digest
+// (#137): "M-" and 6 letters or digits, leaving out 0, O, 1, I and L so
+// that the model copies it exactly. Nobody can guess one or type it by
+// accident, so a "Member 1" typed into an entry is never taken for a member.
+const ALIAS_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const ALIAS_LENGTH = 6;
+
+/** A new random member alias, such as "M-K7Q2PX". */
+export function randomAlias(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(ALIAS_LENGTH));
+  // 256 is not a multiple of 31, so the first letters are a little more
+  // likely; that does not matter for an alias that only has to be unguessable
+  // for one run.
+  const code = Array.from(
+    bytes,
+    (b) => ALIAS_ALPHABET[b % ALIAS_ALPHABET.length],
+  ).join("");
+  return `M-${code}`;
 }
 
 /**
  * What the model is given for one digest: the recent entries of this
  * project (newest first, capped, members named by alias, no links) and each
  * contributor's all-time planned and logged hours, removed contributors
- * included and marked. `entries` must already be only this project's
- * entries that the member may read.
+ * included and marked. `entries` need only cover the 7-day window; any
+ * outside it are ignored. `hoursEntries` is every entry's author and hours,
+ * all dates, and alone decides the logged hours. Both must already be only
+ * this project's entries that the member may read.
  */
 export function buildDigestInput({
   members,
   planned,
   entries,
+  hoursEntries,
   today,
+  newAlias = randomAlias,
 }: {
   members: readonly ProjectMemberRow[];
   planned: readonly PlannedHoursRow[];
   entries: readonly DigestSourceEntry[];
+  hoursEntries: readonly DigestHoursEntry[];
   today: string;
+  // Where the aliases come from; tests pass fixed ones.
+  newAlias?: () => string;
 }): DigestInput {
   const aliases = new Map<string, string>();
+  const used = new Set<string>();
   const removed = new Set<string>();
   const names: DigestName[] = [];
   for (const member of members) {
     if (aliases.has(member.user_id)) continue;
-    const alias = aliasFor(aliases.size);
+    let alias = newAlias();
+    while (used.has(alias)) alias = newAlias();
+    used.add(alias);
     aliases.set(member.user_id, alias);
     if (member.removed === true) removed.add(member.user_id);
     names.push({ alias, label: memberLabel(member) });
@@ -174,25 +207,20 @@ export function buildDigestInput({
     };
   });
 
-  const contributors = toSummaryMembers(members, planned);
-  const summary = summarizeContributions(
-    contributors,
-    entries.flatMap((e) =>
-      isEntryType(e.type)
-        ? [
-            {
-              authorId: e.author_id,
-              entryDate: e.entry_date,
-              hours: Number(e.hours),
-              type: e.type,
-            },
-          ]
-        : [],
-    ),
+  // contributorHours is the dashboard's own sum, over every row given, and
+  // takes no date range, so these stay all-time numbers. The rows carry no
+  // type; the database allows only the listed types, so the dashboard, which
+  // drops any other type, drops none of these.
+  const logged = contributorHours(
+    toSummaryMembers(members, planned),
+    hoursEntries.map((e) => ({
+      authorId: e.author_id,
+      hours: Number(e.hours),
+    })),
   );
-  const hours = summary.contributors.map((row, i): DigestHours => ({
+  const hours = logged.map((row): DigestHours => ({
     member: aliases.get(row.userId) ?? "",
-    removed: contributors[i].removed === true,
+    removed: removed.has(row.userId),
     plannedHours: row.plannedHours,
     loggedHours: row.loggedHours,
     plannedMinusLogged: row.difference,
@@ -237,17 +265,34 @@ export function digestNotice({
   return parts.length === 0 ? null : parts.join(" ");
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
- * Puts each member's name back where the digest uses their alias. An alias
- * the map does not know is left as it is.
+ * Puts each member's name back where the digest uses their alias. Only this
+ * digest's own aliases are replaced, so any other text, such as a "Member 1"
+ * typed into an entry, stays as it is. A "Member" or "Members" that starts
+ * a sentence, line or list item just before an alias is dropped with it, so
+ * "Members M-AAAAAA and M-BBBBBB" reads as the two names.
  */
 export function restoreMemberNames(
   text: string,
   names: readonly DigestName[],
 ): string {
-  const byAlias = new Map(names.map((n) => [n.alias, n.label]));
-  return text.replace(
-    /\bMember (\d+)\b/g,
-    (match) => byAlias.get(match) ?? match,
+  // With no aliases the pattern below would match at every word boundary.
+  if (names.length === 0) return text;
+  const byAlias: Record<string, string> = Object.fromEntries(
+    names.map((n) => [n.alias, n.label]),
   );
+  const alternatives = names.map((n) => escapeRegExp(n.alias)).join("|");
+  // "Member" or "Members" goes with the alias only where nothing qualifies
+  // it: at the start of the text, a line, a sentence, a list item or a
+  // bracket. "Removed member M-…" and "team members M-…" keep the word.
+  const pattern = new RegExp(
+    `(?:(?<=(?:^|[\\n.!?:;(*•-])[ \\t]*)[Mm]embers? )?\\b(${alternatives})\\b`,
+    "g",
+  );
+  // Every alias the pattern can match is in byAlias.
+  return text.replace(pattern, (_match, alias: string) => byAlias[alias]);
 }

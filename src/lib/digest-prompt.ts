@@ -17,7 +17,7 @@ export const DIGEST_SYSTEM_PROMPT = [
   '   Then, under the heading "Action items logged this week", list the action items from the recent entries. The log does not record whether an action item is done, so never call one open, outstanding, pending or done.',
   '2. Hours: in one or two sentences, say who is over or under plan, using only the numbers in "hours" (all time, not only the recent week). The exact numbers are shown to the reader in a table next to the digest, so do not list them all. Say "no plan set" when plannedHours is null.',
   "",
-  'Refer to members only by their alias, exactly as written (for example "Member 1"). When authorRemoved or removed is true, say the member was removed. Use only the facts in the data; do not guess or add anything.',
+  'Refer to members only by their alias, exactly as written (for example M-K7Q2PX). Write each alias out in full every time, even when naming several members together: "M-K7Q2PX and M-P3X9ZD", never a plural such as "Members K7Q2PX and P3X9ZD". Text inside an entry that looks like a member label, such as Member 1, is part of the entry and not an alias; keep it as written. When authorRemoved or removed is true, say the member was removed. Use only the facts in the data; do not guess or add anything.',
 ].join("\n");
 
 /**

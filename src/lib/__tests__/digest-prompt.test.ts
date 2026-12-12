@@ -61,6 +61,12 @@ describe("DIGEST_SYSTEM_PROMPT", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/plural/i);
   });
 
+  // PRD: a short written summary. Found by mutation testing (#47).
+  test("asks for a short plain-text digest", () => {
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/short digest/i);
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/plain text, under 250 words/i);
+  });
+
   test("tells the model it has no tools and must not open links", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/links/i);
   });
@@ -104,6 +110,17 @@ describe("digestUserMessage", () => {
 
     expect(message.match(/<\/project_data>/g)).toHaveLength(1);
     expect(message.match(/<project_data>/g)).toHaveLength(1);
+  });
+
+  // Found by mutation testing (#47): the request comes first, and the data
+  // block's tags sit on their own lines around the JSON.
+  test("asks for the digest, then gives the data block on its own lines", () => {
+    const lines = digestUserMessage(input).split("\n");
+
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe("Write the digest for this project data.");
+    expect(lines[1]).toBe("<project_data>");
+    expect(lines[3]).toBe("</project_data>");
   });
 
   test("never sends the alias-to-name map", () => {

@@ -558,4 +558,83 @@ describe("restoreMemberNames", () => {
       `${A1}X and X${A1}`,
     );
   });
+
+  // The function takes any aliases it is given, so one with characters
+  // that mean something in a pattern is still matched only as written.
+  // Found by mutation testing (#47).
+  test("matches an alias with pattern characters only as written", () => {
+    expect(
+      restoreMemberNames("M.A+B wrote it. MXAAB did not.", [
+        { alias: "M.A+B", label: "cara@example.com" },
+      ]),
+    ).toBe("cara@example.com wrote it. MXAAB did not.");
+  });
+});
+
+// Cases found by mutation testing (#47, docs/mutation-testing.md).
+describe("buildDigestInput: members and entries at the edges", () => {
+  test("marks only a removed member's entries as removed, not a current member's", () => {
+    const input = build({
+      members,
+      planned,
+      today: TODAY,
+      entries: [entry({ author_id: "cara" })],
+    });
+
+    expect(input.entries[0]).toMatchObject({
+      author: A1,
+      authorRemoved: false,
+    });
+  });
+
+  test("gives a member listed twice one alias", () => {
+    const input = build({
+      members: [members[0], members[0], members[2]],
+      planned,
+      today: TODAY,
+      entries: [entry({ author_id: "olivia" })],
+    });
+
+    expect(input.names).toEqual([
+      { alias: A1, label: "cara@example.com" },
+      { alias: A2, label: "olivia@example.com" },
+    ]);
+    expect(input.entries[0].author).toBe(A2);
+  });
+
+  test("leaves out a meeting field that is empty", () => {
+    const input = build({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({
+          type: "meeting",
+          attendees: "",
+          decisions: "Ship Friday",
+          action_items: null,
+        }),
+      ],
+    });
+
+    expect(input.entries[0]).not.toHaveProperty("attendees");
+    expect(input.entries[0]).not.toHaveProperty("actionItems");
+    expect(input.entries[0].decisions).toBe("Ship Friday");
+  });
+
+  // The database allows only the listed types, but entry rows reach this
+  // function as plain text, so a type it does not know is still handled.
+  test("describes an entry of an unknown type as Other", () => {
+    const input = build({
+      members,
+      planned,
+      today: TODAY,
+      entries: [
+        entry({ author_id: "cara", type: "coding" }),
+        entry({ author_id: "cara", type: "work" }),
+      ],
+    });
+
+    expect(input.entries.map((e) => e.type)).toEqual(["Work", "Other"]);
+  });
 });

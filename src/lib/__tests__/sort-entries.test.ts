@@ -27,6 +27,18 @@ describe("sortNewestFirst", () => {
     expect(sorted.map((e) => e.id)).toEqual(["late", "early"]);
   });
 
+  // Found by mutation testing (#47): the order on one day comes from
+  // created_at, not from the order the entries arrive in.
+  test("keeps same-day entries newest first when they already arrive that way", () => {
+    const sorted = sortNewestFirst([
+      entry("late", "2026-11-14", "2026-11-14T17:30:00Z"),
+      entry("middle", "2026-11-14", "2026-11-14T12:00:00Z"),
+      entry("early", "2026-11-14", "2026-11-14T09:00:00Z"),
+    ]);
+
+    expect(sorted.map((e) => e.id)).toEqual(["late", "middle", "early"]);
+  });
+
   test("uses the entry date, not the creation time, for an entry logged late", () => {
     const sorted = sortNewestFirst([
       entry("backfilled", "2026-11-01", "2026-11-15T09:00:00Z"),

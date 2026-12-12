@@ -147,6 +147,7 @@ npm run build        # production build
 npm test             # unit tests (Vitest)
 npm run test:e2e     # end-to-end tests (Playwright), see below
 npm run test:coverage # unit tests with a coverage report in coverage/
+npm run test:mutation # mutation testing of src/lib/ (Stryker), report in reports/mutation/
 npm run lint         # ESLint
 npm run format       # format the code with Prettier
 npm run format:check # check formatting without changing files (CI runs this)
@@ -155,17 +156,20 @@ npm run typecheck    # type check
 
 ## Testing
 
-| Layer       | Tool                  | What it covers                                                                   | Run it                                              |
-| ----------- | --------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Unit        | Vitest                | The pure rules in `src/lib/`, written test first                                 | `npm test`                                          |
-| Integration | Vitest                | Server actions, the digest route and pages, with the database mocked             | `npm test`                                          |
-| Component   | React Testing Library | Forms, and what each role sees                                                   | `npm test`                                          |
-| Database    | pgTAP                 | What the database enforces itself: Row Level Security and the database functions | `npx supabase test db` (local stack, not in CI yet) |
-| End-to-end  | Playwright            | Full paths through a production build                                            | `npm run test:e2e`                                  |
+| Layer       | Tool                  | What it covers                                                                   | Run it                                               |
+| ----------- | --------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Unit        | Vitest                | The pure rules in `src/lib/`, written test first                                 | `npm test`                                           |
+| Integration | Vitest                | Server actions, the digest route and pages, with the database mocked             | `npm test`                                           |
+| Component   | React Testing Library | Forms, and what each role sees                                                   | `npm test`                                           |
+| Database    | pgTAP                 | What the database enforces itself: Row Level Security and the database functions | `npx supabase test db` (local stack, not in CI yet)  |
+| End-to-end  | Playwright            | Full paths through a production build                                            | `npm run test:e2e`                                   |
+| Mutation    | Stryker               | Whether the tests notice a changed behavior in `src/lib/`                        | `npm run test:mutation` (about 4 minutes, not in CI) |
 
 `npm run test:coverage` prints a coverage table and writes an HTML report to `coverage/`. CI uploads the same report on every run.
 
 **Coverage:** 96.66% of lines overall (96.59% statements, 94.29% branches, 93.1% functions), with 663 tests, on Dec 4. Every file in `src/lib/` is at 100%.
+
+**Mutation score:** 93.07% of 1298 mutants in `src/lib/` detected on Dec 11, on `main` at ec69814 (89.53% on the first run, with a different setting; 91.16% on the first run with the final one, both on 52a9170). Of the 90 still alive, 37 are equivalent, 51 change only how a report or the digest prompt is laid out, and 2 differ only for dates before the year 100. Mutation testing found one bug, now fixed. The write-up is in [docs/mutation-testing.md](docs/mutation-testing.md).
 
 `npm run test:coverage` fails, and so does the `test` job in CI, when coverage drops below 70% overall or below 95% in `src/lib/`, for any of lines, statements, branches or functions. Both are measured over all their files together, not file by file. The thresholds are in `vitest.config.mts`. `npm test` runs without coverage, so it does not check them.
 

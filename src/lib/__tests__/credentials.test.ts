@@ -32,6 +32,17 @@ describe("validateCredentials", () => {
     ]);
   });
 
+  // Found by mutation testing (#47): the whole address must have the shape,
+  // not just a part of it at the start or the end.
+  test.each(["bob by@example.com", "bobby@example.com more"])(
+    "reports %j, an address with a space inside it",
+    (email) => {
+      const errors = validateCredentials({ ...valid, email }, "sign-up");
+
+      expect(errors.map((error) => error.field)).toEqual(["email"]);
+    },
+  );
+
   test("accepts an email with spaces around it", () => {
     const errors = validateCredentials(
       { ...valid, email: "  bobbi@example.com " },
@@ -39,6 +50,14 @@ describe("validateCredentials", () => {
     );
 
     expect(errors).toEqual([]);
+  });
+
+  // Found by mutation testing (#47): 254 characters is the limit itself.
+  test("accepts an email of exactly 254 characters", () => {
+    const email = `${"a".repeat(242)}@example.com`;
+    expect(email).toHaveLength(254);
+
+    expect(validateCredentials({ ...valid, email }, "sign-up")).toEqual([]);
   });
 
   test("reports an email longer than 254 characters", () => {

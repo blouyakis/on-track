@@ -31,6 +31,12 @@ describe("parsePlannedHours: accepted input", () => {
     expect(parsePlannedHours("2.0000")).toEqual({ ok: true, value: 2 });
   });
 
+  test("one or two decimal places are accepted, with or without trailing zeros", () => {
+    expect(parsePlannedHours("1.5")).toEqual({ ok: true, value: 1.5 });
+    expect(parsePlannedHours("1.25")).toEqual({ ok: true, value: 1.25 });
+    expect(parsePlannedHours("1.2500")).toEqual({ ok: true, value: 1.25 });
+  });
+
   // A minus sign on zero is still zero, not a negative number.
   test("-0 is accepted as 0", () => {
     for (const raw of ["-0", "-0.00"]) {
@@ -75,6 +81,26 @@ describe("parsePlannedHours: rejected input", () => {
   // The planned_hours column is numeric(7, 2); the database would round more.
   test("more than two decimal places are rejected", () => {
     expect(parsePlannedHours("1.255")).toEqual({
+      ok: false,
+      message: "Planned hours can have at most two decimal places.",
+    });
+  });
+
+  // Found by mutation testing (#47): a trailing zero does not hide a third
+  // decimal place. 1.0010 is 1.001, which the database would round.
+  test("more than two decimal places are rejected even with trailing zeros", () => {
+    for (const raw of ["1.0010", "2.0050"]) {
+      expect(parsePlannedHours(raw)).toEqual({
+        ok: false,
+        message: "Planned hours can have at most two decimal places.",
+      });
+    }
+  });
+
+  // Found by mutation testing (#47): the extra decimal place need not come
+  // straight after the first two.
+  test("a nonzero digit after more zeros is still a third decimal place", () => {
+    expect(parsePlannedHours("1.0005")).toEqual({
       ok: false,
       message: "Planned hours can have at most two decimal places.",
     });

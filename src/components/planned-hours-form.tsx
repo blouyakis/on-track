@@ -38,8 +38,8 @@ export function PlannedHoursForm({
   const errorId = `${id}-error`;
 
   return (
-    <form action={formAction} className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <div className="flex items-center justify-end gap-2">
         <label htmlFor={fieldId} className="sr-only">
           Planned hours for {contributorEmail}
         </label>

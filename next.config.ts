@@ -8,6 +8,21 @@ const nextConfig: NextConfig = {
   // per-platform package at run time (#48). Bundled, that lookup cannot
   // work, so the SDK is loaded from node_modules instead.
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
+  // No page may be shown inside another site's frame (#43). Otherwise a site
+  // could lay /auth/reset under a fake button and get a visitor to press
+  // "Continue" for the attacker's own reset link. X-Frame-Options is for
+  // older browsers; frame-ancestors is the current form.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
+  },
   // Next.js does not trace that binary, so it is added to the one route that
   // runs the digest. Next.js matches these keys as "contains", so the route
   // lives at a path no other route contains, and the project page and the

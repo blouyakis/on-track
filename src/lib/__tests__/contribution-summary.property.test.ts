@@ -5,6 +5,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
+  contributorHours,
   summarizeContributions,
   type DateRange,
   type SummaryEntry,
@@ -189,6 +190,46 @@ describe("summarizeContributions properties", () => {
           );
         },
       ),
+    );
+  });
+});
+
+// #137: the digest sums author and hours rows with contributorHours; its
+// numbers must be the dashboard's, which calls summarizeContributions with
+// no date range.
+describe("contributorHours properties", () => {
+  // Entries the database allows (one of the listed types) and ones with
+  // hours it would reject, which both functions must skip.
+  const badHours: fc.Arbitrary<SummaryEntry> = fc.record({
+    authorId: userId,
+    entryDate: isoDate,
+    hours: fc.oneof(
+      fc.constant(Number.NaN),
+      fc.double({ max: 0, noNaN: true }),
+    ),
+    type: fc.constantFrom(...ENTRY_TYPES),
+  });
+  const anyEntries = fc.array(fc.oneof(entry, badHours), { maxLength: 40 });
+  // Members may repeat here, to check both keep only the first membership.
+  const anyMembers = fc.array(member, { maxLength: 8 });
+
+  test("gives the dashboard's logged hours and planned minus logged for every contributor", () => {
+    fc.assert(
+      fc.property(anyMembers, anyEntries, (ms, es) => {
+        const dashboard = summarizeContributions(ms, es);
+        const rows = contributorHours(
+          ms,
+          es.map((e) => ({ authorId: e.authorId, hours: e.hours })),
+        );
+        expect(rows).toEqual(
+          dashboard.contributors.map((c) => ({
+            userId: c.userId,
+            plannedHours: c.plannedHours,
+            loggedHours: c.loggedHours,
+            difference: c.difference,
+          })),
+        );
+      }),
     );
   });
 });

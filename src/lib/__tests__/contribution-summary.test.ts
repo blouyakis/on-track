@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  contributorHours,
   summarizeContributions,
   type SummaryEntry,
   type SummaryMember,
@@ -392,5 +393,84 @@ describe("summarizeContributions: entries that break the entry rules", () => {
         Number.isFinite,
       ),
     ).toBe(true);
+  });
+});
+
+// #137: the project digest compares all-time hours from rows that carry only
+// an author and hours, so they are summed without dates or types. The
+// numbers must be the dashboard's.
+describe("contributorHours", () => {
+  const hours = (authorId: string, h: number) => ({ authorId, hours: h });
+
+  test("sums each contributor's hours and reports planned minus logged", () => {
+    const rows = contributorHours(
+      [member("ana", 10), member("ben", 2)],
+      [hours("ana", 2), hours("ben", 1.5), hours("ana", 3.25)],
+    );
+
+    expect(rows).toEqual([
+      { userId: "ana", plannedHours: 10, loggedHours: 5.25, difference: 4.75 },
+      { userId: "ben", plannedHours: 2, loggedHours: 1.5, difference: 0.5 },
+    ]);
+  });
+
+  test("ignores hours whose author is not a listed contributor", () => {
+    const rows = contributorHours(
+      [member("ana")],
+      [hours("ana", 1), hours("olga", 5)],
+    );
+
+    expect(rows.map((r) => r.userId)).toEqual(["ana"]);
+    expect(rows[0].loggedHours).toBe(1);
+  });
+
+  test("adds and subtracts decimal hours exactly", () => {
+    const rows = contributorHours(
+      [member("ana", 0.3)],
+      [hours("ana", 0.1), hours("ana", 0.2)],
+    );
+
+    expect(rows[0].loggedHours).toBe(0.3);
+    expect(rows[0].difference).toBe(0);
+  });
+
+  test("lists a contributor given twice only once, with their first plan", () => {
+    const rows = contributorHours(
+      [member("ana", 4), member("ana", 9)],
+      [hours("ana", 1)],
+    );
+
+    expect(rows).toEqual([
+      { userId: "ana", plannedHours: 4, loggedHours: 1, difference: 3 },
+    ]);
+  });
+
+  test("lists contributors in the order given, with 0 for one who logged nothing", () => {
+    const rows = contributorHours(
+      [member("cy"), member("ana", 5), member("ben")],
+      [hours("ana", 2)],
+    );
+
+    expect(rows.map((r) => [r.userId, r.loggedHours])).toEqual([
+      ["cy", 0],
+      ["ana", 2],
+      ["ben", 0],
+    ]);
+    expect(rows[1].difference).toBe(3);
+  });
+
+  test("reports no difference when planned hours are not set", () => {
+    const rows = contributorHours([member("ana")], [hours("ana", 2)]);
+
+    expect(rows[0]).toMatchObject({ plannedHours: null, difference: null });
+  });
+
+  test("ignores zero, negative or non-numeric hours, like the dashboard", () => {
+    const rows = contributorHours(
+      [member("ana")],
+      [hours("ana", 2), hours("ana", 0), hours("ana", -3), hours("ana", NaN)],
+    );
+
+    expect(rows[0].loggedHours).toBe(2);
   });
 });

@@ -683,3 +683,84 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Decisions made:** None; informational.
 - **Action items (owner):** Barbara: look at the digest section and mark PR #124 ready for review. Ziye's review of the whole post is already an action item in entry 62.
 - **Notes:** Completed: Ziye added a section on the project digest (#48) to `docs/blog/post.md` and `docs/blog/outline.md` on the PR #124 branch (https://github.com/blouyakis/on-track/pull/124), which does entry 68's action item. PR #124 is still a draft. Blockers: none.
+
+### 72 · 2026-12-11 · Async update
+
+- **Time (ET):** 13:56–13:57
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's OnTrack entries; the planned hours she set; the overseer dashboard as it is now; when to take the final screenshot for the blog.
+- **Decisions made:** None; informational. Barbara's answer on the planned hours is in entry 74.
+- **Action items (owner):** Ziye: take the final dashboard screenshot for the blog, with the emails covered, once PR #139 merges (moved to after the UI polish; see entry 73). Barbara: say whether 80 planned hours each is OK (done; see entry 74).
+- **Notes:** Completed: Ziye finished her OnTrack entries, including PR #127 and PR #132 (entry 69's action item), and is at 84 entries and 73 hours. She set the planned hours to 80 for each of us, as an estimate (entry 66): we are both close to it, and the remaining work (UI polish, the blog, the video and the reflections) should bring us near it. She shared a screenshot of the dashboard as it is now. Blockers: none.
+
+### 73 · 2026-12-11 · Planning
+
+- **Time (ET):** 15:49–16:28
+- **Format:** Async (Slack)
+- **Topics discussed:** When to take the blog screenshots; who takes the UI polish (#43, https://github.com/blouyakis/on-track/issues/43); Ziye's UI ideas: the logo's purple as an accent for buttons, links and focus rings; cards with a light border and more spacing for the project list and the log entries; small colored badges for the entry types; on the dashboard, right-aligned numbers, light row dividers, and red when someone is over their planned hours.
+- **Decisions made:** Barbara proposed taking the screenshots after the UI polish instead of after PR #139, and Ziye agreed. Who takes #43 is in entry 74.
+- **Action items (owner):** Barbara: review Ziye's PRs and send an update (done; see entry 74).
+- **Notes:** Ziye offered to take #43, or to leave it to Barbara. Blockers: none.
+
+### 74 · 2026-12-11 · Review
+
+- **Time (ET):** 17:58
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's reviews of PR #138, PR #139, PR #140 and PR #141 and her non-blocking suggestions; the merge order; the planned hours; who takes #43; her review of Ziye's digest section of the blog (PR #124), with a suggested rewrite of its third paragraph.
+- **Decisions made:** Ziye proposed 80 planned hours each in entry 72, and Barbara agreed. Ziye offered in entry 73 to take #43 or leave it to Barbara, and Barbara took it, using Ziye's UI ideas. Ziye's answer to the suggestions on PR #138, PR #140 and the blog paragraph is in entry 76.
+- **Action items (owner):** Ziye: merge PR #139 first, so the UI polish starts from Inter, then PR #138, PR #140 and PR #141 (done; see entry 76). Ziye: as follow-ups, add "by Barbara on Dec 10, 2026" to the README's Production line (PR #138); add a note on the placeholder date and type passed to `summarizeContributions`, and possibly one README sentence about prompt injection (PR #140); and, in PR #138 or a later docs PR, say that older entries' text is no longer read. Ziye: update the third paragraph of the blog's digest section and the section 8 line in the outline. Barbara: take #43 and tag Ziye on the PR. Both: take the screenshots after #43 merges. Barbara: once PR #140 merges and the paragraph is in, add the AI line and mark PR #124 ready.
+- **Notes:** Completed: Barbara approved PR #138 (https://github.com/blouyakis/on-track/pull/138, #136), PR #139 (https://github.com/blouyakis/on-track/pull/139, #131), PR #140 (https://github.com/blouyakis/on-track/pull/140, #137) and PR #141 (https://github.com/blouyakis/on-track/pull/141, log entries 70 and 71), with nothing blocking. She checked the digest section's facts against the code: Haiku 5.5, no tools, no MCP servers, no settings and one turn are all right. Her suggested paragraph drops "Member 1" and "Member 2", which PR #140 replaces with random aliases such as `M-K7Q2PX`, and drops "the model never sees members' email addresses or the entries' links" and "What it never has, it cannot leak", since anything typed into an entry is sent as written, the same point fixed in the README. It tells the alias bug from #137 as a story. Blockers: none.
+
+### 75 · 2026-12-11 · Standup
+
+- **Time (ET):** 20:23
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's standup for Dec 11: her reviews of four PRs, the blog paragraph, #43 in progress, her reflection (PR #142) and the draft Sprint 2 retrospective (PR #143); next, finishing #43, the production walkthrough, the screenshots and the video, the next log PR and PR #124; what is left for each of us; a question on Stryker (#47).
+- **Decisions made:** None; informational. The reviews are recorded in entry 74.
+- **Action items (owner):** Barbara: once PR #139 merges, rebase #43 and add the light gray page background, a purple focus outline and purple radio buttons; then run the end-to-end tests and the security reviewer, and open the PR (done; see entry 77). Both: after #43 merges, walk through both roles on production, then take the blog screenshots and record the video. Barbara: open the next log PR, from entry 72, once PR #141 merges, and add her OnTrack entries for Dec 11. Barbara: finish PR #143 on Dec 15 with the final numbers and the OnTrack export. Ziye: review PR #142 (done; see entry 76). Ziye: write her reflection in `docs/reflections/ziye.md`, and add her notes (what went well, what was hard, what she would change) to PR #143, on its branch or sent to Barbara. Both: agree on the retrospective's "what we'd change next time" in PR #143; review the whole blog post and publish it by Dec 14; agree on a split and a day to record the video (#44, https://github.com/blouyakis/on-track/issues/44); submit the showcase form and the Canvas submission by Dec 15. Finishing the OnTrack entries by Dec 13 is already an action item in entry 64, and Ziye's merges, the blog paragraph and the dashboard screenshot are in entries 73 and 74.
+- **Notes:** Completed: Barbara's reviews of PR #138 to PR #141 are in entry 74; the security reviewer found nothing on PR #140. She started #43 on a local branch, with Ziye's ideas from entry 73: the logo's purple for buttons and links; every section in a white card with a light border; a header band across the top; a colored badge for each entry type; on the dashboard, right-aligned numbers, light row dividers, and red when someone is over plan, with a note under the table that explains it; new error and not-found pages, placeholder cards while a page loads, dashed boxes for empty states, and better screen-reader marking on the entry form; the template's leftover images removed; checked at desktop and phone widths, in light and dark mode. She opened PR #142 (https://github.com/blouyakis/on-track/pull/142, #45), her reflection in `docs/reflections/barbara.md`, ready for review, and draft PR #143 (https://github.com/blouyakis/on-track/pull/143, #30), the Sprint 2 retrospective, with the numbers as of Dec 11. She asked whether to add Stryker (#47, https://github.com/blouyakis/on-track/issues/47) before the Dec 13 cut-off, offering to take it; answered in entry 76. Blockers: none; #43 waits only on PR #139.
+
+### 76 · 2026-12-11 · Planning
+
+- **Time (ET):** 20:43–21:16
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's merges of PR #139, PR #141, PR #138 and PR #140; her approval of PR #142; her answer on the blog paragraph; recording the video (#44) in separate parts; Stryker (#47); the account page and password reset that Barbara added to the #43 PR after the feature freeze.
+- **Decisions made:** Barbara suggested changes to PR #138 and PR #140 and a new third paragraph for the blog's digest section in entry 74, and Ziye agreed. Ziye proposed that we split the video, record our parts separately, and that she edit them together, and Barbara agreed; the split is in entry 78. Barbara asked in entry 75 whether to add Stryker; both were fine either way, and Ziye took #47. Barbara said the #43 PR also adds an account screen and a password reset, despite the feature freeze, and Ziye agreed.
+- **Action items (owner):** Ziye: propose a video split from the professor's requirements (done; see entry 78). Ziye: take #47 (PR #145; see entry 79). Barbara: open the #43 PR (done; see entry 77). Barbara: record her part of the video once the split is agreed. Ziye's paragraph update is already an action item in entry 74 (done; see entry 79), and her reflection and retrospective notes in entry 75.
+- **Notes:** Completed: Ziye merged PR #139 and PR #141 on Dec 11 at 20:26 ET, then added Barbara's suggestions to PR #140 and PR #138 and merged them at 20:58 and 20:59 ET. She approved PR #142 at 20:34 ET. Blockers: none.
+
+### 77 · 2026-12-11 · Review
+
+- **Time (ET):** 21:46
+- **Format:** Async (Slack)
+- **Topics discussed:** PR #144 (https://github.com/blouyakis/on-track/pull/144, #43) ready for Ziye's review: what it does for #43; the account page and password reset, which go beyond #43 and the PRD, and whether to split them into their own PR; the security reviewer's runs; the files where Ziye's review matters most; the hosted Supabase settings left for the merge.
+- **Decisions made:** None; informational. Whether the account work stays in PR #144 is in entry 79.
+- **Action items (owner):** Ziye: review PR #144, especially `src/app/account-actions.ts`, `src/app/auth/reset/route.ts` and the proxy change in `src/utils/supabase/proxy.ts`, and say whether the account work should be its own PR (approved; see entry 79). Barbara: at the merge, turn on "require current password" and set the minimum password length to 8 on the hosted Supabase project. Barbara: after the merge, walk through both roles on production and take the new screenshots.
+- **Notes:** Completed: Barbara opened PR #144 on Dec 11 at 21:36 ET. For #43: every page sits in a framed panel with a menu (Your projects, Account); project pages have a "← Your projects" button and tabs for Project log and, for the overseer, Dashboard; cards and the logo's purple throughout, and a colored badge for each entry type; right-aligned dashboard numbers, with an over-plan difference in red; purple focus outlines, and invalid fields marked; new error, not-found and loading states. Beyond #43, about 40% of the diff: an Account page for changing your password, which asks for the current one, and "Forgot password?" on sign-in, with a reset email. The proxy change fixes a sign-in loop that happened when a session had been ended elsewhere. The security reviewer ran three times with no blocking findings, the suggestions from the first two runs are fixed, and the reports are in the PR comments. CI was green before her last push. The reset redirect URL is already added on the hosted project, and reset links work only on production, not on previews, on purpose. Blockers: none.
+
+### 78 · 2026-12-11 · Planning
+
+- **Time (ET):** 23:47
+- **Format:** Async (Slack)
+- **Topics discussed:** The final demo video (#44): the professor's requirements (pre-recorded, about 8–10 minutes, no Q&A, due finals week with no extensions; must cover Problem Statement, Architecture, Live Demo and AI Workflow; peer-graded on Clarity, Technical Depth, Demo Quality and AI Workflow); Ziye's proposed order, Problem → Demo → Architecture → AI Workflow, which she asked the professor about; her proposed split into two parts of about 4 minutes each.
+- **Decisions made:** None; informational. Recording separately, with Ziye editing, is recorded in entry 76. Ziye proposed the order and the split and asked Barbara to pick a part first; still open.
+- **Action items (owner):** Barbara: pick part A or B, or suggest another split. Ziye: tell Barbara the professor's answer on the order; if he says no, keep his order and cut the parts together in it. Both: record our own part, with our face on camera. Ziye: edit the parts together.
+- **Notes:** Part A, Problem and Live Demo: introduce yourself and the project in one line; what the problem is, who has it (Mom Test findings) and why it matters; a demo through a user story, with real data on the deployed app. Part B, Architecture and AI Workflow: introduce yourself; a Mermaid diagram of the tech stack, the key decisions and where AI fits; a complex feature Claude Code built and a bug AI helped fix; CLAUDE.md and how it evolved; the skills, hooks, agents and plugins we used; the CI/CD pipeline passing. Blockers: none.
+
+### 79 · 2026-12-11 · Standup
+
+- **Time (ET):** 23:51
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's standup for Dec 11: merges, reviews, the blog paragraph, the video plan, and PR #145 for Stryker (#47); next, her reflection, her retrospective notes, the blog review and the video; what she asks of Barbara.
+- **Decisions made:** Barbara offered in entry 77 to split the account page and password reset into their own PR; Ziye reviewed and approved PR #144 with them included, so it stays one PR.
+- **Action items (owner):** Barbara: review PR #145 (https://github.com/blouyakis/on-track/pull/145, #47). Barbara: merge PR #142 and PR #144 (PR #142 done; see Notes). Ziye: record her part of the video and edit both parts together, already action items in entry 78. Barbara's AI line and PR #124, and her part of the video, are already action items in entries 74 and 78; Ziye's reflection, retrospective notes and blog review are in entries 75 and 62.
+- **Notes:** Completed: Ziye's merges of PR #139, PR #141, PR #138 and PR #140, and her approval of PR #142, are in entry 76. She reviewed and approved PR #144 on Dec 11 at 23:03 ET. She updated the blog's digest paragraph with Barbara's version and fixed the section 8 line in the outline (PR #124), which does entry 74's action item. She read the professor's demo video requirements and drafted the split (entry 78). She opened PR #145 at 23:24 ET: mutation testing with Stryker for `src/lib/`, with the Vitest runner and an npm script, and the mutation score recorded. Barbara merged PR #142 on Dec 12 at 14:33 ET and approved PR #145 at 14:35 ET. Blockers: none.
+
+### 80 · 2026-12-12 · Review
+
+- **Time (ET):** 14:31
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's fix on PR #144 for Ziye's review catch that reset links worked only in the browser that requested them; the new commits `5eded66..b2e9f9e`; her request that Ziye look at them before the merge.
+- **Decisions made:** None; informational. Barbara fixed the reset link instead of adding a note; Ziye has not replied in this thread.
+- **Action items (owner):** Ziye: look at commits `5eded66..b2e9f9e` on PR #144 before Barbara merges it. Barbara: after the merge, switch the hosted email template and test a reset from a phone. The hosted Supabase settings are already an action item in entry 77.
+- **Notes:** Completed: the reset email now links with a `token_hash`, and `/auth/reset` shows a "Continue to reset your password" button that verifies it with `verifyOtp`, so the link works on any device, and scanners or other sites cannot use it up. The reset page shows which account is being reset, and every page sends frame headers. The security reviewer ran twice more, with no blocking findings; both reports are on PR #144. Ziye's approval from entry 79 is still on the PR. Blockers: none; the merge waits on Ziye's look at the new commits.

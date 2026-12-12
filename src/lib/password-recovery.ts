@@ -5,8 +5,9 @@
 
 export const RECOVERY_WINDOW_SECONDS = 15 * 60;
 
-// Supabase records a reset link as "recovery"; "otp" covers the same link
-// sent as a one-time code.
+// Supabase records a PKCE reset link as "recovery". A token_hash reset link,
+// verified with verifyOtp (the link the reset email sends), is recorded as
+// "otp" (checked on the local stack on 2026-12-12).
 const RECOVERY_METHODS: readonly string[] = ["recovery", "otp"];
 
 function isRecoveryEntry(entry: unknown, nowSeconds: number): boolean {

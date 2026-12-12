@@ -30,6 +30,10 @@ type FakeOptions = {
   // The token is still validly signed, but Supabase no longer has its
   // session: signed out elsewhere, or the local database was reset.
   revoked?: boolean;
+  userThrows?: Error;
+  // Cookies the client writes while asking about the session, as it does
+  // when it clears a session Supabase no longer has.
+  userClears?: CookieToSet[];
 };
 
 function fakeSupabase({
@@ -38,6 +42,8 @@ function fakeSupabase({
   claimsError = null,
   throws,
   revoked = false,
+  userThrows,
+  userClears = [],
 }: FakeOptions = {}) {
   const getClaims = vi.fn();
   const getUser = vi
@@ -61,6 +67,16 @@ function fakeSupabase({
         error: null,
       };
     });
+    if (userThrows) getUser.mockRejectedValue(userThrows);
+    if (userClears.length > 0) {
+      getUser.mockImplementation(async () => {
+        cookies.setAll(userClears, NO_STORE);
+        return {
+          data: { user: null },
+          error: { message: "Session not found" },
+        };
+      });
+    }
     return { auth: { getClaims, getUser } } as unknown as ReturnType<
       typeof createServerClient
     >;
@@ -172,6 +188,37 @@ describe("updateSession", () => {
     const response = await updateSession(request("/sign-in"));
 
     expect(isPassThrough(response)).toBe(true);
+  });
+
+  test("treats a failed session lookup as signed out, and logs only the message", async () => {
+    fakeSupabase({ signedIn: true, userThrows: new Error("network down") });
+
+    const response = await updateSession(request("/sign-in"));
+
+    expect(isPassThrough(response)).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(
+      "Checking the session failed:",
+      "network down",
+    );
+  });
+
+  test("passes on the cookies cleared for a revoked session", async () => {
+    const cleared: CookieToSet[] = [
+      {
+        name: "sb-test-auth-token",
+        value: "",
+        options: { path: "/", maxAge: 0 },
+      },
+    ];
+    fakeSupabase({ signedIn: true, userClears: cleared });
+
+    const response = await updateSession(request("/sign-in"));
+
+    expect(isPassThrough(response)).toBe(true);
+    expect(response.cookies.get("sb-test-auth-token")?.value).toBe("");
+    expect(response.headers.get("cache-control")).toBe(
+      NO_STORE["Cache-Control"],
+    );
   });
 
   test("asks Supabase about the session only before sending a user away from a public page", async () => {

@@ -21,8 +21,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     // Playwright owns e2e/. Its specs use their own runner and would fail
-    // under Vitest.
-    exclude: [...configDefaults.exclude, "e2e/**"],
+    // under Vitest. .stryker-tmp/ holds Stryker's copy of the project, whose
+    // tests would otherwise run twice.
+    exclude: [...configDefaults.exclude, "e2e/**", ".stryker-tmp/**"],
     coverage: {
       provider: "v8",
       // Count every source file, not only the ones a test imports, so

@@ -35,4 +35,13 @@ describe("isUuid", () => {
     expect(isUuid(undefined)).toBe(false);
     expect(isUuid(42)).toBe(false);
   });
+
+  // Found by mutation testing (#47): a regex test turns its argument into
+  // text, so an array holding one id would read as that id.
+  test("rejects an array or object that reads as a UUID", () => {
+    const id = "10000000-0000-4000-8000-000000000001";
+
+    expect(isUuid([id])).toBe(false);
+    expect(isUuid({ toString: () => id })).toBe(false);
+  });
 });

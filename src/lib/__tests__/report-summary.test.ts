@@ -220,6 +220,29 @@ describe("buildSummaryReport: the table", () => {
     ]);
   });
 
+  // Found by mutation testing (#47). The database allows only the listed
+  // types; an entry of another type is left out, as on the dashboard.
+  test("leaves out entries of a type it does not know", () => {
+    const report = buildSummaryReport(
+      input(
+        [contributor("ana")],
+        [
+          entry("ana", "2026-11-10", 2),
+          entry("ana", "2026-11-11", 3, "coding"),
+        ],
+      ),
+    );
+
+    expect(rowsOf(report)[0]).toEqual([
+      "ana@example.com",
+      "Not set",
+      "2",
+      "Not set",
+      "100%",
+      "1",
+    ]);
+  });
+
   test("says so when the project has no contributors", () => {
     const report = buildSummaryReport(input([overseer("olga")], []));
 
@@ -331,6 +354,17 @@ describe("buildSummaryReport: planned hours and the difference", () => {
       /Diff\. \(range\) is planned hours minus the hours logged in this date range only/,
     );
     expect(texts.join(" ")).toMatch(/The Planned and Diff\. \(range\) totals/);
+  });
+
+  // Found by mutation testing (#47): the end of the note was not checked.
+  test("says in the note that the totals count only contributors with planned hours set", () => {
+    const texts = textsOf(
+      buildSummaryReport(input([planned("ana", 10)], [])).content,
+    );
+
+    expect(texts.join(" ")).toMatch(
+      /totals count only contributors with planned hours set\./,
+    );
   });
 
   test("does not add the note when there is no table", () => {

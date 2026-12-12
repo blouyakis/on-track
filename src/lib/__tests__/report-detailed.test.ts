@@ -169,6 +169,16 @@ describe("buildDetailedReport: each entry", () => {
     expect(text).not.toContain("Action items:");
   });
 
+  // Found by mutation testing (#47).
+  test("leaves out the attendees when a meeting has none", () => {
+    const text = joinedTextOf([
+      entry("a", { type: "meeting", attendees: null, decisions: "Ship it" }),
+    ]);
+
+    expect(text).not.toContain("Attendees:");
+    expect(text).toContain("Decisions: Ship it");
+  });
+
   test("does not show meeting fields on a type that does not record them", () => {
     const text = joinedTextOf([
       entry("a", { type: "work", attendees: "Ana", decisions: "Something" }),
@@ -197,6 +207,16 @@ describe("buildDetailedReport: each entry", () => {
       expect(textsOf(report.content).join("")).toContain(`Link: ${link}`);
     },
   );
+
+  // Found by mutation testing (#47): the address must start the link, not
+  // just appear in it.
+  test("shows a link that only contains a web address as plain text", () => {
+    const link = "see https://example.com/notes";
+    const report = buildDetailedReport(input([entry("a", { link })]));
+
+    expect(linksOf(report.content)).toEqual([]);
+    expect(textsOf(report.content).join("")).toContain(`Link: ${link}`);
+  });
 
   test("shows no link line when the entry has no link", () => {
     expect(joinedTextOf([entry("a")])).not.toContain("Link:");

@@ -40,6 +40,17 @@ describe("validateEntry: date", () => {
     ]);
   });
 
+  // Found by mutation testing (#47): text before or after a date that is
+  // otherwise valid makes it invalid, not a date in the past.
+  test.each(["x2026-11-01", "12026-11-01", "2026-11-01x", "2026-11-01 10:00"])(
+    "rejects %j, a date with extra text around it",
+    (date) => {
+      expect(errorsFor({ date })).toEqual([
+        { field: "date", message: "Enter a valid date." },
+      ]);
+    },
+  );
+
   test.each(["2026-11-30", "2027-01-01", "2999-01-01"])(
     "rejects %j because it is after today",
     (date) => {
@@ -210,6 +221,10 @@ describe("validateEntry: link", () => {
     // These look like web addresses, but the URL parser cannot read them.
     "https://[::1",
     "http://example.com:99999",
+    // Found by mutation testing (#47): the URL parser skips a leading
+    // control character, which trimming keeps, so the text would be saved
+    // with it.
+    "\u0001https://example.com",
   ])("rejects %j as not a valid URL", (link) => {
     expect(errorsFor({ link })).toEqual([
       {

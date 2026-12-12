@@ -40,7 +40,10 @@ type MembershipRow = {
 };
 type ProjectRow = { name: string };
 
-const cellClass = "px-3 py-2.5 align-top";
+// The outer cells line up with the card's padding, since the table runs to
+// the card's edges.
+const cellClass =
+  "px-3 py-2.5 align-middle first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
 // Numbers line up on the right, in digits of equal width.
 const numberClass = `${cellClass} text-right tabular-nums`;
 

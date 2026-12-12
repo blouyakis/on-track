@@ -12,6 +12,7 @@ import {
   fieldClass,
   hintClass,
   labelClass,
+  linkClass,
 } from "@/components/ui";
 
 const groupClass = "flex flex-col gap-1";
@@ -141,10 +142,7 @@ export function AuthForm({ mode }: { mode: CredentialsMode }) {
 
       <p className={hintClass}>
         {copy.other.prompt}{" "}
-        <Link
-          href={copy.other.href}
-          className="font-medium text-zinc-900 underline dark:text-zinc-100"
-        >
+        <Link href={copy.other.href} className={linkClass}>
           {copy.other.label}
         </Link>
       </p>

@@ -69,13 +69,22 @@ export async function requestPasswordReset(
   }
 
   const supabase = await createClient();
-  const { error } = await atLeast(
-    RESET_ANSWER_MS,
-    supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}${PASSWORD_RESET_CALLBACK_PATH}`,
-    }),
-  );
-  if (error) console.error("Password reset request failed:", error.message);
+  // A failure is logged and answered like a success, so the answer never
+  // says whether the address has an account.
+  try {
+    const { error } = await atLeast(
+      RESET_ANSWER_MS,
+      supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${origin}${PASSWORD_RESET_CALLBACK_PATH}`,
+      }),
+    );
+    if (error) console.error("Password reset request failed:", error.message);
+  } catch (error) {
+    console.error(
+      "Password reset request failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+  }
 
   return { status: "success", message: SENT, fieldErrors: {}, email: "" };
 }

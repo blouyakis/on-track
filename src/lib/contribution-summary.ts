@@ -81,10 +81,14 @@ export type ContributorHours = {
 
 type HoursTally = { member: SummaryMember; hundredths: number };
 
+// Whether an entry's hours count. The database and entry validation already
+// reject the rest. summarizeContributions counts by type only the entries
+// that pass this, so its counts and its hours agree.
+const hasHours = (entry: HoursEntry): boolean => entry.hours > 0;
+
 // The one hours sum behind the dashboard and the digest: one tally per user,
 // in `members` order, a user listed twice keeping their first membership.
-// Rows by authors not in `members`, or with hours not above 0 (the database
-// and entry validation already reject those), add nothing.
+// Rows by authors not in `members`, or without hasHours, add nothing.
 function sumHours(
   members: readonly SummaryMember[],
   entries: readonly HoursEntry[],
@@ -97,7 +101,7 @@ function sumHours(
   }
   for (const entry of entries) {
     const tally = tallies.get(entry.authorId);
-    if (tally === undefined || !(entry.hours > 0)) continue;
+    if (tally === undefined || !hasHours(entry)) continue;
     tally.hundredths += toHundredths(entry.hours);
   }
   return [...tallies.values()];
@@ -133,7 +137,7 @@ export function summarizeContributions(
   // Entries of an unknown type are skipped too, which keeps the counts
   // finite whatever the caller.
   const counted = entries.filter(
-    (e) => inRange(e.entryDate, range) && e.hours > 0 && isEntryType(e.type),
+    (e) => inRange(e.entryDate, range) && hasHours(e) && isEntryType(e.type),
   );
   const tallies = sumHours(members, counted);
 
@@ -157,9 +161,11 @@ export function summarizeContributions(
 
 /**
  * Each contributor's logged hours and planned minus logged, summed over every
- * row given: the same numbers as summarizeContributions with no date range,
- * from the same sum. It takes no dates or types, so the digest's all-time
- * comparison cannot be narrowed to a range by mistake (#137).
+ * row given, from the same sum as summarizeContributions. It takes no dates
+ * or types, so the digest's all-time comparison cannot be narrowed to a range
+ * by mistake (#137). Its numbers equal summarizeContributions with no date
+ * range for entries of the listed types; summarizeContributions also drops
+ * an entry of any other type, which the database does not allow.
  */
 export function contributorHours(
   members: readonly SummaryMember[],

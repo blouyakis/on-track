@@ -208,7 +208,9 @@ export function buildDigestInput({
   });
 
   // contributorHours is the dashboard's own sum, over every row given, and
-  // takes no date range, so these stay all-time numbers.
+  // takes no date range, so these stay all-time numbers. The rows carry no
+  // type; the database allows only the listed types, so the dashboard, which
+  // drops any other type, drops none of these.
   const logged = contributorHours(
     toSummaryMembers(members, planned),
     hoursEntries.map((e) => ({

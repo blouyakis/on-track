@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PasswordForm } from "@/components/password-form";
 import {
   cardClass,
@@ -11,13 +12,16 @@ import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
 import { isRecentRecovery } from "@/lib/password-recovery";
 import { createClient } from "@/utils/supabase/server";
 
-// The clock is read once per request, after the session, so the page stays
-// dynamic.
+// Read at request time, after connection().
 const nowInSeconds = (): number => Math.floor(Date.now() / 1000);
 
 // The page a reset link leads to (#43). The form shows only within 15
 // minutes of following the link; resetPassword checks the same again.
 export async function ResetPasswordContent() {
+  // Request time only: the Supabase client reads the clock to check whether
+  // the session has expired, which must not run during a prerender.
+  await connection();
+
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect(SIGN_IN_PATH);

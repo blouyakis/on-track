@@ -20,6 +20,9 @@ vi.mock("@/app/account-actions", () => ({
   resetPassword: vi.fn(),
 }));
 vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("next/server", () => ({
+  connection: vi.fn().mockResolvedValue(undefined),
+}));
 
 const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({

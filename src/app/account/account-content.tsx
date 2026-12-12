@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PasswordForm } from "@/components/password-form";
 import { SignedInBar } from "@/components/signed-in-bar";
 import { cardClass, cardTitleClass, mutedClass } from "@/components/ui";
@@ -7,6 +8,10 @@ import { createClient } from "@/utils/supabase/server";
 
 // The Account page (#43): who is signed in, and changing the password.
 export async function AccountContent() {
+  // Request time only: the Supabase client reads the clock to check whether
+  // the session has expired, which must not run during a prerender.
+  await connection();
+
   const supabase = await createClient();
   const {
     data: { user },

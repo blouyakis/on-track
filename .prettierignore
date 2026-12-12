@@ -15,6 +15,8 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+.stryker-tmp/
+reports/
 public/
 next-env.d.ts
 

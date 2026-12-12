@@ -6,6 +6,7 @@ import {
   cardClass,
   cardTitleClass,
   errorNoticeClass,
+  hintClass,
   linkClass,
 } from "@/components/ui";
 import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
@@ -27,10 +28,23 @@ export async function ResetPasswordContent() {
   if (!data?.claims) redirect(SIGN_IN_PATH);
 
   const recent = isRecentRecovery(data.claims.amr, nowInSeconds());
+  // Whose password this is, so a reset link opened for someone else's
+  // account is obvious.
+  const email =
+    typeof data.claims.email === "string" ? data.claims.email : null;
 
   return (
     <section className={cardClass}>
       <h2 className={cardTitleClass}>Choose a new password</h2>
+      {email && (
+        <p className={hintClass}>
+          Choosing a new password for{" "}
+          <span className="font-medium text-zinc-900 dark:text-zinc-100">
+            {email}
+          </span>
+          .
+        </p>
+      )}
       {recent ? (
         <PasswordForm mode="reset" />
       ) : (

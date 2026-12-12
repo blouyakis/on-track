@@ -46,11 +46,11 @@ export function ProjectTabs({
           <li>
             <Link
               href={dashboardPath(projectId)}
+              aria-label="Dashboard: planned and logged hours"
               aria-current={current === "dashboard" ? "page" : undefined}
               className={current === "dashboard" ? currentTabClass : tabClass}
             >
               Dashboard
-              <span className="sr-only">: planned and logged hours</span>
             </Link>
           </li>
         )}

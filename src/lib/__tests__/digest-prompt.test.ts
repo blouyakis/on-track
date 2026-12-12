@@ -106,6 +106,17 @@ describe("digestUserMessage", () => {
     expect(message.match(/<project_data>/g)).toHaveLength(1);
   });
 
+  // Found by mutation testing (#47): the request comes first, and the data
+  // block's tags sit on their own lines around the JSON.
+  test("asks for the digest, then gives the data block on its own lines", () => {
+    const lines = digestUserMessage(input).split("\n");
+
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe("Write the digest for this project data.");
+    expect(lines[1]).toBe("<project_data>");
+    expect(lines[3]).toBe("</project_data>");
+  });
+
   test("never sends the alias-to-name map", () => {
     const message = digestUserMessage(input);
 

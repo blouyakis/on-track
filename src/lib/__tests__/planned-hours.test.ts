@@ -29,12 +29,12 @@ describe("parsePlannedHours: accepted input", () => {
   test("trailing zeros after two decimal places are accepted", () => {
     expect(parsePlannedHours("1.500")).toEqual({ ok: true, value: 1.5 });
     expect(parsePlannedHours("2.0000")).toEqual({ ok: true, value: 2 });
-    expect(parsePlannedHours("1.2500")).toEqual({ ok: true, value: 1.25 });
   });
 
-  test("one or two decimal places are accepted", () => {
+  test("one or two decimal places are accepted, with or without trailing zeros", () => {
     expect(parsePlannedHours("1.5")).toEqual({ ok: true, value: 1.5 });
     expect(parsePlannedHours("1.25")).toEqual({ ok: true, value: 1.25 });
+    expect(parsePlannedHours("1.2500")).toEqual({ ok: true, value: 1.25 });
   });
 
   // A minus sign on zero is still zero, not a negative number.

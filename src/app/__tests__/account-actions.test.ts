@@ -190,6 +190,33 @@ describe("requestPasswordReset, timing", () => {
   });
 });
 
+describe("requestPasswordReset, when Supabase cannot be reached", () => {
+  // The same answer as always, not an error page (PR #144 review).
+  test("gives the usual answer and logs only the error message", async () => {
+    const auth = fakeSupabase({ user: null });
+    auth.resetPasswordForEmail.mockRejectedValue(new Error("fetch failed"));
+
+    const state = await requestPasswordReset(
+      initialResetRequestState,
+      form({ email: EMAIL }),
+    );
+
+    expect(state).toEqual({
+      status: "success",
+      message: SENT,
+      fieldErrors: {},
+      email: "",
+    });
+    expect(console.error).toHaveBeenCalledWith(
+      "Password reset request failed:",
+      "fetch failed",
+    );
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
+      EMAIL,
+    );
+  });
+});
+
 // After a change or reset, a stolen session elsewhere stops working.
 describe("signing out other sessions", () => {
   test("after a password change", async () => {

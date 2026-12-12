@@ -30,4 +30,20 @@ describe("atLeast", () => {
     expect(done).toBe(true);
     await expect(result).resolves.toBe("slow");
   });
+
+  // A fast failure must not answer sooner than a success (PR #144 review).
+  test("waits the minimum before passing on a failure", async () => {
+    let settled = false;
+    const result = atLeast(1500, Promise.reject(new Error("network"))).catch(
+      (error: Error) => {
+        settled = true;
+        return error.message;
+      },
+    );
+
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toBe("network");
+  });
 });

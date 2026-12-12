@@ -3,13 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { EntryFilterError, EntryFilterField } from "@/lib/entry-filters";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/lib/entry-types";
+import {
+  buttonPrimaryClass,
+  errorClass,
+  fieldClass,
+  labelClass,
+} from "@/components/ui";
 
 export type ContributorOption = { id: string; email: string };
-
-const fieldClass =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-const labelClass = "text-sm font-medium";
-const errorClass = "text-sm text-red-700 dark:text-red-400";
 
 const fieldId = (field: EntryFilterField) => `filter-${field}`;
 const errorId = (field: EntryFilterField) => `filter-${field}-error`;
@@ -104,10 +105,7 @@ export function EntryFilterForm({
       </div>
 
       <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
-        >
+        <button type="submit" className={buttonPrimaryClass}>
           Apply filters
         </button>
         {hasValues && (

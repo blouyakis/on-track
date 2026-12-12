@@ -6,6 +6,7 @@ import { SignedInBar } from "@/components/signed-in-bar";
 import { SIGN_IN_PATH } from "@/lib/auth-routes";
 import { projectPath } from "@/lib/project-path";
 import { createClient } from "@/utils/supabase/server";
+import { mutedClass } from "@/components/ui";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -22,8 +23,6 @@ const ROLE_LABELS: Record<string, string> = {
   overseer: "Overseer",
   contributor: "Contributor",
 };
-
-const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 
 // Reads the session cookie, so it must render inside <Suspense> and is never
 // cached: the list is per user and has to be fresh after creating or joining.

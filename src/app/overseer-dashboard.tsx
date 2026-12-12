@@ -23,6 +23,7 @@ import {
   type Membership,
 } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
+import { mutedClass } from "@/components/ui";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type MembershipRow = {
@@ -32,7 +33,6 @@ type MembershipRow = {
 };
 type ProjectRow = { name: string };
 
-const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 const cellClass = "px-3 py-2 align-top";
 
 // The membership row as the visibility rules in src/lib/ read it. A missing

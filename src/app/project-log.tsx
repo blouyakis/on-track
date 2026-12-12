@@ -28,6 +28,7 @@ import {
   type Membership,
 } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
+import { mutedClass } from "@/components/ui";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type MembershipRow = {
@@ -43,8 +44,6 @@ type MemberRow = {
   // A contributor the overseer removed (#81). Their entries stay.
   removed: boolean;
 };
-
-const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 
 // The membership row as the visibility rules in src/lib/ read it. A missing
 // row, or a role the app does not know, is no membership at all. A removed

@@ -41,6 +41,14 @@ describe("validateCredentials", () => {
     expect(errors).toEqual([]);
   });
 
+  // Found by mutation testing (#47): 254 characters is the limit itself.
+  test("accepts an email of exactly 254 characters", () => {
+    const email = `${"a".repeat(242)}@example.com`;
+    expect(email).toHaveLength(254);
+
+    expect(validateCredentials({ ...valid, email }, "sign-up")).toEqual([]);
+  });
+
   test("reports an email longer than 254 characters", () => {
     const email = `${"a".repeat(243)}@example.com`;
     expect(email).toHaveLength(255);

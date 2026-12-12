@@ -27,6 +27,9 @@ type FakeOptions = {
   refreshed?: CookieToSet[];
   claimsError?: { message: string } | null;
   throws?: Error;
+  // The token is still validly signed, but Supabase no longer has its
+  // session: signed out elsewhere, or the local database was reset.
+  revoked?: boolean;
 };
 
 function fakeSupabase({
@@ -34,8 +37,16 @@ function fakeSupabase({
   refreshed = [],
   claimsError = null,
   throws,
+  revoked = false,
 }: FakeOptions = {}) {
   const getClaims = vi.fn();
+  const getUser = vi
+    .fn()
+    .mockResolvedValue(
+      revoked
+        ? { data: { user: null }, error: { message: "Session not found" } }
+        : { data: { user: { id: "user-id" } }, error: null },
+    );
   const seen: { cookies: Cookie[] } = { cookies: [] };
 
   vi.mocked(createServerClient).mockImplementation((_url, _key, options) => {
@@ -50,12 +61,12 @@ function fakeSupabase({
         error: null,
       };
     });
-    return { auth: { getClaims } } as unknown as ReturnType<
+    return { auth: { getClaims, getUser } } as unknown as ReturnType<
       typeof createServerClient
     >;
   });
 
-  return { getClaims, seen };
+  return { getClaims, getUser, seen };
 }
 
 const ORIGIN = "http://localhost:3000";
@@ -151,6 +162,26 @@ describe("updateSession", () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/`);
+  });
+
+  // #43: otherwise the page finds no user and sends the visitor to sign in,
+  // and the proxy sends them back home, in a loop.
+  test("lets a user whose session was revoked stay on the sign-in page", async () => {
+    fakeSupabase({ signedIn: true, revoked: true });
+
+    const response = await updateSession(request("/sign-in"));
+
+    expect(isPassThrough(response)).toBe(true);
+  });
+
+  test("asks Supabase about the session only before sending a user away from a public page", async () => {
+    const { getUser } = fakeSupabase({ signedIn: true });
+
+    await updateSession(request("/"));
+    expect(getUser).not.toHaveBeenCalled();
+
+    await updateSession(request("/sign-in"));
+    expect(getUser).toHaveBeenCalledTimes(1);
   });
 
   test("puts a refreshed session on the response, for the browser", async () => {

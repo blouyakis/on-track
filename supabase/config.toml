@@ -264,6 +264,14 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# The password reset email (#43) links straight to /auth/reset with a
+# token_hash, which works in any browser. The default link uses PKCE, which
+# works only in the browser that asked for it. The hosted project's template
+# must use the same link (README, "Password reset settings").
+[auth.email.template.recovery]
+subject = "Reset your password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

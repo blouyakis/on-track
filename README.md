@@ -116,7 +116,9 @@ Only the overseer sees a project's invite code. A project you are not a member o
 
 ### Project digest
 
-Any member can press **Get digest** on a project's page for a short AI-written summary of the last 7 days, up to 2 times per project per day. **To write it, the recent entries and each contributor's planned and logged hours are sent to an external AI provider (Anthropic).** Each member is named by an alias instead of their name or email address, and an entry's link field is left out. Everything typed into an entry's details, attendees, decisions and action items, including names, email addresses and links, is sent as written. At most the newest 60 recent entries are sent, and long fields are shortened first.
+Any member can press **Get digest** on a project's page for a short AI-written summary of the last 7 days, up to 2 times per project per day. **To write it, the recent entries and each contributor's planned and logged hours are sent to an external AI provider (Anthropic).** Each member is named by an alias instead of their name or email address, and an entry's link field is left out. Everything typed into an entry's details, attendees, decisions and action items, including names, email addresses and links, is sent as written. At most the newest 60 recent entries are sent, and long fields are shortened first. Older entries' text is not read; only their hours are, to total each contributor's logged hours.
+
+The digest has one known risk: a member could write entry text telling the model to credit something to another member's alias, and when the server puts the names back, the digest would show that member's name on it. The system prompt is the only guard against this.
 
 ## Environment variables
 
@@ -357,7 +359,7 @@ The digest is built with the Claude Agent SDK, which starts Claude Code as a nat
   - **Without the variable:** the build leaves the binary out, so a deploy cannot fail on the function's size. **Get digest** says it is not available, and nothing counts.
   - **With it but without Large functions:** the digest route would be over the limit, and Vercel would fail the whole build.
   - **Verified on Preview** by Barbara on Dec 9, 2026: with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` on the Hobby plan, the digest function is about 199 MB compressed (about 401 MB uncompressed), and **Get digest** works.
-  - **Verified on Production:** it has both `ANTHROPIC_API_KEY` and `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`, and **Get digest** works.
+  - **Verified on Production** by Barbara on Dec 10, 2026: it has both `ANTHROPIC_API_KEY` and `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`, and **Get digest** works.
   - **Don't set `VERCEL_ANALYZE_BUILD_OUTPUT`.** With it, the build failed on the 250 MB limit; it passed again once the variable was removed.
 - **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
 - **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.

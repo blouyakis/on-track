@@ -13,6 +13,8 @@ Mutation testing checks whether the tests notice when the code's behavior change
 
 Both first runs measured the tests on `main` at 52a9170. This branch was then rebased onto `main` at ec69814, after #140 (random member aliases in the digest, and the digest's hours from a separate all-time read). The final run measured that, with this branch's tests, and took 3 minutes 43 seconds on an 11-core Mac with `concurrency: 4`, on Dec 11, 2026.
 
+The scores and the per-file table were measured before #144 (issue #43), which changes `auth-routes.ts` and `credentials.ts` and adds `password-recovery.ts`. Once #144 is merged, they no longer cover all of `src/lib/`. Re-run `npm run test:mutation` for the retrospective to get a current score.
+
 The mutant count changed twice. The planned-hours fix (below) added two, by changing a regular expression. #140 added 18: 12 in contribution-summary.ts and 6 in project-digest.ts.
 
 Stryker counts a timeout as detected. The 4 timeouts are mutants of `randomAlias` that make every alias the same, such as an empty alphabet or a constant code: `buildDigestInput` then draws again forever, looking for an alias it has not used, and the tests time out.

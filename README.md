@@ -105,6 +105,12 @@ Signed-out visitors are sent to `/sign-in`. From there you can:
 
 The local Supabase stack signs a new account in straight away. A Supabase project that confirms email addresses shows "Check your email to confirm your account, then sign in." instead.
 
+### Account and passwords
+
+- **Account** in the menu (`/account`) shows your email and changes your password. It asks for the current password first.
+- **Forgot password?** on the sign-in page (`/forgot-password`) emails a reset link. The page gives the same answer whether or not the address has an account. The link goes to `/auth/reset`, which signs you in for `/reset-password`, where you choose a new password. That page works for 15 minutes after the link is opened, and each link works once.
+- **Locally**, the email goes to Mailpit at http://127.0.0.1:54324, not to a real inbox. `supabase/config.toml` allows the reset link from ports 3000 and 3100 and requires the current password for a change. After a change to that file, run `npx supabase stop` and `npx supabase start`. Changing a seed account's password lasts until the next `npx supabase db reset`.
+
 ### Projects
 
 The home page lists the projects you belong to, with your role in each. Each project has its own page at `/projects/<id>`.
@@ -231,6 +237,7 @@ The app runs on [Vercel](https://vercel.com/), with a hosted Supabase project be
 - **One hosted database.** Production and the previews use the same hosted Supabase project, so data created in a preview is real data. Row Level Security applies to both.
 - **No demo account.** `supabase/seed.sql` is for the local stack only and is never loaded into the hosted project.
 - **Accounts.** The hosted project confirms email addresses: after signing up, follow the link in the email, then sign in. It signs tokens with an asymmetric key, so the app verifies a session without calling Supabase on every request.
+- **Password reset settings.** In the hosted project's dashboard, under Authentication, then URL Configuration, the Redirect URLs list must include `https://on-track-gamma-two.vercel.app/auth/reset`, and, for reset links to work on previews, a wildcard matching this project's preview addresses (copy the pattern from a preview URL Vercel posted on a pull request, ending in `/auth/reset`). Without it, Supabase sends the reset link to the Site URL instead, and the reset fails. Under Authentication, then Sign In / Providers, then Email, turn on the setting that requires the current password to change it, to match `config.toml`. Reset emails use the same mail sender as sign-up confirmations.
 
 ### Migrations on the hosted database
 

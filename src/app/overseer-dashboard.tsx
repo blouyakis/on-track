@@ -294,7 +294,7 @@ async function dashboardContent(
         {summary.contributors.length === 0 ? (
           <p className={emptyStateClass}>No contributors have joined yet.</p>
         ) : (
-          <div className="-mx-5 overflow-x-auto sm:-mx-6">
+          <div className="relative -mx-5 overflow-x-auto sm:-mx-6">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold tracking-wide text-zinc-600 uppercase dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
                 <tr>

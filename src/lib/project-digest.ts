@@ -207,19 +207,18 @@ export function buildDigestInput({
     };
   });
 
-  const contributors = toSummaryMembers(members, planned);
   // contributorHours is the dashboard's own sum, over every row given, and
   // takes no date range, so these stay all-time numbers.
   const logged = contributorHours(
-    contributors,
+    toSummaryMembers(members, planned),
     hoursEntries.map((e) => ({
       authorId: e.author_id,
       hours: Number(e.hours),
     })),
   );
-  const hours = logged.map((row, i): DigestHours => ({
+  const hours = logged.map((row): DigestHours => ({
     member: aliases.get(row.userId) ?? "",
-    removed: contributors[i].removed === true,
+    removed: removed.has(row.userId),
     plannedHours: row.plannedHours,
     loggedHours: row.loggedHours,
     plannedMinusLogged: row.difference,

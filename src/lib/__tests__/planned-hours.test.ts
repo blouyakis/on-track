@@ -97,6 +97,15 @@ describe("parsePlannedHours: rejected input", () => {
     }
   });
 
+  // Found by mutation testing (#47): the extra decimal place need not come
+  // straight after the first two.
+  test("a nonzero digit after more zeros is still a third decimal place", () => {
+    expect(parsePlannedHours("1.0005")).toEqual({
+      ok: false,
+      message: "Planned hours can have at most two decimal places.",
+    });
+  });
+
   test("more than 10000 hours are rejected", () => {
     expect(parsePlannedHours("10000.01")).toEqual({
       ok: false,

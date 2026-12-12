@@ -28,7 +28,15 @@ import {
   type Membership,
 } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
-import { mutedClass } from "@/components/ui";
+import {
+  buttonSmallClass,
+  cardClass,
+  cardTitleClass,
+  emptyStateClass,
+  errorNoticeClass,
+  linkClass,
+  mutedClass,
+} from "@/components/ui";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type MembershipRow = {
@@ -108,11 +116,11 @@ export async function ProjectLog({
   const { projectId } = await params;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <SignedInBar email={user.email} />
 
       <p>
-        <Link href={HOME_PATH} className="text-sm font-medium underline">
+        <Link href={HOME_PATH} className={linkClass}>
           Your projects
         </Link>
       </p>
@@ -149,7 +157,7 @@ async function projectContent(
   // project the user is not in apart from one that does not exist.
   if (!canReadProject(userId, projectId, memberships)) {
     return (
-      <p className={mutedClass}>
+      <p className={emptyStateClass}>
         This project does not exist, or you are not a member of it.
       </p>
     );
@@ -204,7 +212,9 @@ async function projectContent(
 
   if (entriesResult.error) {
     console.error("Loading entries failed:", entriesResult.error.message);
-    return <p className={mutedClass}>The project log could not be loaded.</p>;
+    return (
+      <p className={errorNoticeClass}>The project log could not be loaded.</p>
+    );
   }
 
   // members is null when it could not be loaded: the log is still shown,
@@ -268,32 +278,28 @@ async function projectContent(
         }));
 
   return (
-    <div className="flex flex-col gap-10">
-      <h2 className="text-xl font-semibold">
-        {projectResult.data?.name ?? "Your project"}
-      </h2>
-
-      {showDashboardLink && (
-        <p>
-          <Link
-            href={dashboardPath(projectId)}
-            className="text-sm font-medium underline"
-          >
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          {projectResult.data?.name ?? "Your project"}
+        </h2>
+        {showDashboardLink && (
+          <Link href={dashboardPath(projectId)} className={buttonSmallClass}>
             Dashboard: planned and logged hours
           </Link>
-        </p>
-      )}
+        )}
+      </div>
 
       {/* Both roles can download reports, so the control sits at the top,
           above the long log. They are built in the browser from the members
           and every entry read above, after the membership check, so they
           hold nothing this user cannot already see. */}
-      <section aria-labelledby="reports" className="flex flex-col gap-4">
-        <h3 id="reports" className="text-lg font-medium">
+      <section aria-labelledby="reports" className={cardClass}>
+        <h3 id="reports" className={cardTitleClass}>
           Reports
         </h3>
         {reportMembers === null ? (
-          <p className={mutedClass}>
+          <p className={errorNoticeClass}>
             Reports are unavailable because the project&apos;s members could not
             be loaded. Reload the page to try again.
           </p>
@@ -309,22 +315,22 @@ async function projectContent(
       {/* Every member, contributor or overseer, can get a digest (#48).
           The action checks the membership again and does all the work on
           the server; a failure stays inside this section. */}
-      <section aria-labelledby="project-digest" className="flex flex-col gap-4">
-        <h3 id="project-digest" className="text-lg font-medium">
+      <section aria-labelledby="project-digest" className={cardClass}>
+        <h3 id="project-digest" className={cardTitleClass}>
           Project digest
         </h3>
         <ProjectDigest projectId={projectId} initialRunsLeft={digestRunsLeft} />
       </section>
 
       {showInviteCode && (
-        <section aria-labelledby="invite-code" className="flex flex-col gap-2">
-          <h3 id="invite-code" className="text-lg font-medium">
+        <section aria-labelledby="invite-code" className={cardClass}>
+          <h3 id="invite-code" className={cardTitleClass}>
             Invite code
           </h3>
           {inviteCode ? (
             <>
               <p>
-                <code className="rounded-md bg-zinc-100 px-3 py-1.5 font-mono text-lg tracking-wider select-all dark:bg-zinc-800">
+                <code className="rounded-md bg-violet-50 px-3 py-1.5 font-mono text-lg tracking-wider text-violet-900 ring-1 ring-violet-200 select-all ring-inset dark:bg-violet-950 dark:text-violet-100 dark:ring-violet-800">
                   {inviteCode}
                 </code>
               </p>
@@ -333,19 +339,21 @@ async function projectContent(
               </p>
             </>
           ) : (
-            <p className={mutedClass}>The invite code could not be loaded.</p>
+            <p className={errorNoticeClass}>
+              The invite code could not be loaded.
+            </p>
           )}
           {showMemberControls && <ReplaceInviteCode projectId={projectId} />}
         </section>
       )}
 
       {showMemberControls && (
-        <section aria-labelledby="members" className="flex flex-col gap-2">
-          <h3 id="members" className="text-lg font-medium">
+        <section aria-labelledby="members" className={cardClass}>
+          <h3 id="members" className={cardTitleClass}>
             Contributors
           </h3>
           {members === null ? (
-            <p className={mutedClass}>The members could not be loaded.</p>
+            <p className={errorNoticeClass}>The members could not be loaded.</p>
           ) : (
             <MemberList
               projectId={projectId}
@@ -362,16 +370,16 @@ async function projectContent(
       )}
 
       {isContributor && (
-        <section aria-labelledby="add-entry" className="flex flex-col gap-4">
-          <h3 id="add-entry" className="text-lg font-medium">
+        <section aria-labelledby="add-entry" className={cardClass}>
+          <h3 id="add-entry" className={cardTitleClass}>
             Add an entry
           </h3>
           <EntryForm projectId={projectId} />
         </section>
       )}
 
-      <section aria-labelledby="project-log" className="flex flex-col gap-4">
-        <h3 id="project-log" className="text-lg font-medium">
+      <section aria-labelledby="project-log" className={cardClass}>
+        <h3 id="project-log" className={cardTitleClass}>
           Project log
         </h3>
         <EntryFilterForm
@@ -381,7 +389,7 @@ async function projectContent(
           errors={errors}
         />
         {nothingMatches ? (
-          <p className={mutedClass}>No entries match these filters.</p>
+          <p className={emptyStateClass}>No entries match these filters.</p>
         ) : (
           <EntryList
             entries={entries}

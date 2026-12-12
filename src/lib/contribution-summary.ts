@@ -125,3 +125,52 @@ export function summarizeContributions(
 
   return { totalLoggedHours: fromHundredths(totalHundredths), contributors };
 }
+
+// One entry's author and hours, with no date or type (#137).
+export type HoursEntry = {
+  authorId: string;
+  hours: number;
+};
+
+export type ContributorHours = {
+  userId: string;
+  plannedHours: number | null;
+  loggedHours: number;
+  // Planned minus logged; null when planned is unset.
+  difference: number | null;
+};
+
+/**
+ * Each contributor's logged hours and planned minus logged, summed over every
+ * row given, the same numbers as summarizeContributions with no date range.
+ * Rows follow `members` order; a user listed twice keeps their first
+ * membership; rows by authors not in `members`, or with hours not above 0,
+ * are ignored.
+ */
+export function contributorHours(
+  members: readonly SummaryMember[],
+  entries: readonly HoursEntry[],
+): ContributorHours[] {
+  const tallies = new Map<string, { hundredths: number }>();
+  const rows: { member: SummaryMember; tally: { hundredths: number } }[] = [];
+  for (const member of members) {
+    if (tallies.has(member.userId)) continue;
+    const tally = { hundredths: 0 };
+    tallies.set(member.userId, tally);
+    rows.push({ member, tally });
+  }
+  for (const entry of entries) {
+    const tally = tallies.get(entry.authorId);
+    if (tally === undefined || !(entry.hours > 0)) continue;
+    tally.hundredths += toHundredths(entry.hours);
+  }
+  return rows.map(({ member, tally }) => ({
+    userId: member.userId,
+    plannedHours: member.plannedHours,
+    loggedHours: fromHundredths(tally.hundredths),
+    difference:
+      member.plannedHours === null
+        ? null
+        : fromHundredths(toHundredths(member.plannedHours) - tally.hundredths),
+  }));
+}

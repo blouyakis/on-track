@@ -1,5 +1,5 @@
 import { EntryControls } from "@/components/entry-controls";
-import { ENTRY_TYPE_LABELS, isEntryType } from "@/lib/entry-types";
+import { EntryTypeBadge } from "@/components/entry-type-badge";
 
 export type EntryRow = {
   id: string;
@@ -107,9 +107,7 @@ function EntryDetails({
         <time dateTime={entry.entry_date} className="font-semibold">
           {formatDate(entry.entry_date)}
         </time>
-        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
-          {isEntryType(entry.type) ? ENTRY_TYPE_LABELS[entry.type] : entry.type}
-        </span>
+        <EntryTypeBadge type={entry.type} />
         <span className="tabular-nums">{entry.hours} h</span>
         <span className="text-zinc-600 dark:text-zinc-400">
           {authorLabel(

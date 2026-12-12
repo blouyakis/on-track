@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 664" width="1200" height="664"><defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#18181b"/></marker><marker id="b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker></defs>
+<rect width="1200" height="664" fill="#fff"/>
+<rect x="40" y="40" width="340" height="424" rx="14" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="60" y="78" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#18181b" text-anchor="start">1. Before it starts</text>
+<text x="60" y="104" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#52525b" text-anchor="start">What Claude reads</text>
+<rect x="60" y="126" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="78" y="165" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">CLAUDE.md</text>
+<text x="78" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">Conventions, commands and limits</text>
+<rect x="60" y="234" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="78" y="273" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">The PRD</text>
+<text x="78" y="300" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">The rules the tests must prove</text>
+<rect x="60" y="342" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="78" y="381" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">Skills</text>
+<text x="78" y="408" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">/add-feature, /log, /open-pr</text>
+<path d="M388 252 H418" stroke="#18181b" stroke-width="3" marker-end="url(#a)"/>
+<path d="M210 518 V480" stroke="#1d4ed8" stroke-width="3" marker-end="url(#b)"/>
+<rect x="430" y="40" width="340" height="424" rx="14" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="450" y="78" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#18181b" text-anchor="start">2. While it works</text>
+<text x="450" y="104" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#52525b" text-anchor="start">What keeps Claude in check</text>
+<rect x="450" y="126" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="468" y="165" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">Hooks</text>
+<text x="468" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">Guard, formatter and unit tests</text>
+<rect x="450" y="234" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="468" y="273" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">Security reviewer</text>
+<text x="468" y="300" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">A read-only sub-agent</text>
+<rect x="450" y="342" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="468" y="381" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">MCP servers</text>
+<text x="468" y="408" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">Playwright and Vercel: see the real app</text>
+<path d="M778 252 H808" stroke="#18181b" stroke-width="3" marker-end="url(#a)"/>
+<path d="M600 518 V480" stroke="#1d4ed8" stroke-width="3" marker-end="url(#b)"/>
+<rect x="820" y="40" width="340" height="424" rx="14" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="840" y="78" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#18181b" text-anchor="start">3. Before it merges</text>
+<text x="840" y="104" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#52525b" text-anchor="start">What a pull request goes through</text>
+<rect x="840" y="126" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="858" y="165" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">CI</text>
+<text x="858" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">Lint, types, tests, e2e, audit, secrets</text>
+<rect x="840" y="234" width="300" height="92" rx="10" fill="#fff" stroke="#d4d4d8" stroke-width="1.5"/>
+<text x="858" y="273" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#18181b" text-anchor="start">AI review</text>
+<text x="858" y="300" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#52525b" text-anchor="start">Claude comments on the diff</text>
+<rect x="840" y="342" width="300" height="92" rx="10" fill="#18181b" stroke="#18181b" stroke-width="1.5"/>
+<text x="858" y="381" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="start">Merge to main</text>
+<text x="858" y="408" font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" fill="#d4d4d8" text-anchor="start">Vercel deploys it</text>
+<path d="M990 518 V480" stroke="#1d4ed8" stroke-width="3" marker-end="url(#b)"/>
+<rect x="40" y="520" width="1120" height="104" rx="14" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="210" y="602" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#1e3a8a" text-anchor="middle">Write the rules</text>
+<text x="600" y="602" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#1e3a8a" text-anchor="middle">Approve the plan and the push</text>
+<text x="990" y="602" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#1e3a8a" text-anchor="middle">Review every pull request</text>
+<text x="600" y="562" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e3a8a" text-anchor="middle">Barbara and Ziye</text>
+</svg>

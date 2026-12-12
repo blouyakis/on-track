@@ -61,6 +61,12 @@ describe("DIGEST_SYSTEM_PROMPT", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/plural/i);
   });
 
+  // PRD: a short written summary. Found by mutation testing (#47).
+  test("asks for a short plain-text digest", () => {
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/short digest/i);
+    expect(DIGEST_SYSTEM_PROMPT).toMatch(/plain text, under 250 words/i);
+  });
+
   test("tells the model it has no tools and must not open links", () => {
     expect(DIGEST_SYSTEM_PROMPT).toMatch(/links/i);
   });

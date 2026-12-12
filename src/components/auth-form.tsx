@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import { signIn, signUp } from "@/app/auth-actions";
 import { initialAuthFormState } from "@/app/auth-form-state";
-import { SIGN_IN_PATH, SIGN_UP_PATH } from "@/lib/auth-routes";
+import {
+  FORGOT_PASSWORD_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from "@/lib/auth-routes";
 import { PASSWORD_MIN_LENGTH, type CredentialsMode } from "@/lib/credentials";
 import {
   buttonPrimaryClass,
@@ -116,6 +120,13 @@ export function AuthForm({ mode }: { mode: CredentialsMode }) {
         {fieldErrors.password && (
           <p id={passwordErrorId} className={errorClass}>
             {fieldErrors.password}
+          </p>
+        )}
+        {!isSignUp && (
+          <p className="text-sm">
+            <Link href={FORGOT_PASSWORD_PATH} className={linkClass}>
+              Forgot password?
+            </Link>
           </p>
         )}
       </div>

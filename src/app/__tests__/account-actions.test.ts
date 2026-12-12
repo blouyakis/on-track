@@ -9,11 +9,17 @@ import {
   initialPasswordFormState,
   initialResetRequestState,
 } from "@/app/account-form-state";
+import { atLeast } from "@/app/min-duration";
 import { createClient } from "@/utils/supabase/server";
 
 // #43: the Account page's password change, "Forgot password?" and the page a
 // reset link leads to. Supabase is mocked at the boundary.
 vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
+
+// The real helper waits; the fake records the wait and returns at once.
+vi.mock("@/app/min-duration", () => ({
+  atLeast: vi.fn(<T>(_ms: number, work: Promise<T>) => work),
+}));
 
 const REDIRECT = "NEXT_REDIRECT";
 vi.mock("next/navigation", () => ({
@@ -52,7 +58,8 @@ function fakeSupabase({
   resetError = null,
   signInError = null,
   updateError = null,
-}: FakeOptions = {}) {
+  signOutError = null,
+}: FakeOptions & { signOutError?: AuthError } = {}) {
   const auth = {
     getUser: vi.fn().mockResolvedValue({ data: { user }, error: null }),
     getClaims: vi.fn().mockResolvedValue({
@@ -66,6 +73,7 @@ function fakeSupabase({
       data: signInError ? { user: null, session: null } : { user, session: {} },
       error: signInError,
     }),
+    signOut: vi.fn().mockResolvedValue({ error: signOutError }),
     updateUser: vi
       .fn()
       .mockResolvedValue({ data: { user }, error: updateError }),
@@ -162,6 +170,73 @@ describe("requestPasswordReset", () => {
     expect(state.status).toBe("error");
     expect(state.message).toBe(
       "The reset link could not be sent. Try again later.",
+    );
+  });
+});
+
+describe("requestPasswordReset, timing", () => {
+  // Supabase answers faster for an address without an account, so every
+  // answer takes at least the same time.
+  test("waits a fixed minimum before answering", async () => {
+    fakeSupabase({ user: null });
+
+    await requestPasswordReset(
+      initialResetRequestState,
+      form({ email: EMAIL }),
+    );
+
+    expect(atLeast).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(atLeast).mock.calls[0][0]).toBe(1500);
+  });
+});
+
+// After a change or reset, a stolen session elsewhere stops working.
+describe("signing out other sessions", () => {
+  test("after a password change", async () => {
+    const auth = fakeSupabase();
+
+    await changePassword(
+      initialPasswordFormState,
+      form({ current: CURRENT, password: NEW, confirm: NEW }),
+    );
+
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+  });
+
+  test("after a reset", async () => {
+    const auth = fakeSupabase();
+
+    await resetPassword(
+      initialPasswordFormState,
+      form({ password: NEW, confirm: NEW }),
+    );
+
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+  });
+
+  test("not when the change failed", async () => {
+    const auth = fakeSupabase({ updateError: { message: "weak" } });
+
+    await changePassword(
+      initialPasswordFormState,
+      form({ current: CURRENT, password: NEW, confirm: NEW }),
+    );
+
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  test("still reports success if signing the others out fails, and logs it", async () => {
+    fakeSupabase({ signOutError: { message: "network" } });
+
+    const state = await resetPassword(
+      initialPasswordFormState,
+      form({ password: NEW, confirm: NEW }),
+    );
+
+    expect(state.status).toBe("success");
+    expect(console.error).toHaveBeenCalledWith(
+      "Signing out other sessions failed:",
+      "network",
     );
   });
 });

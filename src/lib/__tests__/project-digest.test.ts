@@ -334,6 +334,23 @@ describe("buildDigestInput: the hours comparison", () => {
     expect(input.hours.map((h) => h.loggedHours)).toEqual([3.25, 0.5]);
   });
 
+  // Code review on #140: a user listed twice gets one hours row, so the
+  // removed mark must follow the user, not the row's position.
+  test("marks the right contributor as removed when a member is listed twice", () => {
+    const input = build({
+      members: [members[0], members[0], members[1]],
+      planned,
+      today: TODAY,
+      entries: [],
+      hoursEntries: [{ author_id: "carl", hours: 4 }],
+    });
+
+    expect(input.hours).toEqual([
+      expect.objectContaining({ member: A1, removed: false }),
+      expect.objectContaining({ member: A2, removed: true, loggedHours: 4 }),
+    ]);
+  });
+
   test("leaves the overseer out of the comparison, like the dashboard", () => {
     const input = build({
       members,

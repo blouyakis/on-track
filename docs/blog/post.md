@@ -117,4 +117,4 @@ A few shorter ones, all from our [Sprint 1 retrospective](https://github.com/blo
 
 If you are starting a project with Claude Code, spend the first day on the setup, not the first feature. Write down the rules, then make a hook or a check enforce the ones that matter. Make your skills stop and ask. Keep a human on every pull request. A better prompt was never what made us trust the code. We trusted it because every change had to get past the tests, the hooks and both of us.
 
-*OnTrack was built for CS6983 AI Coding at Northeastern University, Fall 2026.*
+*OnTrack was built for CS6983 AI Coding at Northeastern University, Fall 2026. We drafted this post with Claude Code and edited it ourselves.*

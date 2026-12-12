@@ -176,4 +176,35 @@ describe("EntryForm, after the server rejects the entry", () => {
       expect(await screen.findByText(message)).not.toBeNull();
     }
   });
+
+  // Screen readers announce a field with a message as invalid (#43).
+  test("marks only the fields with a message as invalid", async () => {
+    vi.mocked(createEntry).mockResolvedValue({
+      status: "error",
+      message: null,
+      fieldErrors: { hours: "Hours cannot be more than 24." },
+      values: {
+        date: "2026-12-01",
+        hours: "25",
+        details: "Wrote tests",
+        link: "",
+        attendees: "",
+        decisions: "",
+        action_items: "",
+      },
+    });
+    render(<EntryForm projectId={PROJECT_ID} />);
+
+    const form = screen.getByLabelText("Date").closest("form");
+    if (!form) throw new Error("The date field is not inside a form.");
+    fireEvent.submit(form);
+    await screen.findByText("Hours cannot be more than 24.");
+
+    const invalid = (name: string) =>
+      form.querySelector(`[name="${name}"]`)?.getAttribute("aria-invalid");
+    expect(invalid("hours")).toBe("true");
+    for (const name of ["date", "type", "details", "link"]) {
+      expect(invalid(name)).toBeNull();
+    }
+  });
 });

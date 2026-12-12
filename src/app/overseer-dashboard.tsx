@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackToProjects, ProjectTabs } from "@/components/project-tabs";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { PlannedHoursForm } from "@/components/planned-hours-form";
@@ -23,6 +24,14 @@ import {
   type Membership,
 } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
+import {
+  cardClass,
+  cardTitleClass,
+  emptyStateClass,
+  errorNoticeClass,
+  linkClass,
+  mutedClass,
+} from "@/components/ui";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type MembershipRow = {
@@ -32,8 +41,12 @@ type MembershipRow = {
 };
 type ProjectRow = { name: string };
 
-const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
-const cellClass = "px-3 py-2 align-top";
+// The outer cells line up with the card's padding, since the table runs to
+// the card's edges.
+const cellClass =
+  "px-3 py-2.5 align-middle first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
+// Numbers line up on the right, in digits of equal width.
+const numberClass = `${cellClass} text-right tabular-nums`;
 
 // The membership row as the visibility rules in src/lib/ read it. A missing
 // row, or a role the app does not know, is no membership at all. A removed
@@ -157,7 +170,7 @@ export async function OverseerDashboard({
   const { projectId } = await params;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <SignedInBar email={user.email} />
       {await dashboardContent(supabase, user.id, projectId)}
     </div>
@@ -189,7 +202,7 @@ async function dashboardContent(
   // No membership, no data: the same answer as the project page gives.
   if (!canReadProject(userId, projectId, memberships)) {
     return (
-      <p className={mutedClass}>
+      <p className={emptyStateClass}>
         This project does not exist, or you are not a member of it.
       </p>
     );
@@ -197,10 +210,7 @@ async function dashboardContent(
 
   const backLink = (
     <p>
-      <Link
-        href={projectPath(projectId)}
-        className="text-sm font-medium underline"
-      >
+      <Link href={projectPath(projectId)} className={linkClass}>
         Back to the project
       </Link>
     </p>
@@ -210,7 +220,7 @@ async function dashboardContent(
   if (!canViewSummary(userId, projectId, memberships)) {
     return (
       <div className="flex flex-col gap-4">
-        <p className={mutedClass}>
+        <p className={emptyStateClass}>
           Only the project&apos;s overseer can see this dashboard.
         </p>
         {backLink}
@@ -252,7 +262,7 @@ async function dashboardContent(
     return (
       <div className="flex flex-col gap-4">
         {backLink}
-        <p className={mutedClass}>The dashboard could not be loaded.</p>
+        <p className={errorNoticeClass}>The dashboard could not be loaded.</p>
       </div>
     );
   }
@@ -269,35 +279,38 @@ async function dashboardContent(
 
   return (
     <div className="flex flex-col gap-6">
-      {backLink}
-      <h2 className="text-xl font-semibold">
-        {projectResult.data?.name ?? "Your project"}: dashboard
-      </h2>
+      <BackToProjects />
+      <div className="flex flex-col gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          {projectResult.data?.name ?? "Your project"}: dashboard
+        </h2>
+        <ProjectTabs projectId={projectId} current="dashboard" showDashboard />
+      </div>
 
-      <section aria-labelledby="summary" className="flex flex-col gap-3">
-        <h3 id="summary" className="text-lg font-medium">
+      <section aria-labelledby="summary" className={cardClass}>
+        <h3 id="summary" className={cardTitleClass}>
           Planned and logged hours
         </h3>
         {summary.contributors.length === 0 ? (
-          <p className={mutedClass}>No contributors have joined yet.</p>
+          <p className={emptyStateClass}>No contributors have joined yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-zinc-300 dark:border-zinc-700">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold tracking-wide text-zinc-600 uppercase dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
                 <tr>
                   <th scope="col" className={cellClass}>
                     Contributor
                   </th>
-                  <th scope="col" className={cellClass}>
+                  <th scope="col" className={numberClass}>
                     Planned
                   </th>
-                  <th scope="col" className={cellClass}>
+                  <th scope="col" className={numberClass}>
                     Logged
                   </th>
-                  <th scope="col" className={cellClass}>
+                  <th scope="col" className={numberClass}>
                     Planned minus logged
                   </th>
-                  <th scope="col" className={cellClass}>
+                  <th scope="col" className={numberClass}>
                     Share
                   </th>
                   <th scope="col" className={cellClass}>
@@ -315,12 +328,12 @@ async function dashboardContent(
                   return (
                     <tr
                       key={row.userId}
-                      className="border-b border-zinc-200 dark:border-zinc-800"
+                      className="border-b border-zinc-100 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50"
                     >
                       <th scope="row" className={`${cellClass} font-medium`}>
                         {member ? memberLabel(member) : email}
                       </th>
-                      <td className={cellClass}>
+                      <td className={numberClass}>
                         {removed ? (
                           (row.plannedHours ?? "Not set")
                         ) : (
@@ -332,11 +345,20 @@ async function dashboardContent(
                           />
                         )}
                       </td>
-                      <td className={cellClass}>{row.loggedHours}</td>
-                      <td className={cellClass}>
-                        {row.difference === null ? "Not set" : row.difference}
-                      </td>
-                      <td className={cellClass}>{row.sharePercent}%</td>
+                      <td className={numberClass}>{row.loggedHours}</td>
+                      {row.difference !== null && row.difference < 0 ? (
+                        <td
+                          data-over-plan="true"
+                          className={`${numberClass} font-semibold text-red-700 dark:text-red-400`}
+                        >
+                          {row.difference}
+                        </td>
+                      ) : (
+                        <td className={numberClass}>
+                          {row.difference === null ? "Not set" : row.difference}
+                        </td>
+                      )}
+                      <td className={numberClass}>{row.sharePercent}%</td>
                       <td className={cellClass}>
                         {countsText(row.countsByType)}
                       </td>
@@ -345,17 +367,25 @@ async function dashboardContent(
                 })}
               </tbody>
               <tfoot>
-                <tr>
+                <tr className="border-t border-zinc-200 dark:border-zinc-700">
                   <th scope="row" className={cellClass}>
                     Total
                   </th>
-                  <td className={cellClass} />
-                  <td className={cellClass}>{summary.totalLoggedHours}</td>
+                  <td className={numberClass} />
+                  <td className={`${numberClass} font-semibold`}>
+                    {summary.totalLoggedHours}
+                  </td>
                   <td className={cellClass} colSpan={3} />
                 </tr>
               </tfoot>
             </table>
           </div>
+        )}
+        {summary.contributors.length > 0 && (
+          <p className={mutedClass}>
+            A negative difference means more hours logged than planned, shown in
+            red.
+          </p>
         )}
       </section>
     </div>

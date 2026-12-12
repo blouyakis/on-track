@@ -6,6 +6,13 @@ import { SignedInBar } from "@/components/signed-in-bar";
 import { SIGN_IN_PATH } from "@/lib/auth-routes";
 import { projectPath } from "@/lib/project-path";
 import { createClient } from "@/utils/supabase/server";
+import {
+  cardClass,
+  cardTitleClass,
+  emptyStateClass,
+  errorNoticeClass,
+  mutedClass,
+} from "@/components/ui";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -22,8 +29,6 @@ const ROLE_LABELS: Record<string, string> = {
   overseer: "Overseer",
   contributor: "Contributor",
 };
-
-const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
 
 // Reads the session cookie, so it must render inside <Suspense> and is never
 // cached: the list is per user and has to be fresh after creating or joining.
@@ -42,36 +47,38 @@ export async function ProjectList() {
   if (!user) redirect(SIGN_IN_PATH);
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       <SignedInBar email={user.email} />
 
-      <section aria-labelledby="your-projects" className="flex flex-col gap-4">
-        <h2 id="your-projects" className="text-xl font-semibold">
+      <section aria-labelledby="your-projects" className={cardClass}>
+        <h2 id="your-projects" className={cardTitleClass}>
           Your projects
         </h2>
         {await projects(supabase, user.id)}
       </section>
 
-      <section aria-labelledby="create-project" className="flex flex-col gap-4">
-        <h2 id="create-project" className="text-xl font-semibold">
-          Create a project
-        </h2>
-        <p className={mutedClass}>
-          You become its overseer and get an invite code to share.
-        </p>
-        <ProjectForm mode="create" />
-      </section>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section aria-labelledby="create-project" className={cardClass}>
+          <h2 id="create-project" className={cardTitleClass}>
+            Create a project
+          </h2>
+          <p className={mutedClass}>
+            You become its overseer and get an invite code to share.
+          </p>
+          <ProjectForm mode="create" />
+        </section>
 
-      <section aria-labelledby="join-project" className="flex flex-col gap-4">
-        <h2 id="join-project" className="text-xl font-semibold">
-          Join a project
-        </h2>
-        <p className={mutedClass}>
-          Enter the invite code from the project&apos;s overseer to join as a
-          contributor.
-        </p>
-        <ProjectForm mode="join" />
-      </section>
+        <section aria-labelledby="join-project" className={cardClass}>
+          <h2 id="join-project" className={cardTitleClass}>
+            Join a project
+          </h2>
+          <p className={mutedClass}>
+            Enter the invite code from the project&apos;s overseer to join as a
+            contributor.
+          </p>
+          <ProjectForm mode="join" />
+        </section>
+      </div>
     </div>
   );
 }
@@ -88,7 +95,9 @@ async function projects(supabase: SupabaseClient, userId: string) {
 
   if (error) {
     console.error("Loading projects failed:", error.message);
-    return <p className={mutedClass}>Your projects could not be loaded.</p>;
+    return (
+      <p className={errorNoticeClass}>Your projects could not be loaded.</p>
+    );
   }
 
   // A project the user was removed from (#81) is not listed. Row Level
@@ -100,7 +109,14 @@ async function projects(supabase: SupabaseClient, userId: string) {
   );
 
   if (rows.length === 0) {
-    return <p className={mutedClass}>You are not a member of a project yet.</p>;
+    return (
+      <div className={emptyStateClass}>
+        <p>You are not a member of a project yet.</p>
+        <p className="mt-1">
+          Create one below, or join one with an invite code.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -108,15 +124,15 @@ async function projects(supabase: SupabaseClient, userId: string) {
       {rows.map((row) => (
         <li
           key={row.project_id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 px-4 py-3 transition-colors hover:border-violet-300 hover:bg-violet-50/40 dark:border-zinc-800 dark:hover:border-violet-800 dark:hover:bg-violet-950/30"
         >
           <Link
             href={projectPath(row.project_id)}
-            className="font-medium underline"
+            className="font-medium text-violet-700 hover:underline dark:text-violet-300"
           >
             {row.projects?.name}
           </Link>
-          <span className={mutedClass}>
+          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
             {ROLE_LABELS[row.role] ?? row.role}
           </span>
         </li>

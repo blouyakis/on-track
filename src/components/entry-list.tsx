@@ -1,5 +1,6 @@
 import { EntryControls } from "@/components/entry-controls";
-import { ENTRY_TYPE_LABELS, isEntryType } from "@/lib/entry-types";
+import { EntryTypeBadge } from "@/components/entry-type-badge";
+import { emptyStateClass, linkClass } from "@/components/ui";
 
 export type EntryRow = {
   id: string;
@@ -58,7 +59,7 @@ export function EntryList({
 }) {
   if (entries.length === 0) {
     return (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className={emptyStateClass}>
         No entries yet. Add the first one above.
       </p>
     );
@@ -77,7 +78,7 @@ export function EntryList({
         return (
           <li
             key={entry.id}
-            className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+            className="rounded-lg border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
           >
             {editableEntryIds.has(entry.id) ? (
               <EntryControls entry={entry}>{details}</EntryControls>
@@ -107,9 +108,7 @@ function EntryDetails({
         <time dateTime={entry.entry_date} className="font-semibold">
           {formatDate(entry.entry_date)}
         </time>
-        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
-          {isEntryType(entry.type) ? ENTRY_TYPE_LABELS[entry.type] : entry.type}
-        </span>
+        <EntryTypeBadge type={entry.type} />
         <span className="tabular-nums">{entry.hours} h</span>
         <span className="text-zinc-600 dark:text-zinc-400">
           {authorLabel(
@@ -119,7 +118,7 @@ function EntryDetails({
         </span>
       </div>
 
-      <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+      <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
         {entry.details}
       </p>
 
@@ -129,7 +128,7 @@ function EntryDetails({
             href={entry.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-block break-all text-sm underline"
+            className={`mt-2 inline-block break-all ${linkClass}`}
           >
             {entry.link}
           </a>
@@ -138,22 +137,28 @@ function EntryDetails({
         ))}
 
       {(entry.attendees || entry.decisions || entry.action_items) && (
-        <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <dl className="mt-3 grid gap-x-4 gap-y-1 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-[auto_1fr] dark:border-zinc-800">
           {entry.attendees && (
             <>
-              <dt className="font-medium">Attendees</dt>
+              <dt className="font-medium text-zinc-700 dark:text-zinc-300">
+                Attendees
+              </dt>
               <dd className="whitespace-pre-wrap">{entry.attendees}</dd>
             </>
           )}
           {entry.decisions && (
             <>
-              <dt className="font-medium">Decisions made</dt>
+              <dt className="font-medium text-zinc-700 dark:text-zinc-300">
+                Decisions made
+              </dt>
               <dd className="whitespace-pre-wrap">{entry.decisions}</dd>
             </>
           )}
           {entry.action_items && (
             <>
-              <dt className="font-medium">Action items</dt>
+              <dt className="font-medium text-zinc-700 dark:text-zinc-300">
+                Action items
+              </dt>
               <dd className="whitespace-pre-wrap">{entry.action_items}</dd>
             </>
           )}

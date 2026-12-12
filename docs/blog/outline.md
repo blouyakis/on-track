@@ -59,7 +59,7 @@ Ten sections. Each line is the point the section makes; the indented lines are w
 8. **An AI feature inside the app: the project digest** (Ziye, ~200 words)
    - The digest (#48, PR #132): any member gets a short summary of the last 7 days, written by Claude Haiku 5.5 through the Claude Agent SDK.
    - Choose the model for the job: a summary of structured entries does not need a large model, so Haiku balances cost and quality.
-   - Most of the work was taking things away: no tools, no MCP servers, no settings, one turn; no emails or links in the prompt, members sent as "Member 1", "Member 2" and the names put back by the server. The model gets only what its one job needs.
+   - Most of the work was taking things away: no tools, no MCP servers, no settings, one turn. Private data kept out where we could: no emails or link field, entry text only for the last 7 days, each member sent under a random alias (M-K7Q2PX) that the server swaps back for the member's email. "Member 1", "Member 2" failed in review: a typed "Member 2" would get a teammate's email address (#137). Entry text still goes as written; the README says so.
 9. **What did not work** (both, ~250 words): the "did not work" rows marked 9 in "Insights the post must carry", then the short list.
 10. **What we would change, and closing** (both, ~200 words)
    - The two changes from "Insights the post must carry", then a one-paragraph takeaway for a reader starting their own project.
@@ -76,7 +76,7 @@ These are the AI-workflow insights the rubric asks for. Each one comes from some
 | Business rules as pure functions made TDD with Claude easy: 847 tests on Dec 6, up from 427 on Nov 30. | Worked | Sprint 1 retro | 5 |
 | Deploying on Nov 30, a week before Sprint 1 ended, surfaced what only production shows: email confirmation, hosted migrations. | Worked | Sprint 1 retro | list |
 | Choose the model for the job: a short summary of structured entries runs on Haiku, the small, cheap model. | Worked | PR #132 (#48) | 8 |
-| With an AI feature, most of the work is taking things away: no tools, no settings, and no private data the model does not need. | Worked | PR #132, `src/app/digest-agent.ts` | 8 |
+| With an AI feature, most of the work is taking things away: no tools, no settings, and private data kept out where we could. | Worked | PR #132, `src/app/digest-agent.ts` | 8 |
 | An AI reviewer only checks what it is shown; commits added after its run went unreviewed until the AI review caught the gap. | Did not work | PR #118 (AI review, Dec 7) | 6 |
 | A rule can hold in one layer and be missing in the other: only the database kept removed members out until the reviewer noticed. | Did not work | PR #119, `docs/agents/security-reviewer-pr-119.md` | 6 |
 | Worktrees isolate code but not the local database. | Did not work | Ziye's retro notes | 7 |

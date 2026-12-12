@@ -13,6 +13,7 @@ import {
   validatePasswordChange,
 } from "@/lib/credentials";
 import { isRecentRecovery } from "@/lib/password-recovery";
+import { atLeast } from "@/app/min-duration";
 import { createClient } from "@/utils/supabase/server";
 
 function text(formData: FormData, name: string): string {
@@ -26,6 +27,10 @@ const NOT_CHANGED =
 
 // The same answer whether or not the address has an account, so the form
 // cannot be used to find out which addresses do.
+// Supabase sends an email only for an existing account, which takes longer,
+// so every answer waits at least this long.
+const RESET_ANSWER_MS = 1500;
+
 const SENT =
   "If an account uses that address, we've sent it a link to reset the password. The link works once.";
 
@@ -64,9 +69,12 @@ export async function requestPasswordReset(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}${PASSWORD_RESET_CALLBACK_PATH}`,
-  });
+  const { error } = await atLeast(
+    RESET_ANSWER_MS,
+    supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${origin}${PASSWORD_RESET_CALLBACK_PATH}`,
+    }),
+  );
   if (error) console.error("Password reset request failed:", error.message);
 
   return { status: "success", message: SENT, fieldErrors: {}, email: "" };
@@ -83,6 +91,15 @@ function readPasswords(formData: FormData, mode: PasswordChangeMode) {
     fieldErrors[field] = message;
   }
   return { input, fieldErrors };
+}
+
+// After a new password, a session stolen earlier stops working. The change
+// itself has succeeded, so a failure here is only logged.
+async function signOutOtherSessions(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<void> {
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) console.error("Signing out other sessions failed:", error.message);
 }
 
 function invalid(
@@ -128,6 +145,7 @@ export async function changePassword(
     console.error("Changing the password failed:", error.message);
     return failure(NOT_CHANGED);
   }
+  await signOutOtherSessions(supabase);
   return { status: "success", message: CHANGED, fieldErrors: {} };
 }
 
@@ -155,5 +173,6 @@ export async function resetPassword(
     console.error("Resetting the password failed:", error.message);
     return failure(NOT_CHANGED);
   }
+  await signOutOtherSessions(supabase);
   return { status: "success", message: CHANGED, fieldErrors: {} };
 }

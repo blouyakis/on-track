@@ -95,6 +95,7 @@ export function EntryForm({
           <input
             type="date"
             name="date"
+            aria-invalid={fieldErrors.date ? true : undefined}
             required
             defaultValue={values?.date}
             className={fieldClass}
@@ -109,6 +110,7 @@ export function EntryForm({
           <input
             type="number"
             name="hours"
+            aria-invalid={fieldErrors.hours ? true : undefined}
             step="0.01"
             min="0.01"
             max="24"
@@ -125,6 +127,7 @@ export function EntryForm({
           Type
           <select
             name="type"
+            aria-invalid={fieldErrors.type ? true : undefined}
             required
             value={type}
             onChange={(event) => setType(event.target.value)}
@@ -147,6 +150,7 @@ export function EntryForm({
         Details
         <textarea
           name="details"
+          aria-invalid={fieldErrors.details ? true : undefined}
           rows={3}
           required
           defaultValue={values?.details}
@@ -162,6 +166,7 @@ export function EntryForm({
         <input
           type="url"
           name="link"
+          aria-invalid={fieldErrors.link ? true : undefined}
           placeholder="https://"
           defaultValue={values?.link}
           className={fieldClass}

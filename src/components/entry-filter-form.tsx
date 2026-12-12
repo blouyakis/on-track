@@ -5,6 +5,7 @@ import type { EntryFilterError, EntryFilterField } from "@/lib/entry-filters";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/lib/entry-types";
 import {
   buttonPrimaryClass,
+  linkClass,
   errorClass,
   fieldClass,
   labelClass,
@@ -109,7 +110,7 @@ export function EntryFilterForm({
           Apply filters
         </button>
         {hasValues && (
-          <Link href={action} className="text-sm font-medium underline">
+          <Link href={action} className={linkClass}>
             Clear filters
           </Link>
         )}

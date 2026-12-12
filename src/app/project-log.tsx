@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { EntryFilterForm } from "@/components/entry-filter-form";
@@ -9,14 +8,15 @@ import { ProjectDigest } from "@/components/project-digest";
 import { ReplaceInviteCode } from "@/components/replace-invite-code";
 import { ReportDownload } from "@/components/report-download";
 import { SignedInBar } from "@/components/signed-in-bar";
-import { HOME_PATH, SIGN_IN_PATH } from "@/lib/auth-routes";
+import { BackToProjects, ProjectTabs } from "@/components/project-tabs";
+import { SIGN_IN_PATH } from "@/lib/auth-routes";
 import {
   filterEntries,
   parseEntryFilters,
   type FilterParams,
 } from "@/lib/entry-filters";
 import { memberLabel } from "@/lib/member-label";
-import { dashboardPath, projectPath } from "@/lib/project-path";
+import { projectPath } from "@/lib/project-path";
 import { sortNewestFirst } from "@/lib/sort-entries";
 import { toSummaryMembers, type PlannedHoursRow } from "@/lib/summary-members";
 import {
@@ -29,12 +29,10 @@ import {
 } from "@/lib/visibility";
 import { createClient } from "@/utils/supabase/server";
 import {
-  buttonSmallClass,
   cardClass,
   cardTitleClass,
   emptyStateClass,
   errorNoticeClass,
-  linkClass,
   mutedClass,
 } from "@/components/ui";
 
@@ -119,11 +117,7 @@ export async function ProjectLog({
     <div className="flex flex-col gap-6">
       <SignedInBar email={user.email} />
 
-      <p>
-        <Link href={HOME_PATH} className={linkClass}>
-          Your projects
-        </Link>
-      </p>
+      <BackToProjects />
 
       {await projectContent(supabase, user.id, projectId, await searchParams)}
     </div>
@@ -279,15 +273,15 @@ async function projectContent(
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <h2 className="text-2xl font-semibold tracking-tight">
           {projectResult.data?.name ?? "Your project"}
         </h2>
-        {showDashboardLink && (
-          <Link href={dashboardPath(projectId)} className={buttonSmallClass}>
-            Dashboard: planned and logged hours
-          </Link>
-        )}
+        <ProjectTabs
+          projectId={projectId}
+          current="log"
+          showDashboard={showDashboardLink}
+        />
       </div>
 
       {/* Both roles can download reports, so the control sits at the top,

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* A light gray page (zinc-50), so the white cards stand out (#43). */
+/* A light gray page (zinc-100) behind the framed app panel (#43). */
 :root {
-  --background: #fafafa;
+  --background: #f4f4f5;
   --foreground: #171717;
 }
 

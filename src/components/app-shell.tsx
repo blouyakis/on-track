@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { SiteHeader } from "@/components/site-header";
+import { AppFrame } from "@/components/app-frame";
 import { cardClass } from "@/components/ui";
 
 // The frame every signed-in page shares. It is static: whatever depends on
@@ -12,16 +12,15 @@ export function AppShell({
   children: ReactNode;
   wide?: boolean;
 }) {
-  const width = wide ? "max-w-5xl" : "max-w-3xl";
+  const width = wide ? "max-w-none" : "max-w-3xl";
   return (
-    <>
-      <SiteHeader width={width} />
+    <AppFrame nav>
       <main
         className={`mx-auto flex w-full ${width} flex-1 flex-col gap-6 px-4 py-8 sm:px-6`}
       >
         <Suspense fallback={<LoadingCards />}>{children}</Suspense>
       </main>
-    </>
+    </AppFrame>
   );
 }
 

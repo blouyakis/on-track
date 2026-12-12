@@ -1,5 +1,5 @@
 import { AuthForm } from "@/components/auth-form";
-import { SiteHeader } from "@/components/site-header";
+import { AppFrame } from "@/components/app-frame";
 import { cardClass, cardTitleClass } from "@/components/ui";
 import type { CredentialsMode } from "@/lib/credentials";
 
@@ -13,14 +13,13 @@ export function AuthPage({
   mode: CredentialsMode;
 }) {
   return (
-    <>
-      <SiteHeader width="max-w-md" />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+    <AppFrame panel="narrow">
+      <main className="flex w-full flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
         <section className={cardClass}>
           <h2 className={cardTitleClass}>{title}</h2>
           <AuthForm mode={mode} />
         </section>
       </main>
-    </>
+    </AppFrame>
   );
 }

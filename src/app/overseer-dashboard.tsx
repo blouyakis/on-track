@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackToProjects, ProjectTabs } from "@/components/project-tabs";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { PlannedHoursForm } from "@/components/planned-hours-form";
@@ -278,10 +279,13 @@ async function dashboardContent(
 
   return (
     <div className="flex flex-col gap-6">
-      {backLink}
-      <h2 className="text-2xl font-semibold tracking-tight">
-        {projectResult.data?.name ?? "Your project"}: dashboard
-      </h2>
+      <BackToProjects />
+      <div className="flex flex-col gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          {projectResult.data?.name ?? "Your project"}: dashboard
+        </h2>
+        <ProjectTabs projectId={projectId} current="dashboard" showDashboard />
+      </div>
 
       <section aria-labelledby="summary" className={cardClass}>
         <h3 id="summary" className={cardTitleClass}>

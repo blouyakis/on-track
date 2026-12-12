@@ -116,7 +116,9 @@ Only the overseer sees a project's invite code. A project you are not a member o
 
 ### Project digest
 
-Any member can press **Get digest** on a project's page for a short AI-written summary of the last 7 days, up to 2 times per project per day. **To write it, the text of the recent entries is sent to an external AI provider (Anthropic).** Members are named to the provider as "Member 1", "Member 2" and so on, never by email address, and links are not sent.
+Any member can press **Get digest** on a project's page for a short AI-written summary of the last 7 days, up to 2 times per project per day. **To write it, the recent entries and each contributor's planned and logged hours are sent to an external AI provider (Anthropic).** Each member is named by an alias instead of their name or email address, and an entry's link field is left out. Everything typed into an entry's details, attendees, decisions and action items, including names, email addresses and links, is sent as written. At most the newest 60 recent entries are sent, and long fields are shortened first. Older entries' text is not read; only their hours are, to total each contributor's logged hours.
+
+The digest has one known risk: a member could write entry text telling the model to credit something to another member's alias, and when the server puts the names back, the digest would show that member's name on it. The system prompt is the only guard against this.
 
 ## Environment variables
 
@@ -227,7 +229,7 @@ The app runs on [Vercel](https://vercel.com/), with a hosted Supabase project be
 
 - **Preview per pull request.** Vercel builds every push to a pull request and posts the preview URL in a comment on the PR. It also reports a `Vercel` status on the commit.
 - **Production on merge.** A merge to `main` deploys to production.
-- **Environment variables.** The two variables from [Environment variables](#environment-variables) are set in the Vercel project for Production and Preview, with the hosted project's URL and publishable key. Nothing is committed. The build reads them, so a change needs a new deploy.
+- **Environment variables.** The two Supabase variables from [Environment variables](#environment-variables) are set in the Vercel project for Production and Preview, with the hosted project's URL and publishable key. The digest also needs `ANTHROPIC_API_KEY` and `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`, which both environments have (see [Known issues](#known-issues)). Nothing is committed. The build reads them, so a change needs a new deploy.
 - **One hosted database.** Production and the previews use the same hosted Supabase project, so data created in a preview is real data. Row Level Security applies to both.
 - **No demo account.** `supabase/seed.sql` is for the local stack only and is never loaded into the hosted project.
 - **Accounts.** The hosted project confirms email addresses: after signing up, follow the link in the email, then sign in. It signs tokens with an asymmetric key, so the app verifies a session without calling Supabase on every request.
@@ -356,8 +358,8 @@ The digest is built with the Claude Agent SDK, which starts Claude Code as a nat
 - **What Vercel needs:** [Large functions](https://vercel.com/docs/functions/limitations) (beta, up to 5 GB), which need fluid compute with Active CPU. This project existed before them, so it opts in with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`. The same variable tells `next.config.ts` to add the binary.
   - **Without the variable:** the build leaves the binary out, so a deploy cannot fail on the function's size. **Get digest** says it is not available, and nothing counts.
   - **With it but without Large functions:** the digest route would be over the limit, and Vercel would fail the whole build.
-  - **Rollout:** set the variable for **Preview** first. **Production stays without it until a Preview deploy proves the digest works.**
   - **Verified on Preview** by Barbara on Dec 9, 2026: with `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` on the Hobby plan, the digest function is about 199 MB compressed (about 401 MB uncompressed), and **Get digest** works.
+  - **Verified on Production** by Barbara on Dec 10, 2026: it has both `ANTHROPIC_API_KEY` and `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`, and **Get digest** works.
   - **Don't set `VERCEL_ANALYZE_BUILD_OUTPUT`.** With it, the build failed on the 250 MB limit; it passed again once the variable was removed.
 - **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
 - **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.

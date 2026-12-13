@@ -1,6 +1,6 @@
 # Two humans, one Claude: building a team app with guardrails, not just prompts
 
-*1,160 tests, and a partner's review on every pull request into main: the Claude Code setup behind OnTrack*
+*1,338 tests, and a partner's review on every pull request into main: the Claude Code setup behind OnTrack*
 
 By Barbara Louyakis and Ziye Huang
 
@@ -8,7 +8,7 @@ Every team project ends with the same questions: who did what, when, and how lon
 
 Two of us built it in four weeks, from Nov 17 to Dec 15, with Next.js 16, Supabase and Vercel, for a graduate course on AI coding, and used it to log our own project. It is live at [on-track-gamma-two.vercel.app](https://on-track-gamma-two.vercel.app), and the code is at [blouyakis/on-track](https://github.com/blouyakis/on-track). You can watch a demo of OnTrack in [our demo video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing).
 
-Claude Code wrote most of the code: 70 of our 71 merged pull requests state how much of the change was AI-generated, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
+Claude Code wrote most of the code: 82 of our 83 merged pull requests state how much of the change was AI-generated, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
 
 ## The repo is the prompt
 
@@ -59,7 +59,7 @@ All three share one pattern: the skill shows its work and waits for a yes before
 
 The visibility rules are plain functions with unit tests. Postgres Row Level Security enforces the same rules in the database, and database tests show a non-member, a contributor and a signed-out visitor each being refused.
 
-Keeping business rules as pure functions made test-driven development with Claude easy. We had 427 tests on Nov 30, 847 on Dec 6 and 1,160 on Dec 10, with 97% line coverage.
+Keeping business rules as pure functions made test-driven development with Claude easy. We had 427 tests on Nov 30, 847 on Dec 6, 1,160 on Dec 10 and 1,338 on Dec 13, with 97% line coverage.
 
 The design paid off when we added member removal. Every database policy asks one function, `private.project_role()`, for the current user's role, so removing a member meant one new condition there. Every policy followed, and none was edited ([PR #119](https://github.com/blouyakis/on-track/pull/119)).
 

@@ -99,7 +99,7 @@ beforeEach(() => {
 });
 
 const SENT =
-  "If an account uses that address, we've sent it a link to reset the password. The link works once.";
+  "If an account uses that address, we've sent it a link to reset the password. The link works once. If it isn't in your inbox within a few minutes, check your spam or junk folder.";
 
 describe("requestPasswordReset", () => {
   test("sends the link to /auth/reset on this site", async () => {

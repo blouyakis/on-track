@@ -111,7 +111,7 @@ describe("signUp", () => {
 
     expect(state.status).toBe("success");
     expect(state.message).toBe(
-      "Check your email to confirm your account, then sign in.",
+      "Check your email to confirm your account, then sign in. If it isn't in your inbox within a few minutes, check your spam or junk folder.",
     );
     expect(redirect).not.toHaveBeenCalled();
   });

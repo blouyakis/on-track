@@ -49,6 +49,13 @@ export async function updateSession(
   const target = authRedirectFor(request.nextUrl.pathname, isSignedIn);
   if (!target) return response;
 
+  // A validly signed token can belong to a session Supabase has revoked:
+  // signed out elsewhere, or after a password change (#43). The pages ask
+  // Supabase, find no user and send the visitor to sign in, so before sending
+  // them away from a public page, ask Supabase too. Otherwise the two would
+  // send the visitor back and forth forever.
+  if (isSignedIn && !(await sessionStillExists(supabase))) return response;
+
   const url = request.nextUrl.clone();
   url.pathname = target;
   url.search = "";
@@ -60,6 +67,22 @@ export async function updateSession(
   const cacheControl = response.headers.get("cache-control");
   if (cacheControl) redirectResponse.headers.set("cache-control", cacheControl);
   return redirectResponse;
+}
+
+// Only for the rare signed-in visit to a public page: a call to Supabase.
+async function sessionStillExists(
+  supabase: ReturnType<typeof createServerClient>,
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    return !error && Boolean(data?.user);
+  } catch (error) {
+    console.error(
+      "Checking the session failed:",
+      error instanceof Error ? error.message : error,
+    );
+    return false;
+  }
 }
 
 // A check that fails counts as signed out, so nobody is let through, and the

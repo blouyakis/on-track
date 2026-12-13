@@ -4,13 +4,13 @@ import { useActionState, useId, useState } from "react";
 import { initialMemberActionState } from "@/app/member-action-state";
 import { removeMember } from "@/app/member-actions";
 import { memberLabel } from "@/lib/member-label";
-
-const buttonClass =
-  "rounded-md border border-zinc-300 px-3 py-1 text-sm font-medium disabled:opacity-60 dark:border-zinc-700";
-const dangerClass =
-  "rounded-md bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-60";
-const hintClass = "text-sm text-zinc-600 dark:text-zinc-400";
-const errorClass = "text-sm text-red-700 dark:text-red-400";
+import {
+  buttonDangerSmallClass,
+  buttonSmallClass,
+  errorClass,
+  hintClass,
+  panelClass,
+} from "@/components/ui";
 
 export type ListedContributor = {
   userId: string;
@@ -71,7 +71,7 @@ function MemberRow({
             disabled={pending}
             onClick={() => setConfirming(true)}
             aria-label={`Remove ${email}`}
-            className={buttonClass}
+            className={buttonSmallClass}
           >
             Remove
           </button>
@@ -82,7 +82,7 @@ function MemberRow({
         <form
           action={formAction}
           onSubmit={() => setConfirming(false)}
-          className="flex flex-col gap-2 rounded-md border border-zinc-300 p-3 dark:border-zinc-700"
+          className={panelClass}
         >
           <p className="text-sm">
             Remove {email}? They lose access to this project at once. Their
@@ -101,14 +101,14 @@ function MemberRow({
               type="submit"
               disabled={pending}
               aria-label={`Confirm removing ${email}`}
-              className={dangerClass}
+              className={buttonDangerSmallClass}
             >
               Remove
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={buttonClass}
+              className={buttonSmallClass}
             >
               Cancel
             </button>

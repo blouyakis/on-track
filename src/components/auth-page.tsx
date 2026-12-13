@@ -1,9 +1,31 @@
-import { AppTitle } from "@/components/app-title";
 import { AuthForm } from "@/components/auth-form";
+import { AppFrame } from "@/components/app-frame";
+import { cardClass, cardTitleClass } from "@/components/ui";
 import type { CredentialsMode } from "@/lib/credentials";
+import type { ReactNode } from "react";
 
-// The shell both auth pages share. It reads nothing about the visitor, so
-// the whole page is static.
+// The shell of the signed-out pages: a card in the narrow app panel. It
+// reads nothing about the visitor, so the page is static.
+export function AuthFrame({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <AppFrame panel="narrow">
+      <main className="flex w-full flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+        <section className={cardClass}>
+          <h2 className={cardTitleClass}>{title}</h2>
+          {children}
+        </section>
+      </main>
+    </AppFrame>
+  );
+}
+
+// Sign in and sign up.
 export function AuthPage({
   title,
   mode,
@@ -12,18 +34,8 @@ export function AuthPage({
   mode: CredentialsMode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-1">
-        <AppTitle />
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          A shared contribution log for teams.
-        </p>
-      </header>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <AuthForm mode={mode} />
-      </section>
-    </main>
+    <AuthFrame title={title}>
+      <AuthForm mode={mode} />
+    </AuthFrame>
   );
 }

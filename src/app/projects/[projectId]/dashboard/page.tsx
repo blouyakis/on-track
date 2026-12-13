@@ -8,7 +8,7 @@ export default function DashboardPage({
   params,
 }: PageProps<"/projects/[projectId]/dashboard">) {
   return (
-    <AppShell>
+    <AppShell wide>
       <OverseerDashboard params={params} />
     </AppShell>
   );

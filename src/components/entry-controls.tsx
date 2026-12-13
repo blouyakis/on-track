@@ -5,11 +5,7 @@ import { deleteEntry } from "@/app/actions";
 import { initialEntryDeleteState } from "@/app/entry-form-state";
 import { EntryForm } from "@/components/entry-form";
 import type { EntryRow } from "@/components/entry-list";
-
-const buttonClass =
-  "rounded-md border border-zinc-300 px-3 py-1 text-sm font-medium dark:border-zinc-700";
-const dangerClass =
-  "rounded-md bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-60";
+import { buttonDangerSmallClass, buttonSmallClass } from "@/components/ui";
 
 // Edit and Delete for one entry. The list renders these only on entries the
 // server says the user may change; the actions check the same rule again,
@@ -47,13 +43,17 @@ export function EntryControls({
         {confirming ? (
           <form action={deleteAction} className="flex items-center gap-2">
             <span className="text-sm font-medium">Delete this entry?</span>
-            <button type="submit" disabled={deleting} className={dangerClass}>
+            <button
+              type="submit"
+              disabled={deleting}
+              className={buttonDangerSmallClass}
+            >
               Yes, delete
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={buttonClass}
+              className={buttonSmallClass}
             >
               Cancel
             </button>
@@ -63,14 +63,14 @@ export function EntryControls({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className={buttonClass}
+              className={buttonSmallClass}
             >
               Edit
             </button>
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className={buttonClass}
+              className={buttonSmallClass}
             >
               Delete
             </button>

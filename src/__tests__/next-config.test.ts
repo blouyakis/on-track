@@ -49,3 +49,22 @@ describe("next.config.ts: the digest binary", () => {
     );
   });
 });
+
+// #43: no page may be shown inside another site's frame. Otherwise a site
+// could lay /auth/reset under a fake button and get a visitor to press
+// "Continue" for the attacker's own reset link (security review of #144).
+describe("next.config.ts: frame headers", () => {
+  test("every path refuses to be framed", async () => {
+    const config = await loadConfig();
+
+    const rules = (await config.headers?.()) ?? [];
+    const all = rules.find((rule) => rule.source === "/:path*");
+
+    expect(all?.headers).toEqual(
+      expect.arrayContaining([
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      ]),
+    );
+  });
+});

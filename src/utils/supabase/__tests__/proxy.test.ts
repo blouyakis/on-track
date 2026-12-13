@@ -27,6 +27,13 @@ type FakeOptions = {
   refreshed?: CookieToSet[];
   claimsError?: { message: string } | null;
   throws?: Error;
+  // The token is still validly signed, but Supabase no longer has its
+  // session: signed out elsewhere, or the local database was reset.
+  revoked?: boolean;
+  userThrows?: Error;
+  // Cookies the client writes while asking about the session, as it does
+  // when it clears a session Supabase no longer has.
+  userClears?: CookieToSet[];
 };
 
 function fakeSupabase({
@@ -34,8 +41,18 @@ function fakeSupabase({
   refreshed = [],
   claimsError = null,
   throws,
+  revoked = false,
+  userThrows,
+  userClears = [],
 }: FakeOptions = {}) {
   const getClaims = vi.fn();
+  const getUser = vi
+    .fn()
+    .mockResolvedValue(
+      revoked
+        ? { data: { user: null }, error: { message: "Session not found" } }
+        : { data: { user: { id: "user-id" } }, error: null },
+    );
   const seen: { cookies: Cookie[] } = { cookies: [] };
 
   vi.mocked(createServerClient).mockImplementation((_url, _key, options) => {
@@ -50,12 +67,22 @@ function fakeSupabase({
         error: null,
       };
     });
-    return { auth: { getClaims } } as unknown as ReturnType<
+    if (userThrows) getUser.mockRejectedValue(userThrows);
+    if (userClears.length > 0) {
+      getUser.mockImplementation(async () => {
+        cookies.setAll(userClears, NO_STORE);
+        return {
+          data: { user: null },
+          error: { message: "Session not found" },
+        };
+      });
+    }
+    return { auth: { getClaims, getUser } } as unknown as ReturnType<
       typeof createServerClient
     >;
   });
 
-  return { getClaims, seen };
+  return { getClaims, getUser, seen };
 }
 
 const ORIGIN = "http://localhost:3000";
@@ -151,6 +178,57 @@ describe("updateSession", () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/`);
+  });
+
+  // #43: otherwise the page finds no user and sends the visitor to sign in,
+  // and the proxy sends them back home, in a loop.
+  test("lets a user whose session was revoked stay on the sign-in page", async () => {
+    fakeSupabase({ signedIn: true, revoked: true });
+
+    const response = await updateSession(request("/sign-in"));
+
+    expect(isPassThrough(response)).toBe(true);
+  });
+
+  test("treats a failed session lookup as signed out, and logs only the message", async () => {
+    fakeSupabase({ signedIn: true, userThrows: new Error("network down") });
+
+    const response = await updateSession(request("/sign-in"));
+
+    expect(isPassThrough(response)).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(
+      "Checking the session failed:",
+      "network down",
+    );
+  });
+
+  test("passes on the cookies cleared for a revoked session", async () => {
+    const cleared: CookieToSet[] = [
+      {
+        name: "sb-test-auth-token",
+        value: "",
+        options: { path: "/", maxAge: 0 },
+      },
+    ];
+    fakeSupabase({ signedIn: true, userClears: cleared });
+
+    const response = await updateSession(request("/sign-in"));
+
+    expect(isPassThrough(response)).toBe(true);
+    expect(response.cookies.get("sb-test-auth-token")?.value).toBe("");
+    expect(response.headers.get("cache-control")).toBe(
+      NO_STORE["Cache-Control"],
+    );
+  });
+
+  test("asks Supabase about the session only before sending a user away from a public page", async () => {
+    const { getUser } = fakeSupabase({ signedIn: true });
+
+    await updateSession(request("/"));
+    expect(getUser).not.toHaveBeenCalled();
+
+    await updateSession(request("/sign-in"));
+    expect(getUser).toHaveBeenCalledTimes(1);
   });
 
   test("puts a refreshed session on the response, for the browser", async () => {

@@ -4,15 +4,22 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import { signIn, signUp } from "@/app/auth-actions";
 import { initialAuthFormState } from "@/app/auth-form-state";
-import { SIGN_IN_PATH, SIGN_UP_PATH } from "@/lib/auth-routes";
+import {
+  FORGOT_PASSWORD_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from "@/lib/auth-routes";
 import { PASSWORD_MIN_LENGTH, type CredentialsMode } from "@/lib/credentials";
+import {
+  buttonPrimaryClass,
+  errorClass,
+  fieldClass,
+  hintClass,
+  labelClass,
+  linkClass,
+} from "@/components/ui";
 
-const fieldClass =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
 const groupClass = "flex flex-col gap-1";
-const labelClass = "text-sm font-medium";
-const hintClass = "text-sm text-zinc-600 dark:text-zinc-400";
-const errorClass = "text-sm text-red-700 dark:text-red-400";
 
 const COPY = {
   "sign-in": {
@@ -115,12 +122,19 @@ export function AuthForm({ mode }: { mode: CredentialsMode }) {
             {fieldErrors.password}
           </p>
         )}
+        {!isSignUp && (
+          <p className="text-sm">
+            <Link href={FORGOT_PASSWORD_PATH} className={linkClass}>
+              Forgot password?
+            </Link>
+          </p>
+        )}
       </div>
 
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+        className={`self-start ${buttonPrimaryClass}`}
       >
         {copy.submit}
       </button>
@@ -139,10 +153,7 @@ export function AuthForm({ mode }: { mode: CredentialsMode }) {
 
       <p className={hintClass}>
         {copy.other.prompt}{" "}
-        <Link
-          href={copy.other.href}
-          className="font-medium text-zinc-900 underline dark:text-zinc-100"
-        >
+        <Link href={copy.other.href} className={linkClass}>
           {copy.other.label}
         </Link>
       </p>

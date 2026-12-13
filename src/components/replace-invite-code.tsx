@@ -3,13 +3,13 @@
 import { useActionState, useState } from "react";
 import { initialMemberActionState } from "@/app/member-action-state";
 import { replaceInviteCode } from "@/app/member-actions";
-
-const buttonClass =
-  "rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-60 dark:border-zinc-700";
-const dangerClass =
-  "rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60";
-const hintClass = "text-sm text-zinc-600 dark:text-zinc-400";
-const errorClass = "text-sm text-red-700 dark:text-red-400";
+import {
+  buttonDangerSmallClass,
+  buttonSmallClass,
+  errorClass,
+  hintClass,
+  panelClass,
+} from "@/components/ui";
 
 // "Replace code" on the project page, for the overseer. It asks first,
 // because everyone who has the current code can no longer join with it. The
@@ -27,20 +27,24 @@ export function ReplaceInviteCode({ projectId }: { projectId: string }) {
         <form
           action={formAction}
           onSubmit={() => setConfirming(false)}
-          className="flex flex-col gap-2 rounded-md border border-zinc-300 p-3 dark:border-zinc-700"
+          className={panelClass}
         >
           <p className="text-sm">
             Replace the invite code? The current code stops working at once.
             Share the new code with anyone who still needs to join.
           </p>
           <div className="flex gap-2">
-            <button type="submit" disabled={pending} className={dangerClass}>
+            <button
+              type="submit"
+              disabled={pending}
+              className={buttonDangerSmallClass}
+            >
               Replace the code
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={buttonClass}
+              className={buttonSmallClass}
             >
               Cancel
             </button>
@@ -52,7 +56,7 @@ export function ReplaceInviteCode({ projectId }: { projectId: string }) {
             type="button"
             disabled={pending}
             onClick={() => setConfirming(true)}
-            className={buttonClass}
+            className={buttonSmallClass}
           >
             Replace code
           </button>

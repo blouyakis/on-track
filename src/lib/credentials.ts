@@ -68,3 +68,47 @@ export function validateCredentials(
 
   return errors;
 }
+
+// #43: changing a password on the Account page, and choosing a new one after
+// a reset link, where the current password is not known.
+export type PasswordChangeField = "current" | "password" | "confirm";
+
+export type PasswordChangeInput = Record<PasswordChangeField, string>;
+
+export type PasswordChangeMode = "change" | "reset";
+
+export type PasswordChangeError = {
+  field: PasswordChangeField;
+  message: string;
+};
+
+// Errors come back in form order: current, new, confirmation.
+export function validatePasswordChange(
+  input: PasswordChangeInput,
+  mode: PasswordChangeMode,
+): PasswordChangeError[] {
+  const errors: PasswordChangeError[] = [];
+
+  if (mode === "change" && input.current === "") {
+    errors.push({ field: "current", message: "Current password is required." });
+  }
+
+  const password =
+    input.password === ""
+      ? "New password is required."
+      : passwordError(input.password, "sign-up");
+  if (password) {
+    errors.push({ field: "password", message: password });
+  } else if (mode === "change" && input.password === input.current) {
+    errors.push({
+      field: "password",
+      message: "Choose a password different from your current one.",
+    });
+  }
+
+  if (input.password !== "" && input.confirm !== input.password) {
+    errors.push({ field: "confirm", message: "The passwords do not match." });
+  }
+
+  return errors;
+}

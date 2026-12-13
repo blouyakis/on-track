@@ -14,11 +14,12 @@ import {
   type ReportRangeError,
   type ReportRangeField,
 } from "@/lib/report-range";
-
-const fieldClass =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-const labelClass = "text-sm font-medium";
-const errorClass = "text-sm text-red-700 dark:text-red-400";
+import {
+  buttonPrimaryClass,
+  errorClass,
+  fieldClass,
+  labelClass,
+} from "@/components/ui";
 
 const fieldId = (field: ReportRangeField) => `report-${field}`;
 const errorId = (field: ReportRangeField) => `report-${field}-error`;
@@ -143,11 +144,7 @@ export function ReportDownload({
       </p>
 
       <div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-        >
+        <button type="submit" disabled={busy} className={buttonPrimaryClass}>
           {busy ? "Preparing…" : "Download PDF"}
         </button>
       </div>

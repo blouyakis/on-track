@@ -14,11 +14,16 @@ import {
   isEntryType,
   isMeetingStyleType,
 } from "@/lib/entry-types";
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  errorClass as sharedErrorClass,
+  fieldClass,
+  labelClass as sharedLabelClass,
+} from "@/components/ui";
 
-const fieldClass =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-const labelClass = "flex flex-col gap-1 text-sm font-medium";
-const errorClass = "text-sm font-normal text-red-700 dark:text-red-400";
+const labelClass = `flex flex-col gap-1 ${sharedLabelClass}`;
+const errorClass = `${sharedErrorClass} font-normal`;
 
 // Adding an entry to a project, or editing one entry.
 type EntryFormProps =
@@ -90,6 +95,7 @@ export function EntryForm({
           <input
             type="date"
             name="date"
+            aria-invalid={fieldErrors.date ? true : undefined}
             required
             defaultValue={values?.date}
             className={fieldClass}
@@ -104,6 +110,7 @@ export function EntryForm({
           <input
             type="number"
             name="hours"
+            aria-invalid={fieldErrors.hours ? true : undefined}
             step="0.01"
             min="0.01"
             max="24"
@@ -120,6 +127,7 @@ export function EntryForm({
           Type
           <select
             name="type"
+            aria-invalid={fieldErrors.type ? true : undefined}
             required
             value={type}
             onChange={(event) => setType(event.target.value)}
@@ -142,6 +150,7 @@ export function EntryForm({
         Details
         <textarea
           name="details"
+          aria-invalid={fieldErrors.details ? true : undefined}
           rows={3}
           required
           defaultValue={values?.details}
@@ -157,6 +166,7 @@ export function EntryForm({
         <input
           type="url"
           name="link"
+          aria-invalid={fieldErrors.link ? true : undefined}
           placeholder="https://"
           defaultValue={values?.link}
           className={fieldClass}
@@ -201,18 +211,14 @@ export function EntryForm({
       )}
 
       <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-        >
+        <button type="submit" disabled={pending} className={buttonPrimaryClass}>
           {entry ? "Save changes" : "Add entry"}
         </button>
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
+            className={buttonSecondaryClass}
           >
             Cancel
           </button>

@@ -3,9 +3,7 @@
 import { useState, useTransition } from "react";
 import { initialDigestState, type DigestState } from "@/app/digest-state";
 import { requestProjectDigest } from "@/components/request-digest";
-
-const mutedClass = "text-sm text-zinc-600 dark:text-zinc-400";
-const errorClass = "text-sm text-red-700 dark:text-red-400";
+import { buttonPrimaryClass, errorClass, mutedClass } from "@/components/ui";
 
 const FAILED_MESSAGE = "The digest could not be made. Try again.";
 
@@ -64,7 +62,7 @@ export function ProjectDigest({
           type="button"
           onClick={handleClick}
           disabled={pending || runsLeft === 0}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className={buttonPrimaryClass}
         >
           Get digest
         </button>

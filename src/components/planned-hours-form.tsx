@@ -4,9 +4,8 @@ import { useActionState, useId } from "react";
 import { setPlannedHours } from "@/app/dashboard-actions";
 import { initialPlannedHoursFormState } from "@/app/planned-hours-form-state";
 import { MAX_PLANNED_HOURS } from "@/lib/planned-hours";
+import { buttonPrimarySmallClass, fieldCompactClass } from "@/components/ui";
 
-const fieldClass =
-  "w-24 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
 const hintClass = "text-xs text-zinc-600 dark:text-zinc-400";
 const errorClass = "text-xs text-red-700 dark:text-red-400";
 
@@ -39,8 +38,8 @@ export function PlannedHoursForm({
   const errorId = `${id}-error`;
 
   return (
-    <form action={formAction} className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <div className="flex items-center justify-end gap-2">
         <label htmlFor={fieldId} className="sr-only">
           Planned hours for {contributorEmail}
         </label>
@@ -56,13 +55,13 @@ export function PlannedHoursForm({
           defaultValue={state.value}
           aria-invalid={state.fieldError ? true : undefined}
           aria-describedby={state.fieldError ? errorId : undefined}
-          className={fieldClass}
+          className={fieldCompactClass}
         />
         <button
           type="submit"
           disabled={pending}
           aria-label={`Save planned hours for ${contributorEmail}`}
-          className="rounded-md bg-zinc-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className={buttonPrimarySmallClass}
         >
           Save
         </button>

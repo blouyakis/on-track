@@ -103,7 +103,7 @@ Signed-out visitors are sent to `/sign-in`. From there you can:
 - **Create an account** at `/sign-up` with an email and a password of at least 8 characters. A new account is not in a project yet, so its home page lists none until it creates or joins one.
 - **Sign in as the seeded contributor** that `supabase/seed.sql` creates, a member of "Demo Project". Its email and password are in that file and exist only in a locally seeded database. If sign-in fails, run `npx supabase db reset`.
 
-The local Supabase stack signs a new account in straight away. A Supabase project that confirms email addresses shows "Check your email to confirm your account, then sign in." instead.
+The local Supabase stack signs a new account in straight away. A Supabase project that confirms email addresses shows "Check your email to confirm your account, then sign in. If it isn't in your inbox within a few minutes, check your spam or junk folder." instead.
 
 ### Account and passwords
 

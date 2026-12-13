@@ -31,8 +31,10 @@ const NOT_CHANGED =
 // so every answer waits at least this long.
 const RESET_ANSWER_MS = 1500;
 
+// Reset emails from the hosted project can land in spam, so the answer says
+// where else to look.
 const SENT =
-  "If an account uses that address, we've sent it a link to reset the password. The link works once.";
+  "If an account uses that address, we've sent it a link to reset the password. The link works once. If it isn't in your inbox within a few minutes, check your spam or junk folder.";
 
 export async function requestPasswordReset(
   _previous: ResetRequestState,

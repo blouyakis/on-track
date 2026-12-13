@@ -93,7 +93,11 @@ _[Checklist: tables and numbers updated; OnTrack export saved; #47 done or cut w
 
 ## Barbara's notes
 
-_[In Barbara's own words: what went well, what was hard, what she would change.]_
+My reviews, done with Claude Code in the C.L.E.A.R. format, kept finding real problems. On PR #119, running the 135 pgTAP tests by hand showed that on a database missing an earlier migration, signed-out visitors could run `set_planned_hours`. On PR #132, I pointed out that a "Member 2" typed into an entry could be turned into a real member's name, which became #137. `/open-pr`, my change from Sprint 1, made every pull request I opened look the same, with the AI disclosure and the closing keyword checked. #43 shipped with the account page and password reset, and I walked through it on production as both roles. Claude was also useful beyond the code: it helped me draft the blog, keep the communication log, and set up and put together my part of the video.
+
+What was hard was keeping OnTrack current. My Dec 8 to 10 entries went in together on Dec 10, and back-filled hours are estimates, not records. Running the database tests by hand was slow too. CI doesn't run pgTAP, so for PR #119 I ran all 135 tests myself, and the problem above only showed up because one of my runs used an incomplete database.
+
+Next time I would do the UI polish as each feature lands, not after the freeze, so the screenshots, the blog and the video don't wait on it. I would add `npx supabase test db` to CI in the first week. And I would log in OnTrack in the same sitting as the standup or the pull request.
 
 ## Ziye's notes
 

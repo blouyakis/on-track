@@ -79,6 +79,8 @@ In the second sprint Ziye built the overseer dashboard and the PDF reports at th
 
 ![The overseer dashboard: planned hours, logged hours, the difference and each contributor's share.](dashboard.png)
 
+![A summary PDF report from OnTrack with totals per contributor: planned hours, logged hours, the difference, each contributor's share and their entry count.](summary-report.png)
+
 Worktrees isolate the code, not the database. Both sessions shared one local Supabase stack and competed for its ports, so at first Ziye decided by hand which session ran its database and end-to-end tests, and when.
 
 What changed the pace was a coordinator: one Orca session that hands work to the worktree sessions and keeps track of them. Before, Ziye gave every window the same steps, one at a time: plan first and ask about anything unclear, implement once the plan is agreed, have a review sub-agent check the result, then fix and report back. Now she picks the issues with no open dependencies and says it once. The coordinator starts a worker for each, passes on those steps, and sorts out ports and test runs between them. Questions come back to one place, and each worker reports when its pull request is ready. By Ziye's estimate, this made development at least two to three times faster.

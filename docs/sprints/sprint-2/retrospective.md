@@ -1,41 +1,41 @@
 # Sprint 2 retrospective
 
 - **Sprint:** 2026-12-05 to 2026-12-15
-- **Status of this note:** drafted on Dec 11, the day of the feature freeze, and updated on Dec 12. The numbers are as of Dec 12 and get their final values on Dec 15, the last day of the sprint. Each partner's own notes are at the end.
+- **Status of this note:** drafted on Dec 11, the day of the feature freeze, and updated on Dec 12 and Dec 13. The numbers are as of Dec 13 and get their final values on Dec 15, the last day of the sprint. Each partner's own notes are at the end.
 - **Planning note:** [`planning.md`](planning.md) · **Tracking issue:** [#30](https://github.com/blouyakis/on-track/issues/30)
 
 ## The goal, and where we ended
 
 The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked through on production as both roles, with CI failing below 70% coverage and Project 3 submitted with the video, the blog post, both reflections and the showcase form.
 
-| Part of the goal | Where it stands on Dec 12 |
+| Part of the goal | Where it stands on Dec 13 |
 | --- | --- |
 | Overseer dashboard: planned and logged hours | Done (#33, PR #111) |
 | PDF reports: summary and detailed | Done (#34, PR #110), with the layout polished in #115 (PR #118) |
 | Replace the invite code and remove a member | Done (#81, PR #119), with its migration on the hosted database |
 | CI fails below 70% coverage | Done (#39, PR #106) |
-| Polished and walked through on production as both roles | In progress (#43): the font and PDF header are done (#131, PR #139); the UI polish, account page and password reset are in PR #144 |
-| Video, blog post, reflections, showcase form | In progress: the video and form wait on #43; the blog post (#42) is on `main` (PR #124); Barbara's reflection is merged (PR #142) and Ziye's is in PR #147 |
+| Polished and walked through on production as both roles | Done (#43): the font and PDF header (#131, PR #139), then the UI polish, account page and password reset (PR #144, merged Dec 13). Walked through on production as both roles on Dec 13 |
+| Video, blog post, reflections, showcase form | In progress: Barbara's part of the video is recorded and Ziye's is next (#44); the blog post (#42) is on `main` (PR #124) and is published on Dec 14; both reflections are merged (PR #142, PR #147); the showcase form is on Dec 15 |
 | Stretch: property-based tests (+3) | Done (#46, PR #127) |
 | Stretch: Agent SDK project digest (+4) | Done (#48, PR #132), merged before the freeze and working in production |
 | Stretch: mutation testing (+3) | Done (#47, PR #145): a 93.07% mutation score, and one bug found and fixed |
 
 ## What was planned and what happened
 
-| Group | Planned | Done | Open on Dec 12 |
+| Group | Planned | Done | Open on Dec 13 |
 | --- | --- | --- | --- |
 | Application (Ziye) | #33, #34, #81 | all three, plus the logo (#120), the Reports section (#115) and the digest follow-ups (#136, #137), and the font and PDF header (#131) | none |
 | Tests (Ziye) | #39 | #39, plus #46 (stretch) | none |
-| Reviews and docs (Barbara) | #38, #42 | #38, #42; `/open-pr` (#116, Sprint 1 change 10) | none |
-| Both | #40, #43, #44, #45, #30 | #40 | #43, #44, #45, #30 |
+| Reviews and docs (Barbara) | #38, #42 | #38; `/open-pr` (#116, Sprint 1 change 10); the blog post is on `main` | #42 (published Dec 14); #149, the spam note from the phone test of #43 (PR #150) |
+| Both | #40, #43, #44, #45, #30 | #40, #43 | #44, #45, #30 |
 | Stretch | #46, #47, #48 | #46, #47, #48 | none |
 
-In numbers, on Dec 12:
+In numbers, on Dec 13:
 
-- 31 pull requests merged into `main` from Dec 5 to Dec 12 (20 of Ziye's, 11 of Barbara's), and 3 open. _[Final count on Dec 15.]_
-- 1,222 tests on `main` (847 at the end of Sprint 1). _[Coverage on Dec 15.]_
-- 12 Sprint 2 standup files: 4 of Barbara's (Dec 6, 8, 10 and 11) and 8 of Ziye's (Dec 5, 6, 7 twice, 9, 10 and 11 twice).
-- 80 communication-log entries, 35 of them dated in Sprint 2 (entries 46 to 80).
+- 34 pull requests merged into `main` from Dec 5 to Dec 13 (22 of Ziye's, 12 of Barbara's), and 3 open (PR #143, PR #150, PR #151). _[Final count on Dec 15.]_
+- 1,338 tests on `main` (847 at the end of Sprint 1), with 97.15% line coverage. _[Final numbers on Dec 15.]_
+- 14 Sprint 2 standup files on `main`: 5 of Barbara's (Dec 6, 8, 10, 11 and 12) and 9 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice and 12). Barbara's Dec 13 standup is in PR #151.
+- 83 communication-log entries on `main`, 38 of them dated in Sprint 2 (entries 46 to 83); entries 84 and 85 are in PR #151.
 - OnTrack, used for its own log: _[entries and hours per person on Dec 15, from the summary report.]_
 
 ### Export of the OnTrack entries
@@ -47,6 +47,7 @@ _[On Dec 15: the summary and detailed reports, all dates, saved in this folder.]
 - **Every PRD feature shipped before the freeze.** The dashboard and reports on Dec 6, removing a member and replacing the invite code on Dec 8, and the project digest on Dec 10.
 - **All three bonus items were done.** Property-based tests with fast-check (#46), the Agent SDK digest (#48), and mutation testing with Stryker (#47), which found a bug in `parsePlannedHours` that the reviews and the properties had missed. The digest went into the PRD first, in a small PR of its own (PR #126), with the model and a daily limit agreed before any code.
 - **Reviews kept finding real problems.** The review of PR #119 found a function that signed-out visitors could run. The review of PR #132 found that a "Member 2" typed into an entry could be turned into a real member's name, which became #137 and random aliases in PR #140.
+- **A person found the reset-link problem.** The account page and password reset came after the freeze, in PR #144. Ziye's review of PR #144 found that a reset link worked only in the browser that had asked for it. The fix sends a one-time `token_hash` link, so it works on any device. The security reviewer's runs on the fix pointed out that checking the link as soon as it opened would let an email link scanner use it up and allow login CSRF, so it is now checked only when the user presses **Continue to reset your password**; they also asked for frame headers. Both went in before the merge. Testing a reset from a phone after the merge then led to the spam or junk note in the reset and sign-up messages (#149, PR #150).
 - **The production checks came before the merge.** The digest needed a program of about 405 MB against Vercel's normal 250 MB limit, so we tested the Large functions beta on PR #132's preview first, then set up Production with its own API key and a spending limit before merging.
 - **Sprint 1's changes mostly held.** See "How the Sprint 1 changes went" below.
 - **`/open-pr` did what change 10 asked.** It pushes the branch and opens the PR with the description, the AI disclosure and the closing-keyword check, and it opened PR #133.
@@ -56,7 +57,7 @@ _[On Dec 15: the summary and detailed reports, all dates, saved in this folder.]
 
 - **CI still does not run the database tests.** For PR #119, Barbara ran all 135 pgTAP tests by hand, and one run, on a local database missing an earlier migration, is what showed the grant problem.
 - **OnTrack was still not kept up as we went** (change 9). Ziye's entries stopped on Dec 5 and were added on Dec 11; Barbara's Dec 8 to 10 entries were added together on Dec 10.
-- **The UI polish (#43) came last.** It waited on every feature, so it is being done after the freeze, together with the blog images and the video that depend on it.
+- **The UI polish (#43) came last.** It waited on every feature, so it was done after the freeze and merged on Dec 13, two days before the end. The blog images and the video waited on it.
 - **A click redeployed production instead of the preview.** On Dec 9 a Redeploy in Vercel rebuilt production when a preview was meant. Nothing broke, but we now check the environment before clicking.
 - **One build setting made a passing build fail.** With `VERCEL_ANALYZE_BUILD_OUTPUT` set, the digest build failed on the 250 MB limit; it passed again once the variable was removed. It is now a warning in the README.
 - **Two standups on one day** (Ziye, Dec 7 and Dec 11), against change 3.
@@ -69,7 +70,7 @@ _[On Dec 15: the summary and detailed reports, all dates, saved in this folder.]
 | 1. Review the oldest PR first, within a day | Held: most PRs were reviewed the day after they opened, and the four opened before the freeze were reviewed the same day |
 | 2. Shared files in a small PR of their own | Held: the PRD changes for #81 (PR #108) and #48 (PR #126), and the CLAUDE.md line (PR #128) |
 | 3. Label every standup, at most one a day | Mostly: all labelled, but two of Ziye's on Dec 7 and two on Dec 11 |
-| 4. One open PR for the communication log | Held: PRs #113, #122, #130, #134, #135 and #141 never overlapped |
+| 4. One open PR for the communication log | Held: PRs #113, #122, #130, #134, #135, #141, #146, #148 and #151 never overlapped |
 | 5. Start each session in its worktree, export outside the repo | Held |
 | 6. Say "adds a migration" | Held, for #81 and #48; both migrations were pushed to the hosted database before the merge, as agreed |
 | 7. Tick the acceptance criteria at merge | Not held (see above) |

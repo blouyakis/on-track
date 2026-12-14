@@ -70,7 +70,8 @@ export async function signUp(
   if (!data.session) {
     return {
       status: "success",
-      message: "Check your email to confirm your account, then sign in.",
+      message:
+        "Check your email to confirm your account, then sign in. If it isn't in your inbox within a few minutes, check your spam or junk folder.",
       fieldErrors: {},
       email: "",
     };

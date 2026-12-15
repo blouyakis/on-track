@@ -36,7 +36,7 @@ In numbers, on Dec 15:
 - 1,338 tests in 76 files on `main` (847 at the end of Sprint 1), with 97.15% line, 96.13% statement, 92.47% branch and 95.39% function coverage.
 - 15 Sprint 2 standup files on `main`: 6 of Barbara's (Dec 6, 8, 10, 11, 12 and 13) and 9 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice and 12).
 - 85 communication-log entries on `main`, 40 of them dated in Sprint 2 (entries 46 to 85).
-- OnTrack, used for its own log: _[entries and hours per person on Dec 15, from the summary report.]_
+- OnTrack, used for its own log: 207 entries and 171 hours on Dec 15, all dates. Barbara logged 88.5 hours in 106 entries (52%) and Ziye 82.5 hours in 101 entries (48%), against 80 planned hours each.
 
 ### Export of the OnTrack entries
 

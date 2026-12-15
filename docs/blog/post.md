@@ -6,6 +6,8 @@ By Barbara Louyakis and Ziye Huang
 
 Every team project ends with the same questions: who did what, when, and how long did it take? We built OnTrack to answer them. It is a shared contribution log: contributors record each piece of work with its date, hours, type and details, and meetings also record attendees, decisions and action items. A project's overseer sees planned and logged hours per contributor, and anyone on the project can download a summary or detailed PDF report.
 
+![The overseer dashboard: planned hours, logged hours, the difference and each contributor's share.](dashboard.png)
+
 Two of us built it in four weeks, from Nov 17 to Dec 15, with Next.js 16, Supabase and Vercel, for a graduate course on AI coding, and used it to log our own project. It is live at [on-track-gamma-two.vercel.app](https://on-track-gamma-two.vercel.app), and the code is at [blouyakis/on-track](https://github.com/blouyakis/on-track). You can watch a demo of OnTrack in [our demo video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing).
 
 Claude Code wrote most of the code: 70 of our 71 merged pull requests state how much of the change was AI-generated, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.

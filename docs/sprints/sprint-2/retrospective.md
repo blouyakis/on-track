@@ -32,10 +32,10 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 
 In numbers, on Dec 15:
 
-- 40 pull requests merged into `main` from Dec 5 to Dec 15 (23 of Ziye's, 17 of Barbara's), counting this one, the blog publishing PR and the last log PR.
+- 40 pull requests merged into `main` from Dec 5 to Dec 15 (23 of Ziye's, 17 of Barbara's), counting this one, the blog publishing PR and the last log PR (PR #154).
 - 1,338 tests in 76 files on `main` (847 at the end of Sprint 1), with 97.15% line, 96.13% statement, 92.47% branch and 95.39% function coverage.
-- 15 Sprint 2 standup files on `main`: 6 of Barbara's (Dec 6, 8, 10, 11, 12 and 13) and 9 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice and 12).
-- 85 communication-log entries on `main`, 40 of them dated in Sprint 2 (entries 46 to 85).
+- 16 Sprint 2 standup files: 6 of Barbara's (Dec 6, 8, 10, 11, 12 and 13) and 10 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice, 12 and 15), counting her Dec 15 file from the last log PR (PR #154).
+- 91 communication-log entries, 46 of them dated in Sprint 2 (entries 46 to 91), counting entries 86 to 91 from PR #154.
 - OnTrack, used for its own log: 207 entries and 171 hours on Dec 15, all dates. Barbara logged 88.5 hours in 106 entries (52%) and Ziye 82.5 hours in 101 entries (48%), against 80 planned hours each.
 
 ### Export of the OnTrack entries
@@ -70,7 +70,7 @@ The summary and detailed reports for all dates, downloaded from production on De
 | 1. Review the oldest PR first, within a day | Held: most PRs were reviewed the day after they opened, and the four opened before the freeze were reviewed the same day |
 | 2. Shared files in a small PR of their own | Held: the PRD changes for #81 (PR #108) and #48 (PR #126), and the CLAUDE.md line (PR #128) |
 | 3. Label every standup, at most one a day | Mostly: all labelled, but two of Ziye's on Dec 7 and two on Dec 11 |
-| 4. One open PR for the communication log | Held: PRs #113, #122, #130, #134, #135, #141, #146, #148 and #151 never overlapped |
+| 4. One open PR for the communication log | Held: PRs #113, #122, #130, #134, #135, #141, #146, #148, #151 and #154 never overlapped |
 | 5. Start each session in its worktree, export outside the repo | Held |
 | 6. Say "adds a migration" | Held, for #81 and #48; both migrations were pushed to the hosted database before the merge, as agreed |
 | 7. Tick the acceptance criteria at merge | Not held (see above) |

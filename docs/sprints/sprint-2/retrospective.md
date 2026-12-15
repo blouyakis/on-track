@@ -15,7 +15,7 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 | Replace the invite code and remove a member | Done (#81, PR #119), with its migration on the hosted database |
 | CI fails below 70% coverage | Done (#39, PR #106) |
 | Polished and walked through on production as both roles | Done (#43): the font and PDF header (#131, PR #139), then the UI polish, account page and password reset (PR #144, merged Dec 13). Walked through on production as both roles on Dec 13 |
-| Video, blog post, reflections, showcase form | The video is done: both parts recorded and edited together, and linked in the README (#44, PR #153, [the video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing)). The blog post (#42) is on `main` (PR #124, with the video link and the dashboard screenshot from PR #152) and was published on [dev.to](https://dev.to/barbara_louyakis_e001e3b9/two-humans-one-claude-building-a-team-app-with-guardrails-not-just-prompts-28d3) on Dec 15. Both reflections are merged (PR #142, PR #147). The showcase form is submitted on Dec 15 (#45) |
+| Video, blog post, reflections, showcase form | The video is done: both parts recorded and edited together, and linked in the README (#44, PR #153, [the video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing)). The blog post (#42) is on `main` (PR #124, with the video link and the dashboard screenshot from PR #152) and was published on [dev.to](https://dev.to/barbara_louyakis_e001e3b9/two-humans-one-claude-building-a-team-app-with-guardrails-not-just-prompts-28d3) on Dec 15. Both reflections are merged (PR #142, PR #147). The showcase form is submitted on Dec 15 (#45), with the MIT License it asks for (#157, PR #158) |
 | Stretch: property-based tests (+3) | Done (#46, PR #127) |
 | Stretch: Agent SDK project digest (+4) | Done (#48, PR #132), merged before the freeze and working in production |
 | Stretch: mutation testing (+3) | Done (#47, PR #145): a 93.07% mutation score, and one bug found and fixed |
@@ -32,11 +32,11 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 
 In numbers, on Dec 15:
 
-- 40 pull requests merged into `main` from Dec 5 to Dec 15 (23 of Ziye's, 17 of Barbara's), counting this one, the blog publishing PR and the last log PR (PR #154).
+- 42 pull requests merged into `main` from Dec 5 to Dec 15 (25 of Ziye's, 17 of Barbara's), counting the last export PR (PR #159), which updates these numbers.
 - 1,338 tests in 76 files on `main` (847 at the end of Sprint 1), with 97.15% line, 96.13% statement, 92.47% branch and 95.39% function coverage.
-- 17 Sprint 2 standup files: 7 of Barbara's (Dec 6, 8, 10, 11, 12, 13 and 15) and 10 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice, 12 and 15), counting both Dec 15 files from the last log PR (PR #154).
-- 92 communication-log entries, 47 of them dated in Sprint 2 (entries 46 to 92), counting entries 86 to 92 from PR #154.
-- OnTrack, used for its own log: 208 entries and 171.25 hours on Dec 15, all dates. Barbara logged 88.75 hours in 107 entries (52%) and Ziye 82.5 hours in 101 entries (48%), against 80 planned hours each.
+- 17 Sprint 2 standup files: 7 of Barbara's (Dec 6, 8, 10, 11, 12, 13 and 15) and 10 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice, 12 and 15), including both Dec 15 files.
+- 96 communication-log entries, 51 of them dated in Sprint 2 (entries 46 to 96), counting entries 93 to 96 from PR #159.
+- OnTrack, used for its own log: 231 entries and 184 hours on Dec 15, all dates. Barbara logged 89.25 hours in 109 entries (49%) and Ziye 94.75 hours in 122 entries (51%), against 80 planned hours each.
 
 ### Export of the OnTrack entries
 

@@ -8,7 +8,7 @@ Every team project ends with the same questions: who did what, when, and how lon
 
 Two of us built it in four weeks, from Nov 17 to Dec 15, with Next.js 16, Supabase and Vercel, for a graduate course on AI coding, and used it to log our own project. It is live at [on-track-gamma-two.vercel.app](https://on-track-gamma-two.vercel.app), and the code is at [blouyakis/on-track](https://github.com/blouyakis/on-track). You can watch a demo of OnTrack in [our demo video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing).
 
-Claude Code wrote most of the code: 82 of our 83 merged pull requests state how much of the change was AI-generated, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
+Claude Code wrote most of the code: 88 of our 89 merged pull requests state how much of the change was AI-generated, and the median is 95%. This post is about what made that code something we could trust: rules Claude reads, hooks that run whether or not it remembers, skills that stop for approval, and the other partner reviewing every pull request.
 
 ## The repo is the prompt
 

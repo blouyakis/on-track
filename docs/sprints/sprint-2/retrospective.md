@@ -15,7 +15,7 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 | Replace the invite code and remove a member | Done (#81, PR #119), with its migration on the hosted database |
 | CI fails below 70% coverage | Done (#39, PR #106) |
 | Polished and walked through on production as both roles | Done (#43): the font and PDF header (#131, PR #139), then the UI polish, account page and password reset (PR #144, merged Dec 13). Walked through on production as both roles on Dec 13 |
-| Video, blog post, reflections, showcase form | The video is done: both parts recorded and edited together, and linked in the README (#44, PR #153, [the video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing)). The blog post (#42) is on `main` (PR #124, with the video link and the dashboard screenshot from PR #152) and goes on dev.to on Dec 15. Both reflections are merged (PR #142, PR #147). The showcase form is submitted on Dec 15 (#45) |
+| Video, blog post, reflections, showcase form | The video is done: both parts recorded and edited together, and linked in the README (#44, PR #153, [the video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing)). The blog post (#42) is on `main` (PR #124, with the video link and the dashboard screenshot from PR #152) and was published on [dev.to](https://dev.to/barbara_louyakis_e001e3b9/two-humans-one-claude-building-a-team-app-with-guardrails-not-just-prompts-28d3) on Dec 15. Both reflections are merged (PR #142, PR #147). The showcase form is submitted on Dec 15 (#45) |
 | Stretch: property-based tests (+3) | Done (#46, PR #127) |
 | Stretch: Agent SDK project digest (+4) | Done (#48, PR #132), merged before the freeze and working in production |
 | Stretch: mutation testing (+3) | Done (#47, PR #145): a 93.07% mutation score, and one bug found and fixed |
@@ -26,7 +26,7 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 | --- | --- | --- | --- |
 | Application (Ziye) | #33, #34, #81 | all three, plus the logo (#120), the Reports section (#115) and the digest follow-ups (#136, #137), and the font and PDF header (#131) | none |
 | Tests (Ziye) | #39 | #39, plus #46 (stretch) | none |
-| Reviews and docs (Barbara) | #38, #42 | #38; `/open-pr` (#116, Sprint 1 change 10); the blog post is on `main` (PR #124, PR #152); #149, the spam note from the phone test of #43 (PR #150) | #42 (goes on dev.to on Dec 15) |
+| Reviews and docs (Barbara) | #38, #42 | #38; `/open-pr` (#116, Sprint 1 change 10); the blog post is on `main` (PR #124, PR #152) and on dev.to; #149, the spam note from the phone test of #43 (PR #150) | none: #42 closes with the blog publishing PR |
 | Both | #40, #43, #44, #45, #30 | #40, #43, #44 (PR #153); both reflections for #45 | #45 (showcase form and submission), #30 (closed when the sprint ends) |
 | Stretch | #46, #47, #48 | #46, #47, #48 | none |
 

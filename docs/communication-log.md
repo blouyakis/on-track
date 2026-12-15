@@ -875,7 +875,7 @@ Project information only. Leave out anything personal, such as schedules, availa
 
 ### 93 · 2026-12-15 · Async update
 
-- **Time (ET):** 10:28–11:23
+- **Time (ET):** 10:28–11:37
 - **Format:** Async (Slack)
 - **Topics discussed:** Ziye's reply to Barbara's standup (entry 92): the published blog and the four new slides in the Project 3 deck; Ziye's plan for the day (reviewing PR #143, PR #154 and PR #155, replacing the invite code, submitting the showcase form); Barbara's offer to refresh the OnTrack exports once both of our logs are complete, in one last PR.
 - **Decisions made:** None; informational.
@@ -887,7 +887,7 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Time (ET):** 11:48–11:55
 - **Format:** Async (Slack)
 - **Topics discussed:** PR #158 (https://github.com/blouyakis/on-track/pull/158, #157), which adds the MIT License, since the showcase form asks for it; Barbara's review.
-- **Decisions made:** None; informational.
+- **Decisions made:** Barbara approved PR #158.
 - **Action items (owner):** Ziye: merge PR #158 (done; see entry 95).
 - **Notes:** Completed: Ziye opened issue #157 (https://github.com/blouyakis/on-track/issues/157) at 11:39 ET and PR #158 at 11:40 ET. Barbara approved PR #158 at 11:50 ET and said to merge it whenever ready. Blockers: none.
 

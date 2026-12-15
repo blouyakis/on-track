@@ -27,7 +27,7 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 | Application (Ziye) | #33, #34, #81 | all three, plus the logo (#120), the Reports section (#115) and the digest follow-ups (#136, #137), and the font and PDF header (#131) | none |
 | Tests (Ziye) | #39 | #39, plus #46 (stretch) | none |
 | Reviews and docs (Barbara) | #38, #42 | #38; `/open-pr` (#116, Sprint 1 change 10); the blog post is on `main` (PR #124, PR #152) and on dev.to; #149, the spam note from the phone test of #43 (PR #150) | none: #42 closes with the blog publishing PR |
-| Both | #40, #43, #44, #45, #30 | #40, #43, #44 (PR #153); both reflections for #45 | #45 (showcase form and submission), #30 (closed when the sprint ends) |
+| Both | #40, #43, #44, #45, #30 | #40, #43, #44 (PR #153); both reflections for #45 | #45 (the Canvas submission; the showcase form is submitted), #30 (closed when the sprint ends) |
 | Stretch | #46, #47, #48 | #46, #47, #48 | none |
 
 In numbers, on Dec 15:

@@ -809,3 +809,57 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Decisions made:** None; informational.
 - **Action items (owner):** Barbara: post the security review on PR #150. Barbara: write Dec 13's log entries with `/log`. Barbara: add the images to the blog (#42, https://github.com/blouyakis/on-track/issues/42) and re-check its numbers; publishing on dev.to by Dec 14 and finishing the retrospective (PR #143) on Dec 15 are already action items in entry 75. Ziye: review PR #150 (https://github.com/blouyakis/on-track/pull/150, #149). Ziye: for Part A of the video, put her camera in the bottom-right corner, use 110% browser zoom, and end A2 without a goodbye, since it leads into Part B. Ziye's dashboard screenshot and her recording of Part A are already action items in entry 83.
 - **Notes:** Completed: Barbara removed the stale "which is not merged yet" line from Ziye's reflection, merged PR #148 at 13:19 ET and PR #147 at 13:23 ET, and ticked Ziye's reflection box on #45, which does the review items in entries 83 and 84. She merged PR #144 at 12:54 ET, which closed #43, and it is live on production; this does entry 82's action item. She switched the hosted reset email to the new link, tested a reset from her phone and walked through both roles on production, which does the action items in entries 80 and 77; Ziye can take her dashboard screenshot now. She opened PR #150 at 13:16 ET, which adds a note to check spam or junk to the reset and sign-up messages; the security reviewer found nothing. Part B of the video is recorded and assembled: B1 runs 1:06 and B2 3:06, 4:12 together, which does entry 81's action item; both files and the script with the shot list are in our shared Google Drive folder. Her OnTrack entries are up to date through Dec 13. Blockers: none.
+
+### 86 · 2026-12-13 · Async update
+
+- **Time (ET):** 17:38–18:11
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's updates since her standup: the security review and a fix on PR #150; PR #151 for log entries 84 and 85; the dev.to copy of the blog (#42) and the dashboard screenshot it still needs; her notes on the retrospective (PR #143); the acceptance boxes on the closed Sprint 2 issues and on #44; her offer to submit both projects to the showcase form.
+- **Decisions made:** None; informational.
+- **Action items (owner):** Ziye: review PR #151 (done; see entry 87). Ziye: take the dashboard screenshot with the names shown as "Barbara" and "Ziye" instead of emails, and no invite code (done; see entry 87). Ziye: look at Barbara's notes on PR #143. Barbara: submit Project 2 and Project 3 to the showcase form once it is ready. Ziye's review of PR #150 is already an action item in entry 85 (done; see entry 87), and agreeing on the retrospective's "What we would change next time" on Dec 15 in entry 75.
+- **Notes:** Completed: Barbara posted the security review on PR #150, with nothing blocking, which does entry 85's action item, and fixed the AI review's nit in a new commit, since the README still quoted the old sign-up message; all checks passed. She opened PR #151 (https://github.com/blouyakis/on-track/pull/151), log entries 84 and 85 and her Dec 13 standup, which does entry 85's `/log` action item. The dev.to copy of the blog is in our shared Google Drive folder, with the numbers updated (1,338 tests, 82 of 83 merged PRs with a disclosure) and her summary report image added; only Ziye's dashboard screenshot was missing. She updated PR #143 to Dec 13 and added her notes, with a new point under "What went well" crediting Ziye's review of PR #144 for finding the reset-link problem. She ticked the acceptance criteria on the 10 closed Sprint 2 issues, 8 of them Ziye's (#137, #136, #125, #120, #115, #48, #47, #116), since their PRs were merged and reviewed, and ticked "Script written" on #44. Blockers: none.
+
+### 87 · 2026-12-13 · Async update
+
+- **Time (ET):** 23:37–23:55
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's reply to Barbara's updates: her merges of PR #150 and PR #151; the dashboard screenshot for the blog; Barbara's new point in the retrospective (PR #143); Ziye's proposals for its "What we would change next time"; her plan for Part A of the video (#44); her first draft of the Project 3 slides, which the showcase form asks for.
+- **Decisions made:** Barbara added a point under "What went well" crediting Ziye's review of PR #144 (entry 86), and Ziye agreed. Barbara asked in entry 85 for Part A to have the camera in the bottom-right corner, 110% browser zoom, and A2 ending without a goodbye, and Ziye agreed.
+- **Action items (owner):** Ziye: record Part A on Dec 14, edit it together with Part B, and send it to Barbara to check (done; see entries 88 and 91). Ziye: add the video link to the README once we are both happy with the video (PR #153; see entry 89). Barbara: look at the draft Project 3 slides (done; see entry 88). Both: finalize "What we would change next time" in PR #143 on Dec 15, from Ziye's proposals in Notes.
+- **Notes:** Completed: Ziye approved and merged PR #150 (https://github.com/blouyakis/on-track/pull/150, #149) on Dec 13 at 22:33 ET and PR #151 at 22:35 ET, which does the review items in entries 85 and 86; #149 is closed. She took the dashboard screenshot in the overseer view, with the names shown as "Barbara" and "Ziye", no emails and no invite code, and the planned-hours Save buttons visible; she posted it in Slack, uploaded it to our Drive folder and added it to the dev.to Markdown file, which does the action items in entries 83 and 86. Her proposals for "What we would change next time": run the database tests in CI (`npx supabase test db`) from the first week; log in OnTrack in the same sitting as the standup or the PR, with a reminder that does it for us; do the UI polish alongside the features, not after them; run mutation testing in the first week, not the last; keep at most two of one person's PRs waiting for review at a time, and open each when it is ready, not in a batch; tick the acceptance criteria in the PR before it merges, with `/open-pr` reminding the author. The showcase form also asks for a public Google Slides link, from the professor's template; Ziye's Project 3 draft is in our Drive folder, without the video link yet. Blockers: none.
+
+### 88 · 2026-12-14 · Review
+
+- **Time (ET):** 16:12–16:59
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's look at the Project 3 slides (https://docs.google.com/presentation/d/1ocuZ21umOzbXqy9S7fcYwJ5RGtKJHe2u/edit?slide=id.p1#slide=id.p1); adding more screenshots to them; the final video in our Drive folder, with the invite code blurred but visible for a moment while the page scrolls, and the emails not blurred; adding the video link to the repo and the slides.
+- **Decisions made:** Barbara proposed adding the screenshots to the Project 3 slides, and Ziye agreed and asked which ones.
+- **Action items (owner):** Barbara: watch the video and say whether the emails should be blurred too. Barbara: say which other screenshots to add to the Project 3 slides. Ziye: add them. Ziye: once Barbara is happy with the video, add its link to the repo and the slides (done; see entries 89 and 91).
+- **Notes:** Completed: Barbara looked at the Project 3 slides and said they look good. Ziye uploaded the final video to our Drive folder, with the invite code blurred. Slide 3 has the dashboard screenshot from the blog. Blockers: none.
+
+### 89 · 2026-12-14 · Review
+
+- **Time (ET):** 21:16–21:20
+- **Format:** Async (Slack)
+- **Topics discussed:** PR #153 (https://github.com/blouyakis/on-track/pull/153, #44), the demo video link under the live app link in the README; PR #152 (https://github.com/blouyakis/on-track/pull/152, #42), the same link at the end of the blog's second paragraph and the dashboard screenshot in the "Parallel work" section, in the same spot as in the dev.to copy; Barbara's catch on PR #152's closing keyword; the video's sharing setting; Ziye's commit on the retrospective (PR #143); the video link in the slides and the dev.to copy.
+- **Decisions made:** Barbara asked Ziye to change PR #152's closing keyword, and Ziye agreed and reworded it, so that Barbara's publishing PR closes #42.
+- **Action items (owner):** Barbara: re-review PR #152 (done; see Notes). Barbara: watch the final cut, tick the two boxes on #44 and approve PR #153 (PR #153 merged; see Notes). Barbara: open the PR that publishes the blog and closes #42.
+- **Notes:** Completed: Barbara requested changes on PR #152 and commented on PR #153 on Dec 14 at 21:13 ET. Ziye reworded PR #152's line to "Part of issue 42…", so its Development field is empty. The Drive video is set to "Anyone with the link can view", and Ziye checked that it plays in a signed-out browser. She added a commit to PR #143 that marks the video as done, with its link, and updates the numbers to Dec 14 (merged PRs, standups, log entries, and #149 and #150 moved to done), and added the video link to the slides and the same line to the dev.to Markdown file in our Drive folder. Ziye suggested looking at the retrospective after we submit. Barbara approved and merged PR #152 on Dec 15 at 09:14 ET and PR #153 at 09:17 ET; #44 is closed. Blockers: none.
+
+### 90 · 2026-12-14 · Review
+
+- **Time (ET):** 23:48
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's Project 2 slides (https://docs.google.com/presentation/d/1gKV8fDIULuHnkMs6QOCJ5A4B8RkKYFHo/edit), since the showcase form asks for slides for both projects; which other screenshots to add to the Project 3 slides; who submits the showcase form.
+- **Decisions made:** None; informational.
+- **Action items (owner):** Barbara: look at the Project 2 slides. Barbara: say which screenshots to add to the Project 3 slides, or add them herself; already an action item in entry 88. Both: settle who submits the showcase form, and submit it on Dec 15.
+- **Notes:** Completed: Ziye made the Project 2 slides. Slide 3 of the Project 3 slides already has the dashboard screenshot from the blog. Barbara offered in entry 86 to submit the form; Ziye offered to fill it out and submit it on Dec 15 if everything looks good. Blockers: none.
+
+### 91 · 2026-12-15 · Standup
+
+- **Time (ET):** 00:22
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's standup for Dec 14: Part A of the video and the final cut, the video link in the slides and the dev.to copy, the Project 2 slides, PR #153 and PR #152, and her commit on the retrospective (PR #143).
+- **Decisions made:** None; informational.
+- **Action items (owner):** None. Barbara's reviews of the video, the slides and the PRs are action items in entries 88 to 90.
+- **Notes:** Completed: Ziye recorded Part A of the video, edited it together with Barbara's Part B and uploaded the final video to our Drive folder, with the invite code blurred, which does the action items in entries 78, 83 and 87. She added the video link to the Project 3 slides and the dev.to Markdown file, made the Project 2 slides, opened PR #153 and PR #152, reworded PR #152's closing-keyword line, and added a commit to PR #143 that marks the video as done and updates the numbers to Dec 14; these are in entries 88 to 90. No blockers were listed.

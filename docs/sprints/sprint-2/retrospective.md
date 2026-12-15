@@ -32,7 +32,7 @@ The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked
 
 In numbers, on Dec 15:
 
-- 37 pull requests merged into `main` from Dec 5 to Dec 15 (23 of Ziye's, 14 of Barbara's), not counting this one.
+- 40 pull requests merged into `main` from Dec 5 to Dec 15 (23 of Ziye's, 17 of Barbara's), counting this one, the blog publishing PR and the last log PR.
 - 1,338 tests in 76 files on `main` (847 at the end of Sprint 1), with 97.15% line, 96.13% statement, 92.47% branch and 95.39% function coverage.
 - 15 Sprint 2 standup files on `main`: 6 of Barbara's (Dec 6, 8, 10, 11, 12 and 13) and 9 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice and 12).
 - 85 communication-log entries on `main`, 40 of them dated in Sprint 2 (entries 46 to 85).

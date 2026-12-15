@@ -4,6 +4,8 @@ A shared contribution log for teams. Overseers create projects and share an invi
 
 **Live app:** https://on-track-gamma-two.vercel.app
 
+**Demo video:** https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing
+
 **Who it is for:** any group that needs a shared record of its work, such as class project teams, workplace teams, clubs and volunteer groups. A project has two roles. **Contributors** log entries and read their project's log. The **Overseer** creates the project, shares its invite code and reads everything in it. Nobody sees a project they do not belong to.
 
 The product spec is in [`docs/PRD.md`](docs/PRD.md). Conventions and the testing strategy are in [`CLAUDE.md`](CLAUDE.md).

@@ -4,6 +4,8 @@
 
 By Barbara Louyakis and Ziye Huang
 
+*Published on [dev.to](https://dev.to/barbara_louyakis_e001e3b9/two-humans-one-claude-building-a-team-app-with-guardrails-not-just-prompts-28d3) on Dec 15, 2026.*
+
 Every team project ends with the same questions: who did what, when, and how long did it take? We built OnTrack to answer them. It is a shared contribution log: contributors record each piece of work with its date, hours, type and details, and meetings also record attendees, decisions and action items. A project's overseer sees planned and logged hours per contributor, and anyone on the project can download a summary or detailed PDF report.
 
 Two of us built it in four weeks, from Nov 17 to Dec 15, with Next.js 16, Supabase and Vercel, for a graduate course on AI coding, and used it to log our own project. It is live at [on-track-gamma-two.vercel.app](https://on-track-gamma-two.vercel.app), and the code is at [blouyakis/on-track](https://github.com/blouyakis/on-track). You can watch a demo of OnTrack in [our demo video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing).

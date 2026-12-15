@@ -872,3 +872,39 @@ Project information only. Leave out anything personal, such as schedules, availa
 - **Decisions made:** None; informational.
 - **Action items (owner):** Ziye: as the project's overseer, replace the invite code in OnTrack, so the code that shows for a moment in the video no longer works; the video needs no re-edit. Ziye: keep or blur her own email in the video, as she prefers. Ziye: submit the showcase form, with the blog link and the video and slides links. Ziye: re-review and approve PR #143 today, before the submission, since the retrospective is one of the deliverables. Ziye: review PR #154 (https://github.com/blouyakis/on-track/pull/154) and PR #155 (https://github.com/blouyakis/on-track/pull/155, #42).
 - **Notes:** Completed: Barbara published the blog on dev.to (https://dev.to/barbara_louyakis_e001e3b9/two-humans-one-claude-building-a-team-app-with-guardrails-not-just-prompts-28d3), with Ziye's dashboard screenshot and the video link, a cover image, and the PR count updated to the final number (88 of our 89). Her merges of PR #152 and PR #153 are in entry 89. She opened PR #155 at 10:29 ET, which adds the README link to the blog and closes #42, which does entry 89's action item. She added four slides to the Project 3 deck: "The app" (the home page) before Design; "Project log" (the log filtered to Dec 12, with Ziye's standup) after the dashboard slide; "PDF reports" (the summary report); and "How we work with Claude Code" (the setup diagram) after "Technologies used". The screenshots show our names instead of emails, with no invite code. She also updated the PR count on "What we're proud of" and added a Blog link next to App and Code on the title slide. She looked at both decks and watched the video, which does the action items in entries 88 and 90; she is fine with her own email staying in the video. She asked Ziye to submit the showcase form, which settles entry 90's question. She finished PR #143: the final numbers, both OnTrack exports (207 entries, 171 h), and "What we would change next time" with Ziye's six points, which include Barbara's three; the Dec 15 item in entry 87 waits only on Ziye's approval. Her OnTrack entries are up to date through Dec 15. No blockers were listed.
+
+### 93 · 2026-12-15 · Async update
+
+- **Time (ET):** 10:28–11:23
+- **Format:** Async (Slack)
+- **Topics discussed:** Ziye's reply to Barbara's standup (entry 92): the published blog and the four new slides in the Project 3 deck; Ziye's plan for the day (reviewing PR #143, PR #154 and PR #155, replacing the invite code, submitting the showcase form); Barbara's offer to refresh the OnTrack exports once both of our logs are complete, in one last PR.
+- **Decisions made:** None; informational.
+- **Action items (owner):** Ziye: review PR #143, PR #154 and PR #155 (done; see Notes). Ziye: replace the invite code and submit the showcase form; already action items in entry 92 (done; see entries 95 and 96). Ziye: refresh the OnTrack exports and the retrospective's numbers once both logs are complete (#156, https://github.com/blouyakis/on-track/issues/156).
+- **Notes:** Completed: Ziye said the "The app" and "How we work with Claude Code" slides help tell the story, and liked the Blog link on the title slide. Ziye merged PR #155 (https://github.com/blouyakis/on-track/pull/155) at 11:21 ET, which closed #42, PR #154 (https://github.com/blouyakis/on-track/pull/154) at 11:25 ET, and PR #143 (https://github.com/blouyakis/on-track/pull/143) at 11:37 ET, which does the review items in entry 92 and the Dec 15 item in entries 75 and 87. After Barbara's offer, Ziye opened #156 at 11:35 ET to do the final export, so it is done as soon as both logs are in. Blockers: none.
+
+### 94 · 2026-12-15 · Review
+
+- **Time (ET):** 11:48–11:55
+- **Format:** Async (Slack)
+- **Topics discussed:** PR #158 (https://github.com/blouyakis/on-track/pull/158, #157), which adds the MIT License, since the showcase form asks for it; Barbara's review.
+- **Decisions made:** None; informational.
+- **Action items (owner):** Ziye: merge PR #158 (done; see entry 95).
+- **Notes:** Completed: Ziye opened issue #157 (https://github.com/blouyakis/on-track/issues/157) at 11:39 ET and PR #158 at 11:40 ET. Barbara approved PR #158 at 11:50 ET and said to merge it whenever ready. Blockers: none.
+
+### 95 · 2026-12-15 · Async update
+
+- **Time (ET):** 11:55–11:59
+- **Format:** Async (Slack)
+- **Topics discussed:** Barbara's status: her review of PR #158 in OnTrack and her Sprint 2 logs; the #156 PR and the retrospective's PR count, which #158 and the #156 PR bring to 91 merged PRs; the invite code; who submits the Canvas assignment; the text for the Canvas submission; the personal homepages on the showcase form; who submits the Project 2 showcase form.
+- **Decisions made:** Ziye asked whether to give both of our GitHub profiles as the personal homepages on the showcase form, and Barbara agreed. Ziye proposed that each of us submits the Canvas assignment separately, using Barbara's text, and Barbara agreed.
+- **Action items (owner):** Ziye: submit the showcase form for Project 3, then for Project 2 (done; see entry 96). Ziye: add the last OnTrack logs, then do the final export and open the #156 PR, with the retrospective's PR count updated. Barbara: review the #156 PR as soon as it is up. Both: submit the Canvas assignment, each separately, with Barbara's text.
+- **Notes:** Completed: Barbara added her review of PR #158 to OnTrack, so her Sprint 2 logs are complete. She posted the text for the Canvas submission: a list of the deliverables (the repo and its `.claude` setup, the live app, CI/CD, the blog, the video, the reflections, the showcase form submitted by Ziye with the slides, our pair process, and the bonus items). Ziye merged PR #158 at 11:55 ET, which closed #157, and GitHub now shows the repo's license as MIT. Ziye replaced the invite code in OnTrack, so the code that shows for a moment in the video no longer works, which does entry 92's action item. Barbara asked whether she should submit the Project 2 showcase form; Ziye said Ziye would submit both. Blockers: none.
+
+### 96 · 2026-12-15 · Async update
+
+- **Time (ET):** 12:20–12:21
+- **Format:** Async (Slack)
+- **Topics discussed:** The release for the submission after the last PR merges; the showcase forms for both projects; the professor's showcase site; Project 2's health check.
+- **Decisions made:** None; informational.
+- **Action items (owner):** Barbara: merge the #156 PR, then make the release for the submission. Ziye: tell Barbara once the #156 PR is up. Ziye: check the professor's showcase site again for both projects. Barbara: check Project 2's Supabase project and restore it if it is paused; no rush.
+- **Notes:** Completed: Ziye submitted the showcase form for both projects, which does the action items in entries 92 and 95; neither project is on the professor's showcase site yet. Project 2's home page loads, but its health check returns 503, probably because its Supabase project was paused for inactivity. Ziye started on the #156 PR. Blockers: none.

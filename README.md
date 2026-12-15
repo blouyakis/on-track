@@ -12,7 +12,7 @@ A shared contribution log for teams. Overseers create projects and share an invi
 
 The product spec is in [`docs/PRD.md`](docs/PRD.md). Conventions and the testing strategy are in [`CLAUDE.md`](CLAUDE.md).
 
-**On this page:** [Architecture](#architecture) · [Getting started](#getting-started) · [Environment variables](#environment-variables) · [Commands](#commands) · [Testing](#testing) · [CI](#ci) · [Deployment](#deployment) · [Claude Code setup](#claude-code-setup) · [Database](#database) · [Security gates](#security-gates) · [Known issues](#known-issues)
+**On this page:** [Architecture](#architecture) · [Getting started](#getting-started) · [Environment variables](#environment-variables) · [Commands](#commands) · [Testing](#testing) · [CI](#ci) · [Deployment](#deployment) · [Claude Code setup](#claude-code-setup) · [Database](#database) · [Security gates](#security-gates) · [Known issues](#known-issues) · [License](#license)
 
 ## Tech stack
 
@@ -379,3 +379,7 @@ The digest is built with the Claude Agent SDK, which starts Claude Code as a nat
 - **Where the binary is missing:** **Get digest** says "The digest is not available right now. Try again later." Nothing is sent, and the attempt does not count toward the daily limit. The rest of the page works as usual.
 - **Locally:** `npm run dev`, or `npm run build` then `npm start`, works on any machine where `npm ci` installed the binary.
 - **If Large functions cannot be used:** replace the one call in `src/app/digest-agent.ts` with a single Messages API request through `@anthropic-ai/sdk`. Everything else (the checks, the limit, the prompt) stays as it is.
+
+## License
+
+OnTrack is released under the [MIT License](LICENSE).

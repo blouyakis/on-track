@@ -1,46 +1,46 @@
 # Sprint 2 retrospective
 
 - **Sprint:** 2026-12-05 to 2026-12-15
-- **Status of this note:** drafted on Dec 11, the day of the feature freeze, and updated on Dec 12, Dec 13 and Dec 14. The numbers are as of Dec 14 and get their final values on Dec 15, the last day of the sprint. Each partner's own notes are at the end.
+- **Status of this note:** drafted on Dec 11, the day of the feature freeze, updated on Dec 12, Dec 13 and Dec 14, and finished on Dec 15, the last day of the sprint. The numbers are as of Dec 15. Each partner's own notes are at the end.
 - **Planning note:** [`planning.md`](planning.md) · **Tracking issue:** [#30](https://github.com/blouyakis/on-track/issues/30)
 
 ## The goal, and where we ended
 
 The goal was to have every PRD feature in OnTrack by Dec 15, polished and walked through on production as both roles, with CI failing below 70% coverage and Project 3 submitted with the video, the blog post, both reflections and the showcase form.
 
-| Part of the goal | Where it stands on Dec 14 |
+| Part of the goal | Where it ended on Dec 15 |
 | --- | --- |
 | Overseer dashboard: planned and logged hours | Done (#33, PR #111) |
 | PDF reports: summary and detailed | Done (#34, PR #110), with the layout polished in #115 (PR #118) |
 | Replace the invite code and remove a member | Done (#81, PR #119), with its migration on the hosted database |
 | CI fails below 70% coverage | Done (#39, PR #106) |
 | Polished and walked through on production as both roles | Done (#43): the font and PDF header (#131, PR #139), then the UI polish, account page and password reset (PR #144, merged Dec 13). Walked through on production as both roles on Dec 13 |
-| Video, blog post, reflections, showcase form | In progress: the video is done, with both parts recorded and edited together (#44, [the video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing)); the blog post (#42) is on `main` (PR #124) and is published on Dec 14; both reflections are merged (PR #142, PR #147); the showcase form is on Dec 15 |
+| Video, blog post, reflections, showcase form | The video is done: both parts recorded and edited together, and linked in the README (#44, PR #153, [the video](https://drive.google.com/file/d/18Lcn77X8DRX1TqD5wB-YSzcqYRxSuoA5/view?usp=sharing)). The blog post (#42) is on `main` (PR #124, with the video link and the dashboard screenshot from PR #152) and goes on dev.to on Dec 15. Both reflections are merged (PR #142, PR #147). The showcase form is submitted on Dec 15 (#45) |
 | Stretch: property-based tests (+3) | Done (#46, PR #127) |
 | Stretch: Agent SDK project digest (+4) | Done (#48, PR #132), merged before the freeze and working in production |
 | Stretch: mutation testing (+3) | Done (#47, PR #145): a 93.07% mutation score, and one bug found and fixed |
 
 ## What was planned and what happened
 
-| Group | Planned | Done | Open on Dec 14 |
+| Group | Planned | Done | Open on Dec 15 |
 | --- | --- | --- | --- |
 | Application (Ziye) | #33, #34, #81 | all three, plus the logo (#120), the Reports section (#115) and the digest follow-ups (#136, #137), and the font and PDF header (#131) | none |
 | Tests (Ziye) | #39 | #39, plus #46 (stretch) | none |
-| Reviews and docs (Barbara) | #38, #42 | #38; `/open-pr` (#116, Sprint 1 change 10); the blog post is on `main`; #149, the spam note from the phone test of #43 (PR #150) | #42 (published Dec 14) |
-| Both | #40, #43, #44, #45, #30 | #40, #43 | #44, #45, #30 |
+| Reviews and docs (Barbara) | #38, #42 | #38; `/open-pr` (#116, Sprint 1 change 10); the blog post is on `main` (PR #124, PR #152); #149, the spam note from the phone test of #43 (PR #150) | #42 (goes on dev.to on Dec 15) |
+| Both | #40, #43, #44, #45, #30 | #40, #43, #44 (PR #153); both reflections for #45 | #45 (showcase form and submission), #30 (closed when the sprint ends) |
 | Stretch | #46, #47, #48 | #46, #47, #48 | none |
 
-In numbers, on Dec 14:
+In numbers, on Dec 15:
 
-- 35 pull requests merged into `main` from Dec 5 to Dec 14 (21 of Ziye's, 14 of Barbara's), and 1 open (PR #143). _[Final count on Dec 15.]_
-- 1,338 tests on `main` (847 at the end of Sprint 1), with 97.15% line coverage. _[Final numbers on Dec 15.]_
+- 37 pull requests merged into `main` from Dec 5 to Dec 15 (23 of Ziye's, 14 of Barbara's), not counting this one.
+- 1,338 tests in 76 files on `main` (847 at the end of Sprint 1), with 97.15% line, 96.13% statement, 92.47% branch and 95.39% function coverage.
 - 15 Sprint 2 standup files on `main`: 6 of Barbara's (Dec 6, 8, 10, 11, 12 and 13) and 9 of Ziye's (Dec 5, 6, 7 twice, 9, 10, 11 twice and 12).
 - 85 communication-log entries on `main`, 40 of them dated in Sprint 2 (entries 46 to 85).
 - OnTrack, used for its own log: _[entries and hours per person on Dec 15, from the summary report.]_
 
 ### Export of the OnTrack entries
 
-_[On Dec 15: the summary and detailed reports, all dates, saved in this folder.]_
+The summary and detailed reports for all dates, downloaded from production on Dec 15: [`ontrack-export-summary-2026-12-15.pdf`](ontrack-export-summary-2026-12-15.pdf) and [`ontrack-export-detailed-2026-12-15.pdf`](ontrack-export-detailed-2026-12-15.pdf).
 
 ## What went well
 
@@ -80,16 +80,14 @@ _[On Dec 15: the summary and detailed reports, all dates, saved in this folder.]
 
 ## What we would change next time
 
-_[To agree before Dec 15. Candidates from above:]_
+Ziye proposed these six on Dec 13. The first three are also the ones in Barbara's notes.
 
-1. Run the database tests in CI (`npx supabase test db`), so no one has to run them by hand.
+1. Run the database tests in CI (`npx supabase test db`) from the first week, so no one has to run them by hand.
 2. Log in OnTrack in the same sitting as the standup or the PR, with a reminder that does it for us.
 3. Do the UI polish alongside the features, not after them, so the screenshots and video don't wait on it.
-4. Check the Vercel environment before every Redeploy.
-
-## Finished on Dec 15
-
-_[Checklist: tables and numbers updated; OnTrack export saved; #47 done or cut with a note; acceptance criteria ticked on every closed issue; each partner's notes below.]_
+4. Run mutation testing in the first week, not the last, so weak tests show up while we are still writing features.
+5. Keep at most two of one person's PRs waiting for review at a time, and open each when it is ready, not in a batch.
+6. Tick the acceptance criteria in the PR before it merges, with `/open-pr` reminding the author.
 
 ## Barbara's notes
 
